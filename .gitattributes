@@ -1,0 +1,3 @@
+# Conservar bytes LF de la documentación fragmentada en Windows y Linux.
+docs/roadmap/** text eol=lf
+docs/source/*.docx binary

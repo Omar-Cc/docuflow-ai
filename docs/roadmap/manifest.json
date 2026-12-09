@@ -1,0 +1,480 @@
+{
+  "format_version": 1,
+  "source_original_filename": "DocuFlow_AI_Master_Development_Roadmap_E2E(1).md",
+  "canonical_roadmap": "docs/roadmap/master-development-roadmap.md",
+  "sha256": "c079f417fb4d4c11d33c0da9fb118b9d4dfa9403aa11f986a4e9d6a586d11de9",
+  "bytes": 153190,
+  "lines": 1672,
+  "specification": {
+    "path": "docs/source/Info del proyecto.docx",
+    "original_filename": "Info del proyecto.docx",
+    "sha256": "b6997ab84cda3778d53b3a5b91068f89198784365646ffab89e2d49b0f3d368b",
+    "bytes": 349924
+  },
+  "parts": [
+    {
+      "path": "docs/roadmap/sections/00-preambulo.md",
+      "title": "Preámbulo",
+      "line_start": 1,
+      "line_end": 9,
+      "bytes": 622,
+      "sha256": "903ea201f5f30e9cd114abd6d9b11d176154574559d12ba7e39b10e74016a412"
+    },
+    {
+      "path": "docs/roadmap/sections/01-resumen-ejecutivo.md",
+      "title": "1. Resumen ejecutivo",
+      "line_start": 10,
+      "line_end": 19,
+      "bytes": 1940,
+      "sha256": "052ef21ca7d9d673801115357b2faf5ffc482492d9b20162500ba626cbe3cb02"
+    },
+    {
+      "path": "docs/roadmap/sections/02-auditoria-tecnica.md",
+      "title": "2. Auditoría técnica de la especificación",
+      "line_start": 20,
+      "line_end": 46,
+      "bytes": 5880,
+      "sha256": "21017afa59e5ed943b29f5ae85422fffb89d91b5eefd5341082a84f26073d1a0"
+    },
+    {
+      "path": "docs/roadmap/sections/03-decisiones-pendientes.md",
+      "title": "3. Decisiones pendientes y recomendaciones",
+      "line_start": 47,
+      "line_end": 84,
+      "bytes": 6472,
+      "sha256": "bbb81537aedc88f178a62c36aaaa9906a9d90d1836ae55894e7d934b56295103"
+    },
+    {
+      "path": "docs/roadmap/sections/04-principios-restricciones.md",
+      "title": "4. Principios y restricciones",
+      "line_start": 85,
+      "line_end": 96,
+      "bytes": 1687,
+      "sha256": "d15e8639971b5bc4e1301ccfc3ed25287ce7f9a05286f73a35fad5c1e33f425a"
+    },
+    {
+      "path": "docs/roadmap/sections/05-mapa-general.md",
+      "title": "5. Mapa general del roadmap",
+      "line_start": 97,
+      "line_end": 110,
+      "bytes": 1204,
+      "sha256": "52f36b851455c35f4181da1c6d1e53f64c4b07b4e92281d071ec4c0b082cf03b"
+    },
+    {
+      "path": "docs/roadmap/sections/06-diagrama-flujo.md",
+      "title": "6. Diagrama Mermaid del flujo maestro",
+      "line_start": 111,
+      "line_end": 138,
+      "bytes": 1139,
+      "sha256": "3c4f36a9f3c639d79bcfc13858f4b046e54d6c205e1aeafd791a6b5646b1864e"
+    },
+    {
+      "path": "docs/roadmap/sections/07-fases-bloques.md",
+      "title": "7. Estructura detallada de fases y bloques",
+      "line_start": 139,
+      "line_end": 214,
+      "bytes": 3903,
+      "sha256": "9726320e85e75a368e9885a244325090c4d176c7dc8bb6e38c887b54d848b6fe"
+    },
+    {
+      "path": "docs/roadmap/sections/08-catalogo-introduccion.md",
+      "title": "8. Catálogo completo de unidades de implementación",
+      "line_start": 215,
+      "line_end": 218,
+      "bytes": 394,
+      "sha256": "4e77238298f6043d9aefbb0734a498325e9eb28dd74bac4f45f33fea9d0bb046"
+    },
+    {
+      "path": "docs/roadmap/units/PH-00/IMP-001.md",
+      "title": "IMP-001 — Consolidación del alcance y ADR bloqueantes",
+      "line_start": 219,
+      "line_end": 243,
+      "bytes": 1725,
+      "sha256": "e83e360c51df1988056c7e45b42c575d748c23c2a13bc025310ed076db978010"
+    },
+    {
+      "path": "docs/roadmap/units/PH-00/IMP-002.md",
+      "title": "IMP-002 — Contratos de dominio, datos e integración",
+      "line_start": 244,
+      "line_end": 268,
+      "bytes": 1898,
+      "sha256": "64fc7b2da050665340ef64808d7d6752195b76171085739765173da2578772e5"
+    },
+    {
+      "path": "docs/roadmap/units/PH-00/IMP-003.md",
+      "title": "IMP-003 — Preflight de entorno y credenciales",
+      "line_start": 269,
+      "line_end": 293,
+      "bytes": 2070,
+      "sha256": "54faacd41a3dbbf000ef28771c0d4295c04d8b312b6a3d70d16d41b7618489c9"
+    },
+    {
+      "path": "docs/roadmap/units/PH-01/IMP-004.md",
+      "title": "IMP-004 — Repositorio, estándares y contexto persistente",
+      "line_start": 294,
+      "line_end": 318,
+      "bytes": 1733,
+      "sha256": "d3715ed40f046185e59b5380a21fc3a47a6967f2e8027948dcb64db30e2b9d7f"
+    },
+    {
+      "path": "docs/roadmap/units/PH-01/IMP-005.md",
+      "title": "IMP-005 — Fundamentos FastAPI, persistencia y auditoría",
+      "line_start": 319,
+      "line_end": 343,
+      "bytes": 1990,
+      "sha256": "4aa760216bb6efc97d161b412584285bea378bd6a46997c4972d43e8d0b84995"
+    },
+    {
+      "path": "docs/roadmap/units/PH-01/IMP-006.md",
+      "title": "IMP-006 — Fundamentos frontend y Design System",
+      "line_start": 344,
+      "line_end": 368,
+      "bytes": 1772,
+      "sha256": "6d7a370d8ed3184e15942345b7ee8f8f7013dab0fde3b3efe8c5b43975792a33"
+    },
+    {
+      "path": "docs/roadmap/units/PH-01/IMP-007.md",
+      "title": "IMP-007 — Compose y CI desde el primer incremento",
+      "line_start": 369,
+      "line_end": 393,
+      "bytes": 1771,
+      "sha256": "ba954f1024b71c169a5296def4063332833e7c51c1c62aa396c4e26e692ff24e"
+    },
+    {
+      "path": "docs/roadmap/units/PH-02/IMP-008.md",
+      "title": "IMP-008 — Autenticación y autorización de backend",
+      "line_start": 394,
+      "line_end": 418,
+      "bytes": 1733,
+      "sha256": "7e72b64e0190ac3d12a15e9c9c4b2133e3e0924b959f05919bfc2f8623986136"
+    },
+    {
+      "path": "docs/roadmap/units/PH-02/IMP-009.md",
+      "title": "IMP-009 — Interfaz de autenticación y espacios por rol",
+      "line_start": 419,
+      "line_end": 443,
+      "bytes": 1561,
+      "sha256": "bcb568cef30c05767ff0c80c5aacaf7aaf4811bd6f069103dd3480a66a9beed9"
+    },
+    {
+      "path": "docs/roadmap/units/PH-02/IMP-010.md",
+      "title": "IMP-010 — Catálogo DF-01/DF-02 y expedientes en borrador",
+      "line_start": 444,
+      "line_end": 468,
+      "bytes": 1862,
+      "sha256": "572b6a30d9c2c71216be221b40f1cd553fee0e37b1975392f74589ce424f7cdc"
+    },
+    {
+      "path": "docs/roadmap/units/PH-02/IMP-011.md",
+      "title": "IMP-011 — Custodia documental, versiones y acceso seguro",
+      "line_start": 469,
+      "line_end": 493,
+      "bytes": 1870,
+      "sha256": "e7a6d5d5fb89727ddc754f8ceb41a21f6f16eb08ad942eac85efe75160f84d72"
+    },
+    {
+      "path": "docs/roadmap/units/PH-02/IMP-012.md",
+      "title": "IMP-012 — Interfaz de ingreso de expedientes y documentos",
+      "line_start": 494,
+      "line_end": 518,
+      "bytes": 1659,
+      "sha256": "56270ea5d250e04c44d49e75156e6065cfeb55dc642243d3cdf36e210321c499"
+    },
+    {
+      "path": "docs/roadmap/units/PH-03/IMP-013.md",
+      "title": "IMP-013 — Presentación, trabajos IA persistentes y recuperación",
+      "line_start": 519,
+      "line_end": 543,
+      "bytes": 2075,
+      "sha256": "1217588c76bfd253b920f486c631d00b881aad3c1abdcf8c188024dbb3c06196"
+    },
+    {
+      "path": "docs/roadmap/units/PH-03/IMP-014.md",
+      "title": "IMP-014 — Gemini, extracción híbrida y prompts versionados",
+      "line_start": 544,
+      "line_end": 568,
+      "bytes": 2216,
+      "sha256": "65b9db56de1c392c06aa4b77dea3465beb0193c4511c4880dbe5afd038af266b"
+    },
+    {
+      "path": "docs/roadmap/units/PH-03/IMP-015.md",
+      "title": "IMP-015 — Motor determinista DF-01 — Reembolsos",
+      "line_start": 569,
+      "line_end": 593,
+      "bytes": 1872,
+      "sha256": "d9d43c85d75a845a870a4247b161c7920d3aa301d22410e7877818eec584f6ec"
+    },
+    {
+      "path": "docs/roadmap/units/PH-03/IMP-016.md",
+      "title": "IMP-016 — Motor determinista DF-02 — Adquisiciones",
+      "line_start": 594,
+      "line_end": 618,
+      "bytes": 1757,
+      "sha256": "d386e83710bf90712048ff79b08281db50e893fc6827c6d9896102f363ccab78"
+    },
+    {
+      "path": "docs/roadmap/units/PH-03/IMP-017.md",
+      "title": "IMP-017 — Orquestación de validaciones, observaciones y progreso",
+      "line_start": 619,
+      "line_end": 643,
+      "bytes": 2141,
+      "sha256": "9e032ce123a29a1a0e35d7ab3985fb1d13bd3ce50e8efbf92235b136cc49ca6e"
+    },
+    {
+      "path": "docs/roadmap/units/PH-03/IMP-018.md",
+      "title": "IMP-018 — Centro de revisión documental — interfaz de análisis",
+      "line_start": 644,
+      "line_end": 668,
+      "bytes": 1733,
+      "sha256": "e1276629e3346b455c68c98322b1aa678322879bc52200d535e9127a6f17b94c"
+    },
+    {
+      "path": "docs/roadmap/units/PH-04/IMP-019.md",
+      "title": "IMP-019 — Corrección humana, decisión y subsanación en backend",
+      "line_start": 669,
+      "line_end": 693,
+      "bytes": 2189,
+      "sha256": "0ee04a8f650951a14da807d1b74ec3556cc3ae48d044aa675b3ec476485fe378"
+    },
+    {
+      "path": "docs/roadmap/units/PH-04/IMP-020.md",
+      "title": "IMP-020 — Interfaz de decisión, subsanación e historial",
+      "line_start": 694,
+      "line_end": 718,
+      "bytes": 1757,
+      "sha256": "9bada6e423eced343a2e2f5366427b86331690ecad7eee37f4467eb43fe22495"
+    },
+    {
+      "path": "docs/roadmap/units/PH-05/IMP-021.md",
+      "title": "IMP-021 — Portal legacy independiente",
+      "line_start": 719,
+      "line_end": 743,
+      "bytes": 1821,
+      "sha256": "d7e0a9fd23a0da43390c6964c3393d65091092f14316dba265f2394d47cf0cf8"
+    },
+    {
+      "path": "docs/roadmap/units/PH-05/IMP-022.md",
+      "title": "IMP-022 — Cola RPA, claim, resultado y reintento",
+      "line_start": 744,
+      "line_end": 768,
+      "bytes": 1956,
+      "sha256": "819442ee03a38b779b46fb37b39b010038e3566579c6e4913932ba69c3d0b0ef"
+    },
+    {
+      "path": "docs/roadmap/units/PH-05/IMP-023.md",
+      "title": "IMP-023 — UiPath Attended Robot y reconciliación real",
+      "line_start": 769,
+      "line_end": 793,
+      "bytes": 1995,
+      "sha256": "beccb7c763c67b454a705bd3032da54c18ad1b59b0366bc5a2a7eafb9a113d7f"
+    },
+    {
+      "path": "docs/roadmap/units/PH-05/IMP-024.md",
+      "title": "IMP-024 — Despacho durable de notificaciones",
+      "line_start": 794,
+      "line_end": 818,
+      "bytes": 1901,
+      "sha256": "b16ea907292d12bd3a1c890749e1e6a726bea67c55e3eaf0695e6e66e691eb5b"
+    },
+    {
+      "path": "docs/roadmap/units/PH-05/IMP-025.md",
+      "title": "IMP-025 — n8n y notificaciones SMTP reales",
+      "line_start": 819,
+      "line_end": 843,
+      "bytes": 1890,
+      "sha256": "49f64c2c15b57dcb85560d5984747383b88b8d201905cbb228580db45520e164"
+    },
+    {
+      "path": "docs/roadmap/units/PH-05/IMP-026.md",
+      "title": "IMP-026 — Centro de automatización y notificaciones en interfaz",
+      "line_start": 844,
+      "line_end": 868,
+      "bytes": 1761,
+      "sha256": "f125fef5d1a7625044bc18f5c106eb0b50c865b8e57f33cb1b0c52c4a1b65425"
+    },
+    {
+      "path": "docs/roadmap/units/PH-06/IMP-027.md",
+      "title": "IMP-027 — Administración de usuarios y asignaciones",
+      "line_start": 869,
+      "line_end": 893,
+      "bytes": 1799,
+      "sha256": "1e9e32c1179b826426c7af0d1ca8b7c55c091f944e8037b85afc59b73464858b"
+    },
+    {
+      "path": "docs/roadmap/units/PH-06/IMP-028.md",
+      "title": "IMP-028 — Dashboard de negocio y filtros",
+      "line_start": 894,
+      "line_end": 918,
+      "bytes": 1806,
+      "sha256": "a669f62a642587a59b7746e41220cb8ed681469f3871bcdad574128de4fb6b69"
+    },
+    {
+      "path": "docs/roadmap/units/PH-06/IMP-029.md",
+      "title": "IMP-029 — Instrumentación Prometheus y reconciliación de métricas",
+      "line_start": 919,
+      "line_end": 943,
+      "bytes": 1887,
+      "sha256": "161b1c34b9b9643bf1be38f20d98df893b4e1184eb038dae94c5214979cb7389"
+    },
+    {
+      "path": "docs/roadmap/units/PH-06/IMP-030.md",
+      "title": "IMP-030 — Grafana y dashboards aprovisionados",
+      "line_start": 944,
+      "line_end": 968,
+      "bytes": 1663,
+      "sha256": "29d043ffb64fe1aa76f4640e2f771baca010ce8ee65a198b5026c86551f380b8"
+    },
+    {
+      "path": "docs/roadmap/units/PH-07/IMP-031.md",
+      "title": "IMP-031 — Hardening y recuperación del sistema",
+      "line_start": 969,
+      "line_end": 993,
+      "bytes": 2069,
+      "sha256": "0fc2cc512daedff0c053e0fc843ba57716d3d54c9bbb1bfd5ebe9a8e5b670f52"
+    },
+    {
+      "path": "docs/roadmap/units/PH-07/IMP-032.md",
+      "title": "IMP-032 — Suite integral E2E y matriz de pruebas",
+      "line_start": 994,
+      "line_end": 1018,
+      "bytes": 1913,
+      "sha256": "c03a1dfff3bdf12bf485e2b67a9ae387647ed60e6a8f333c97016c89cea0b52f"
+    },
+    {
+      "path": "docs/roadmap/units/PH-07/IMP-033.md",
+      "title": "IMP-033 — Despliegue reproducible, CI/CD y GHCR",
+      "line_start": 1019,
+      "line_end": 1043,
+      "bytes": 1904,
+      "sha256": "fb36bf2faf006f34c3a9a6bf6d3aec38a6adbef82b6475cf670c7303820c9a62"
+    },
+    {
+      "path": "docs/roadmap/units/PH-08/IMP-034.md",
+      "title": "IMP-034 — Evaluación experimental de indicadores",
+      "line_start": 1044,
+      "line_end": 1068,
+      "bytes": 1914,
+      "sha256": "c6e268d369a0c1e31fa746c9b8493d1522b7a3ee354a88e4c7501287dee0ec9f"
+    },
+    {
+      "path": "docs/roadmap/units/PH-08/IMP-035.md",
+      "title": "IMP-035 — Liberación MVP, documentación y demostración",
+      "line_start": 1069,
+      "line_end": 1094,
+      "bytes": 1952,
+      "sha256": "b5a98668e3d1f00264dec8c7960adb66a1f803e74fa3a7dce226fba19778b784"
+    },
+    {
+      "path": "docs/roadmap/sections/09-grafo-dependencias.md",
+      "title": "9. Grafo de dependencias",
+      "line_start": 1095,
+      "line_end": 1235,
+      "bytes": 4349,
+      "sha256": "48afd405f6a86f989db5d4521f2d181564ab5abecb74b236849d4f530f74783b"
+    },
+    {
+      "path": "docs/roadmap/sections/10-ruta-critica.md",
+      "title": "10. Ruta crítica",
+      "line_start": 1236,
+      "line_end": 1247,
+      "bytes": 1384,
+      "sha256": "0b8395716fdec2b787f0d98b95d1a058b8d709bf32f4471024f09069bd147b35"
+    },
+    {
+      "path": "docs/roadmap/sections/11-desarrollo-paralelo.md",
+      "title": "11. Estrategia de desarrollo paralelo",
+      "line_start": 1248,
+      "line_end": 1264,
+      "bytes": 1953,
+      "sha256": "a9796557d071f0229c9779357341b30b96f155ebc1b5ac2bb39015f6bec1ec14"
+    },
+    {
+      "path": "docs/roadmap/sections/12-distribucion-agentes.md",
+      "title": "12. Distribución entre agentes",
+      "line_start": 1265,
+      "line_end": 1275,
+      "bytes": 1279,
+      "sha256": "d8944df7695b2344f504aba1d4b21b6e946092dda5e73b308d285f6d9950cb0a"
+    },
+    {
+      "path": "docs/roadmap/sections/13-estrategia-git.md",
+      "title": "13. Estrategia Git y gestión del repositorio",
+      "line_start": 1276,
+      "line_end": 1279,
+      "bytes": 1243,
+      "sha256": "1a10780d6999bcc93c3b7e231029361fe71e24817ec11316b0e18d741b5b0054"
+    },
+    {
+      "path": "docs/roadmap/sections/14-gestion-contexto.md",
+      "title": "14. Gestión del contexto entre prompts",
+      "line_start": 1280,
+      "line_end": 1315,
+      "bytes": 2186,
+      "sha256": "945362f2b7186fddcd96177bf7e1de47069e4c17acf2c77362eefc8641f9539d"
+    },
+    {
+      "path": "docs/roadmap/sections/15-quality-gates.md",
+      "title": "15. Quality Gates",
+      "line_start": 1316,
+      "line_end": 1331,
+      "bytes": 3053,
+      "sha256": "52e628e4abbad64749a34281bff2b147fdfcce8e08fde3607091b0090b5c292e"
+    },
+    {
+      "path": "docs/roadmap/sections/16-hitos.md",
+      "title": "16. Hitos y entregas incrementales",
+      "line_start": 1332,
+      "line_end": 1345,
+      "bytes": 933,
+      "sha256": "9093c49e1015b952a479799f880d0fd14f8c4c91f85db1e052d049a976ec7e55"
+    },
+    {
+      "path": "docs/roadmap/sections/17-matriz-trazabilidad.md",
+      "title": "17. Matriz de trazabilidad",
+      "line_start": 1346,
+      "line_end": 1489,
+      "bytes": 24829,
+      "sha256": "64322c7bd47ae28a7a2a38b29731d45e0795947cdbdfc899fb6a81b20ac30883"
+    },
+    {
+      "path": "docs/roadmap/sections/18-pruebas-e2e.md",
+      "title": "18. Estrategia de pruebas E2E",
+      "line_start": 1490,
+      "line_end": 1537,
+      "bytes": 5776,
+      "sha256": "6b3f18f68d33da1eea2d176058d4189ac2ebb61b834b787000868a4dd65e6792"
+    },
+    {
+      "path": "docs/roadmap/sections/19-evaluacion-indicadores.md",
+      "title": "19. Plan de evaluación de indicadores",
+      "line_start": 1538,
+      "line_end": 1583,
+      "bytes": 5709,
+      "sha256": "ab60d2e8143cba6edbafce2aeda906d1f20a869538fcc86bf269532a79dce87e"
+    },
+    {
+      "path": "docs/roadmap/sections/20-registro-riesgos.md",
+      "title": "20. Registro de riesgos técnicos",
+      "line_start": 1584,
+      "line_end": 1606,
+      "bytes": 3002,
+      "sha256": "62aeccc55c443f7dc0e7373499a8fa8cfdb98cc64fe52e6358d22564f6b24a5e"
+    },
+    {
+      "path": "docs/roadmap/sections/21-orden-prompts.md",
+      "title": "21. Orden definitivo de generación y ejecución de prompts",
+      "line_start": 1607,
+      "line_end": 1649,
+      "bytes": 6200,
+      "sha256": "e5b2da05f9bbe9c1d9dc39c840bf5945d26dcabaf45aa12e0240f04c3702da97"
+    },
+    {
+      "path": "docs/roadmap/sections/22-checklist-mvp.md",
+      "title": "22. Checklist de finalización del MVP",
+      "line_start": 1650,
+      "line_end": 1672,
+      "bytes": 2438,
+      "sha256": "a79ac337e2bf06bca60fef259b19e144f037773ab6e884cce0d1bd6b0a268f1d"
+    }
+  ]
+}
