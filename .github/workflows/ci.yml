@@ -51,10 +51,6 @@ jobs:
     defaults:
       run:
         working-directory: backend
-    env:
-      APP_ENV: ci
-      APP_DEBUG: "false"
-      APP_TIMEZONE: America/Lima
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
@@ -166,11 +162,11 @@ jobs:
       - name: Verify local PDF worker asset & absence of secrets in dist/
         run: |
           ls -la dist/assets/pdf.worker.min-*.mjs
-          if grep -R -E "RESEND_API_KEY|GEMINI_API_KEY|JWT_SECRET_KEY|UIPATH_API_TOKEN|N8N_API_TOKEN|N8N_WEBHOOK_TOKEN" dist/; then
-            echo "ERROR: Secret variable identifier leaked into frontend dist/" >&2
+          if grep -R -P "AIza[0-9A-Za-z\-_]{35}|(?<![0-9A-Za-z_])re_[0-9A-Za-z_]{20,}|(ghp|gho|ghu|ghs|ghr)_[0-9A-Za-z]{30,}|github_pat_[0-9A-Za-z_]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|VITE_[A-Z0-9_]*(SECRET|TOKEN|KEY|PASSWORD)" dist/; then
+            echo "ERROR: Secret value or forbidden VITE_* secret reference found in frontend dist/" >&2
             exit 1
           fi
-          echo "OK: Local PDF worker present and zero secret identifiers in dist/."
+          echo "OK: Local PDF worker present and zero secret values or VITE_* secrets in dist/."
 
   docker-compose-smoke:
     name: Docker Compose Build, Health, CORS, D10 & Persistence Smoke
