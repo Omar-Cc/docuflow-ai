@@ -1,0 +1,14 @@
+﻿{
+  "Name": "text CONFIRMADO EXP-SIN…",
+  "Type": "Element",
+  "TaxonomyType": "Label",
+  "Id": "2olFpAVaA06W8N5QrrgHmg",
+  "Reference": "BuLg36ndcESTULBZYCfaXw/2olFpAVaA06W8N5QrrgHmg",
+  "ParentRef": "BuLg36ndcESTULBZYCfaXw/icRXLL0kpk24pt7Jh_xppw",
+  "Created": "2026-12-09T20:31:52.8755201Z",
+  "Updated": "2026-12-09T20:31:52.8755201Z",
+  "CreatedBy": [
+    "UiPath.UIAutomationCore, Version=26.10.10.0, Culture=neutral, PublicKeyToken=null",
+    "UiPath.Platform, Version=26.9.0.0, Culture=neutral, PublicKeyToken=null"
+  ]
+}

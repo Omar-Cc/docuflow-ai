@@ -1,0 +1,14 @@
+﻿{
+  "Name": "editable text Código si…",
+  "Type": "Element",
+  "TaxonomyType": "Input",
+  "Id": "hZtYKTRbREaYLPPue9HCmQ",
+  "Reference": "BuLg36ndcESTULBZYCfaXw/hZtYKTRbREaYLPPue9HCmQ",
+  "ParentRef": "BuLg36ndcESTULBZYCfaXw/icRXLL0kpk24pt7Jh_xppw",
+  "Created": "2026-12-09T20:26:08.7560155Z",
+  "Updated": "2026-12-09T20:26:08.7560155Z",
+  "CreatedBy": [
+    "UiPath.UIAutomationCore, Version=26.10.10.0, Culture=neutral, PublicKeyToken=null",
+    "UiPath.Platform, Version=26.9.0.0, Culture=neutral, PublicKeyToken=null"
+  ]
+}

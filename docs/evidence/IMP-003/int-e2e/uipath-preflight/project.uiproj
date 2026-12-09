@@ -1,0 +1,6 @@
+{
+  "Name": "DocuFlow_Preflight",
+  "ProjectType": "Process",
+  "Description": "Validación RPA de DocuFlow AI",
+  "MainFile": "Main.xaml"
+}

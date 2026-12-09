@@ -1,0 +1,124 @@
+{
+    "observedAtUtc":  "2026-12-09T19:49:58.1112373+00:00",
+    "scope":  "INT/E2E local diagnostic (read-only, sanitized); confirm license/extension/HTML run separately",
+    "windows":  {
+                    "caption":  "Microsoft Windows 11 Home Single Language",
+                    "version":  "10.0.26200.0",
+                    "architecture":  "64 bits",
+                    "powershellVersion":  "5.1.26100.9818"
+                },
+    "hardware":  {
+                     "cpuCores":  14,
+                     "cpuLogical":  20,
+                     "totalRamGB":  15.63,
+                     "freeRamGB":  0.8,
+                     "hypervisorPresent":  true,
+                     "drives":  [
+                                    {
+                                        "name":  "C",
+                                        "freeGB":  447.72,
+                                        "totalGB":  952.22
+                                    }
+                                ]
+                 },
+    "git":  {
+                "exitCode":  0,
+                "status":  "PASS",
+                "version":  "2.47.0"
+            },
+    "githubCli":  {
+                      "version":  null,
+                      "status":  "MISSING"
+                  },
+    "dockerDesktop":  {
+                          "version":  "4.48.0.207573",
+                          "status":  "PRESENT_FUNCTION_NOT_VERIFIED"
+                      },
+    "dockerClient":  {
+                         "exitCode":  0,
+                         "status":  "PASS",
+                         "version":  "28.5.1"
+                     },
+    "dockerEngine":  {
+                         "exitCode":  0,
+                         "status":  "PASS",
+                         "version":  "28.5.1"
+                     },
+    "dockerCompose":  {
+                          "exitCode":  0,
+                          "status":  "PASS",
+                          "version":  "2.40.2-desktop.1"
+                      },
+    "wsl":  {
+                "exitCode":  0,
+                "status":  "NOT_VERIFIED",
+                "version":  null
+            },
+    "ports":  {
+                  "port_3000":  "FREE",
+                  "port_3001":  "FREE",
+                  "port_5678":  "FREE",
+                  "port_8000":  "FREE",
+                  "port_8080":  "FREE",
+                  "port_8081":  "FREE",
+                  "port_9090":  "FREE"
+              },
+    "browsers":  {
+                     "chrome":  {
+                                    "version":  "158.0.8127.108",
+                                    "status":  "PRESENT_FUNCTION_NOT_VERIFIED"
+                                },
+                     "edge":  {
+                                  "version":  "158.0.4370.61",
+                                  "status":  "PRESENT_FUNCTION_NOT_VERIFIED"
+                              }
+                 },
+    "uipathStudio":  {
+                         "version":  null,
+                         "status":  "MISSING"
+                     },
+    "uipathAssistant":  {
+                            "version":  null,
+                            "status":  "MISSING"
+                        },
+    "uipathRobot":  {
+                        "version":  null,
+                        "status":  "MISSING"
+                    },
+    "attendedLicense":  "MANUAL_CHECK_REQUIRED",
+    "chromeExtension":  {
+                            "status":  "METADATA_FOUND_ENABLEMENT_NOT_VERIFIED"
+                        },
+    "edgeExtension":  {
+                          "status":  "NOT_OBSERVED_MANUAL_CHECK"
+                      },
+    "uiAutomation":  {
+                         "status":  "CACHED_EXECUTION_NOT_VERIFIED",
+                         "versions":  [
+                                          "26.10.5"
+                                      ]
+                     },
+    "httpActivities":  {
+                           "status":  "CACHED_EXECUTION_NOT_VERIFIED",
+                           "versions":  [
+                                            "1.36.0",
+                                            "2.5.2"
+                                        ]
+                       },
+    "dotenv":  {
+                   "exists":  false,
+                   "keys":  {
+
+                            }
+               },
+    "httpsConnectivity":  {
+                              "generativelanguage.googleapis.com":  "PASS",
+                              "api.resend.com":  "PASS",
+                              "github.com":  "PASS",
+                              "ghcr.io":  "PASS",
+                              "registry-1.docker.io":  "PASS",
+                              "cloud.uipath.com":  "PASS"
+                          },
+    "localHtmlUiAutomation":  "NOT_RUN",
+    "liveHttpActivities":  "NOT_RUN"
+}

@@ -1,0 +1,13 @@
+﻿{
+  "Name": "Chrome DocuFlow AI · Prueba local UiPath",
+  "Type": "Screen",
+  "Id": "icRXLL0kpk24pt7Jh_xppw",
+  "Reference": "BuLg36ndcESTULBZYCfaXw/icRXLL0kpk24pt7Jh_xppw",
+  "ParentRef": "BuLg36ndcESTULBZYCfaXw/wvRcKyx5gUykMyxpQI6BGA",
+  "Created": "2026-12-09T20:22:04.6537624Z",
+  "Updated": "2026-12-09T20:22:04.6537624Z",
+  "CreatedBy": [
+    "UiPath.UIAutomationCore, Version=26.10.10.0, Culture=neutral, PublicKeyToken=null",
+    "UiPath.Platform, Version=26.9.0.0, Culture=neutral, PublicKeyToken=null"
+  ]
+}
