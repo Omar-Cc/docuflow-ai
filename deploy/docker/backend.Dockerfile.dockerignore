@@ -1,0 +1,28 @@
+# Strictly allow-list only files required by backend.Dockerfile
+*
+!THIRD_PARTY_NOTICES.md
+!backend/pyproject.toml
+!backend/uv.lock
+!backend/alembic.ini
+!backend/app/
+!backend/app/**
+!backend/migrations/
+!backend/migrations/**
+!backend/licenses/
+!backend/licenses/**
+!deploy/docker/backend-entrypoint.sh
+
+# Explicitly block caches, secrets, databases, tests and virtual environments
+**/.env
+**/.env.*
+**/*.env
+**/__pycache__/
+**/*.py[cod]
+**/.venv/
+**/.pytest_cache/
+**/.ruff_cache/
+**/*.db
+**/*.db-*
+**/*.sqlite*
+backend/tests/
+backend/data/

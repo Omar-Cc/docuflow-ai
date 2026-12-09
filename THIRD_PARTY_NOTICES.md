@@ -22,7 +22,7 @@
 ### Obligaciones obligatorias antes de distribuir código o imágenes que incorporen PyMuPDF (GATE-01 / IMP-005 / IMP-007 / IMP-033)
 
 1. **Inspección del artefacto efectivo (`IMP-005` — completada en `DEV`):** versión exacta (`2.2`), wheels `cp311-abi3`, SHA-256, `METADATA` y textos íntegros (`PYMUPDF-COPYING.txt` y `GNU_AFFERO_GPL_3.0.txt`) verificados y conservados en el repositorio.
-2. **Conservación de avisos en contenedores (`IMP-007` / `IMP-033` — pendiente de imagen Docker):** copiar `THIRD_PARTY_NOTICES.md` y `backend/licenses/` dentro de la imagen Docker del backend (verificando que `.dockerignore` los incluya).
+2. **Conservación de avisos en contenedores (`IMP-007` — implementado en `deploy/docker/backend.Dockerfile`; verificación en imagen Linux vía CI y `INT/E2E`):** `deploy/docker/backend.Dockerfile` copia explícitamente `THIRD_PARTY_NOTICES.md` (`/app/THIRD_PARTY_NOTICES.md`) y `backend/licenses/` (`/app/backend/licenses/`), con allow-list explícito en `deploy/docker/backend.Dockerfile.dockerignore`. **No se publican ni distribuyen imágenes en GHCR durante `IMP-007`** (publicación diferida a `IMP-033` tras verificación integral de obligaciones D10).
 3. **Acceso al código fuente correspondiente (AGPL v3 §§4–6):** toda entrega al equipo o docente (repositorio privado o imagen privada en GHCR) debe garantizar acceso al código fuente completo correspondiente y a los avisos exigidos por GNU AGPL v3. No distribuir imágenes mientras existan obligaciones abiertas.
 4. **Uso por red (AGPL v3 §13):** mantener el uso estrictamente local/académico y revisar §13 antes de habilitar cualquier acceso remoto por red sobre una versión modificada.
 5. **Escalamiento:** si se detecta cualquier incompatibilidad antes de distribuir código o imágenes, detener la distribución y elevar al responsable; no sustituir PyMuPDF silenciosamente.
@@ -47,9 +47,27 @@
 | `ruff` | `0.17.6` | MIT | Linter y formateador (dev) |
 | Transitivas directas de runtime/dev | varias | MIT, BSD-2-Clause, BSD-3-Clause, Apache-2.0, PSF-2.0, MPL-2.0 (`certifi==2026.11.20`), multi-licencia permisiva (`numpy==2.5.5`) | Ver `backend/uv.lock` (`starlette`, `anyio`, `pydantic-core`, `Mako`, `MarkupSafe`, `httpcore`, `h11`, `idna`, `certifi`, `click`, `colorama`, `python-dotenv`, `annotated-doc`, `annotated-types`, `typing-extensions`, `typing-inspection`, `PyYAML`, `networkx`, `numpy`, `onnxruntime`, `flatbuffers`, `protobuf`, `psutil`, `tabulate`, `opentelemetry-api`, `iniconfig`, `packaging`, `pluggy`, `Pygments`, más los stubs vacíos `pymupdf_layout==2.2` y `pymupdf4llm==2.2`). |
 
-### 2.2 Frontend (`IMP-006`)
+### 2.2 Frontend (`frontend/pnpm-lock.yaml` — verificado en `IMP-006` / `IMP-007`, Node 24.15.0 / pnpm 12.21.0)
 
-El inventario detallado de licencias del frontend (React/Vite/TypeScript/Tailwind/shadcn/ui/TanStack/Zod/React-PDF/Recharts) se completará a partir de `frontend/pnpm-lock.yaml` en `IMP-006` y se revisará antes de `GATE-01` y `GATE-07`.
+| Paquete | Versión | Licencia declarada en `package.json` | Rol |
+|---|---:|---|---|
+| `react`, `react-dom`, `react-is` | `19.3.1` | MIT | Núcleo UI React 19 (directa) |
+| `@tanstack/react-router` | `1.171.0` | MIT | Enrutamiento SPA tipado (directa, D15) |
+| `@tanstack/react-query` | `5.108.7` | MIT | Caché y estado servidor (directa, D15) |
+| `react-hook-form` | `7.93.0` | MIT | Formularios controlados (directa, D15) |
+| `@hookform/resolvers` | `7.0.13` | MIT | Adaptador Zod para formularios (directa; única excepción acotada en `minimumReleaseAgeExclude`) |
+| `zod` | `4.6.7` | MIT | Validación contractual OpenAPI v1.0.0 (directa, D15) |
+| `react-pdf` | `11.1.0` | MIT | Visor PDF documental (directa, D15) |
+| `pdfjs-dist` | `6.5.438` | Apache-2.0 | Worker PDF local empaquetado por Vite (directa, D15) |
+| `recharts` | `3.11.3` | MIT | Gráficos declarativos (directa, D15) |
+| `radix-ui` | `1.8.4` | MIT | Primitivos accesibles shadcn/ui (directa, D15) |
+| `lucide-react` | `1.89.0` | ISC | Iconografía UI (directa) |
+| `class-variance-authority` | `0.7.1` | Apache-2.0 | Variantes de componentes UI (directa) |
+| `clsx`, `tailwind-merge` | `2.1.1`, `3.7.3` | MIT | Utilidades de clases CSS (directa) |
+| `vite`, `@vitejs/plugin-react`, `tailwindcss`, `@tailwindcss/vite`, `vitest`, `jsdom`, `@testing-library/*`, `eslint*`, `prettier`, `globals`, `@types/*` | varias | MIT | Toolchain de build, pruebas y calidad (dev) |
+| `typescript` | `5.9.3` | Apache-2.0 | Compilador TypeScript estricto (dev) |
+
+> **Nota:** El inventario de dependencias transitivas del lockfile (`frontend/pnpm-lock.yaml`) se revisará adicionalmente en `GATE-01` / `GATE-07` junto con el escaneo automatizado planificado para `IMP-031`/`IMP-033`. Ningún escaneo automático sustituye la verificación de cumplimiento aplicable.
 
 ## Referencias
 
