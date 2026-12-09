@@ -1,0 +1,100 @@
+/* ==========================================================================
+   DocuFlow AI — Semantic Design Tokens (IMP-006 Foundation)
+   Visual direction: Archival Precision / Enterprise Document Intelligence
+   ========================================================================== */
+
+:root {
+  /* Typography */
+  --font-display: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Core Neutral Surfaces (Warm Alabaster Paper & Archival Ink) */
+  --df-canvas: #f5f6f4;
+  --df-surface: #ffffff;
+  --df-surface-subtle: #f9faf9;
+  --df-surface-muted: #eef1f4;
+  --df-surface-sidebar: #0e1d2f;
+  --df-surface-sidebar-elevated: #152940;
+  --df-surface-sidebar-border: #203752;
+
+  /* Typography Ink Hierarchy (WCAG AA/AAA verified on light surfaces) */
+  --df-ink: #102033;
+  --df-ink-secondary: #3d5066;
+  --df-ink-muted: #5a6d82;
+  --df-ink-inverse: #f8fafc;
+  --df-ink-sidebar: #d7e2ee;
+  --df-ink-sidebar-muted: #8fa6bf;
+
+  /* Structural Borders */
+  --df-border: #dce2ea;
+  --df-border-strong: #bcc7d6;
+  --df-border-subtle: #e9edf2;
+
+  /* Brand Identity — Deep Prussian Navy & Precision Teal */
+  --df-brand-50: #edf6fa;
+  --df-brand-100: #d6eaf3;
+  --df-brand-200: #b0d5e6;
+  --df-brand-600: #0e5a7d;
+  --df-brand-700: #0f3d5e;
+  --df-brand-800: #0b2e47;
+  --df-brand-900: #071e30;
+
+  --df-accent: #0d7490;
+  --df-accent-hover: #0a5c73;
+  --df-ring: #0e7490;
+
+  /* Semantic Feedback Tokens */
+  --df-success-bg: #ecfdf5;
+  --df-success-border: #a7f3d0;
+  --df-success-ink: #065f46;
+
+  --df-warning-bg: #fffbeb;
+  --df-warning-border: #fcd34d;
+  --df-warning-ink: #92400e;
+
+  --df-danger-bg: #fef2f2;
+  --df-danger-border: #fecaca;
+  --df-danger-ink: #991b1b;
+
+  --df-info-bg: #f0f9ff;
+  --df-info-border: #bae6fd;
+  --df-info-ink: #075985;
+
+  /* Radii */
+  --df-radius-xs: 4px;
+  --df-radius-sm: 6px;
+  --df-radius-md: 8px;
+  --df-radius-lg: 12px;
+
+  /* Restrained Architectural Elevation */
+  --df-shadow-xs: 0 1px 2px 0 rgb(16 32 51 / 0.04);
+  --df-shadow-sm: 0 1px 3px 0 rgb(16 32 51 / 0.06), 0 1px 2px -1px rgb(16 32 51 / 0.04);
+  --df-shadow-md: 0 6px 18px -4px rgb(16 32 51 / 0.1), 0 2px 6px -2px rgb(16 32 51 / 0.05);
+
+  /* Layout Dimensions */
+  --df-sidebar-width: 264px;
+  --df-header-height: 60px;
+
+  /* shadcn/ui Compatibility Variables */
+  --background: var(--df-canvas);
+  --foreground: var(--df-ink);
+  --card: var(--df-surface);
+  --card-foreground: var(--df-ink);
+  --popover: var(--df-surface);
+  --popover-foreground: var(--df-ink);
+  --primary: var(--df-brand-700);
+  --primary-foreground: var(--df-ink-inverse);
+  --secondary: var(--df-surface-muted);
+  --secondary-foreground: var(--df-ink);
+  --muted: var(--df-surface-muted);
+  --muted-foreground: var(--df-ink-muted);
+  --accent: var(--df-brand-50);
+  --accent-foreground: var(--df-brand-800);
+  --destructive: #b91c1c;
+  --destructive-foreground: #ffffff;
+  --border: var(--df-border);
+  --input: var(--df-border-strong);
+  --ring: var(--df-ring);
+  --radius: var(--df-radius-md);
+}

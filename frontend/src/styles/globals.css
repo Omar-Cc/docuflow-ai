@@ -1,0 +1,130 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+@theme inline {
+  --font-display: var(--font-display);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+
+  --color-canvas: var(--df-canvas);
+  --color-surface: var(--df-surface);
+  --color-surface-subtle: var(--df-surface-subtle);
+  --color-surface-muted: var(--df-surface-muted);
+  --color-sidebar: var(--df-surface-sidebar);
+  --color-sidebar-elevated: var(--df-surface-sidebar-elevated);
+  --color-sidebar-border: var(--df-surface-sidebar-border);
+
+  --color-ink: var(--df-ink);
+  --color-ink-secondary: var(--df-ink-secondary);
+  --color-ink-muted: var(--df-ink-muted);
+  --color-ink-inverse: var(--df-ink-inverse);
+  --color-ink-sidebar: var(--df-ink-sidebar);
+  --color-ink-sidebar-muted: var(--df-ink-sidebar-muted);
+
+  --color-hairline: var(--df-border);
+  --color-hairline-strong: var(--df-border-strong);
+  --color-hairline-subtle: var(--df-border-subtle);
+
+  --color-brand-50: var(--df-brand-50);
+  --color-brand-100: var(--df-brand-100);
+  --color-brand-200: var(--df-brand-200);
+  --color-brand-600: var(--df-brand-600);
+  --color-brand-700: var(--df-brand-700);
+  --color-brand-800: var(--df-brand-800);
+  --color-brand-900: var(--df-brand-900);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: var(--df-radius-sm);
+  --radius-md: var(--df-radius-md);
+  --radius-lg: var(--df-radius-lg);
+
+  --shadow-xs: var(--df-shadow-xs);
+  --shadow-sm: var(--df-shadow-sm);
+  --shadow-md: var(--df-shadow-md);
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    border-color: var(--df-border);
+  }
+
+  html {
+    font-family: var(--font-sans);
+    color: var(--df-ink);
+    background-color: var(--df-canvas);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--df-ring);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -3rem;
+  z-index: 60;
+  padding: 0.5rem 0.875rem;
+  border-radius: var(--df-radius-sm);
+  background-color: var(--df-brand-700);
+  color: var(--df-ink-inverse);
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: top 120ms ease;
+}
+
+.skip-link:focus {
+  top: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
