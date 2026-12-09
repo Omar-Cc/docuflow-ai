@@ -1,23 +1,44 @@
 [project]
 name = "docuflow-backend"
 version = "0.1.0"
-description = "DocuFlow AI — Monolito modular FastAPI (fundacion preparada en IMP-004; dependencias y lockfile en IMP-005)"
+description = "DocuFlow AI — Monolito modular FastAPI (IMP-005: fundamentos, persistencia, migraciones y auditoria)"
 requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.14.0",
+    "fastapi>=0.115.0",
+    "httpx>=0.28.0",
+    "prometheus-client>=0.21.0",
+    "pydantic>=2.10.0",
+    "pydantic-settings>=2.6.0",
+    "pymupdf>=1.25.0",
+    "sqlalchemy>=2.0.36",
+    "tzdata>=2024.2; sys_platform == 'win32'",
+    "uvicorn>=0.32.0",
+]
 
-# Nota operativa (IMP-004):
-# Las dependencias fijadas (FastAPI, Uvicorn, Pydantic/Settings, SQLAlchemy, Alembic,
-# HTTPX, PyJWT, argon2-cffi, google-genai, Pillow, prometheus-client, PyMuPDF bajo D10)
-# y el lockfile reproducible (`uv.lock`) se inicializan y verifican en IMP-005.
-# Antes de distribuir codigo o imagenes que incorporen PyMuPDF, cumplir THIRD_PARTY_NOTICES.md (D10).
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    "ruff>=0.8.0",
+]
+
+[tool.uv]
+package = false
 
 [tool.ruff]
 target-version = "py312"
 line-length = 100
-src = ["app", "tests"]
+src = ["app", "tests", "migrations"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "S"]
 ignore = ["S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"migrations/versions/*.py" = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "tests"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -26,4 +47,5 @@ line-ending = "lf"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 addopts = "-ra -q"
