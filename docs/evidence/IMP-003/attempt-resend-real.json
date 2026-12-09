@@ -1,0 +1,14 @@
+{
+  "time": "2026-12-09T18:36:41+00:00",
+  "endpoint": "https://api.resend.com/emails",
+  "method": "POST",
+  "http": 200,
+  "ratelimit-limit": 10,
+  "ratelimit-remaining": 9,
+  "ratelimit-reset": 1,
+  "latency_ms": 302,
+  "idempotency_key": "docuflow-imp003-resend-preflight-v1",
+  "external_id": "01a25c17-ec5b-707a-8bf1-9ad15f8ece86",
+  "result": "ACCEPTED_BY_RESEND",
+  "inbox_delivery": "NOT_VERIFIED"
+}

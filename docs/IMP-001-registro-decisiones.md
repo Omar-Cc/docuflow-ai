@@ -1,5 +1,7 @@
 # IMP-001 — Registro de la autorización D10
 
+> Registro histórico de IMP-001.2, conservado con el estado de esa etapa. IMP-001.3 aprobó D01–D15 y ratificó D10. El estado vigente se consulta en la [matriz de ADR canónicos D01–D15](architecture/adr/README.md) y la autorización de PyMuPDF en el [ADR D10](architecture/adr/d10-licencia-pymupdf.md).
+
 | Campo | Registro |
 |---|---|
 | Decisión tecnológica | Mantener PyMuPDF en DocuFlow AI bajo GNU AGPL v3. |

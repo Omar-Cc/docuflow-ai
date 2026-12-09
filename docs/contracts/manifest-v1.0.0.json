@@ -1,0 +1,250 @@
+{
+  "manifestSchemaVersion": 1,
+  "contractVersion": "1.0.0",
+  "unit": "IMP-002",
+  "stage": "IMP-002.3",
+  "status": "FROZEN_CONTRACT_DESIGN",
+  "frozenDate": "2026-12-09",
+  "timezone": "America/Lima",
+  "ownership": {
+    "designAndRatification": "Codex CLI (histórico, retirado del proyecto)",
+    "recoveryValidationAndFreeze": "AGY-01 — Backend & Architecture",
+    "frontendAndIntE2EConsumer": "AGY-02 — Frontend & Integration"
+  },
+  "approval": {
+    "authority": "Responsable del proyecto DocuFlow AI",
+    "date": "2026-12-09",
+    "reference": "Instrucciones expresas IMP-002.3 (Contract Ratification, Freeze & Closure) y recuperación AGY-01",
+    "adrsPreserved": [
+      "D01",
+      "D02",
+      "D03",
+      "D04",
+      "D05",
+      "D06",
+      "D07",
+      "D08",
+      "D09",
+      "D10",
+      "D11",
+      "D12",
+      "D13",
+      "D14",
+      "D15",
+      "D16"
+    ],
+    "extensionsApproved": [
+      "E02",
+      "E03",
+      "E04",
+      "E05",
+      "E06",
+      "E07",
+      "E08",
+      "E09"
+    ],
+    "extensionsDeferred": [
+      {
+        "id": "E01",
+        "method": "PATCH",
+        "path": "/api/v1/expedients/{id}",
+        "condition": "Diferida bajo cobertura verificada de RF-005 mediante createExpedient, getExpedient, uploadDocument, E02 (listExpedientDocuments), getDocumentContent y submitExpedient."
+      }
+    ],
+    "technicalDecisionsRatified": [
+      "A01",
+      "A02",
+      "A03",
+      "A04",
+      "A05",
+      "A06",
+      "A07",
+      "A08",
+      "A09",
+      "A10"
+    ],
+    "keyParameters": {
+      "apiOperationsTotal": 31,
+      "apiOperationsOriginalWordSection15": 21,
+      "apiOperationsApprovedExtensions": 10,
+      "logicalTables": 22,
+      "publicStates": 11,
+      "businessRules": 35,
+      "mandatoryFunctionalRequirements": 33,
+      "aiModelInitial": "gemini-3.1-flash-lite",
+      "aiThinkingLevelInitial": "MINIMAL",
+      "emailChannel": "Resend Email API exclusivamente vía n8n (D16)",
+      "restReplayWindowHours": 24,
+      "resendIdempotencyWindowHours": 24,
+      "persistentBusinessUniquenessIndependentOfWindows": true,
+      "monetaryRepresentation": "PEN en céntimos INTEGER firmado de 64 bits; cálculo intermedio Decimal prec>=50 y ROUND_HALF_UP; guarda explícita MONETARY_OVERFLOW",
+      "notificationIndicators": {
+        "primary": "Aceptación por Resend >= 95 % sobre notificaciones lógicas únicas reales con intento iniciado (incluye UNCERTAIN; excluye simulaciones; reporta bloqueos previos aparte)",
+        "complementary": "Cobertura de despacho sobre el total de notificaciones lógicas obligatorias reales únicas generadas (incluye pendientes, bloqueadas y no intentadas)"
+      }
+    }
+  },
+  "roadmapIntegrity": {
+    "path": "docs/roadmap/master-development-roadmap.md",
+    "sha256": "c079f417fb4d4c11d33c0da9fb118b9d4dfa9403aa11f986a4e9d6a586d11de9",
+    "verifier": "python scripts/verify_roadmap.py",
+    "verified": true
+  },
+  "gitContextObserved": {
+    "branch": "main",
+    "headCommit": "6cec3f0759b7f1b85a51062ee8970ee9e4661caf",
+    "headSubject": "feat(init): iniciando el repositorio",
+    "contractIntegrationCommitSha": null,
+    "note": "El HEAD observado corresponde al bootstrap inicial. Los artefactos congelados se identifican por sus hashes SHA-256 hasta su integración controlada en Git."
+  },
+  "validationSummary": {
+    "scope": "Validación estática, documental y lógica en SQLite en memoria (cero llamadas externas a Gemini o Resend).",
+    "environment": {
+      "python": "3.13.14",
+      "sqlite": "3.50.4",
+      "jsonschema": "4.26.0",
+      "openapiSpecValidator": "0.9.0",
+      "rfc3339Validator": "0.1.4"
+    },
+    "results": {
+      "openapi31": "PASS (openapi-spec-validator 0.9.0, OAS 3.1.0, info.version=1.0.0)",
+      "apiInventory": "PASS (21 operaciones Word §15 + 10 ampliaciones E02-E09 = 31 totales; E01 diferida; GET /health y GET /metrics fuera de /api/v1)",
+      "refsAndExamples": "PASS (362 $ref resueltos, 67 esquemas de componentes, 91 ejemplos válidos)",
+      "aiSchemasDraft202012": "PASS (6 esquemas Draft 2020-12, 6 fixtures sintéticos, 6 proyecciones Gemini Structured Outputs, 5x3 alineación exacta con E04)",
+      "rf005AndMandatoryRfs": "PASS (cobertura trazada de RF-001..RF-033; recorrido estático completo de borrador RF-005)",
+      "permissionsAndNegatives": "PASS (30 casos negativos rechazados por esquema; seguridad HumanBearer/UiPathBearer/N8nBearer verificada; 8 escrituras versionadas A04 con If-Match/412/428/ETag)",
+      "monetaryLimitsA06": "PASS (5 casos frontera/redondeo válidos, 5 rechazos MONETARY_OVERFLOW de 64 bits, tolerancia S/0.01 vs tope estricto RN-C04)",
+      "referentialIntegrityAndCas": "PASS lógico en SQLite en memoria (10 rechazos FK/CHECK/UQ, 1 rollback atómico aprobación+RPA, 0 errores PRAGMA foreign_key_check, unicidad tras expiración replay y carrera CAS/ACK)",
+      "crossContractConsistency": "PASS (11 estados públicos, 35 reglas RN, 22 tablas lógicas y SVG válido sin scripts ni enlaces externos, tiempos A07 y correlación WF-03)",
+      "consumerIntegrationTests": "NOT_EXECUTED (no existen consumidores frontend ni backend implementados aún)",
+      "externalProviderCallsInUnit": "0 (reutilizada evidencia de IMP-003.3 sin repetir Gemini ni Resend)"
+    }
+  },
+  "pendingBeforeOperationalClosure": {
+    "consumerVerification": [
+      "IMP-005 (AGY-01): migraciones SQLAlchemy/Alembic de 22 tablas, OpenAPI 1.0.0, CAS, rollback, MONETARY_OVERFLOW y unicidad persistente.",
+      "IMP-006 (AGY-02): cliente REST tipado, validación Zod, RBAC y flujo BORRADOR RF-005 contra OpenAPI 1.0.0.",
+      "IMP-014 (AGY-01): pruebas de los 6 esquemas DOC completos contra Gemini 3.1 Flash-Lite con MINIMAL.",
+      "IMP-023 / IMP-025 (AGY-02 + AGY-01): ejecución real UiPath Attended y workflows n8n WF-01..WF-03 + Resend en INT/E2E."
+    ],
+    "gitIntegration": "Registrar commit/PR controlado de los artefactos de PH-00 cuando se autorice la integración.",
+    "gate00": "GATE-00 permanece abierto hasta completar pendientes de IMP-003 (INT/E2E, GitHub/GHCR, decisión documental D10 PyMuPDF) y revisión humana."
+  },
+  "hashPolicy": {
+    "algorithm": "SHA-256",
+    "pathRoot": "repository-root",
+    "selfExcluded": true,
+    "immutabilityRule": "No modificar ningún artefacto listado sin emitir una nueva versión contractual y regenerar y verificar el manifiesto."
+  },
+  "artifactCount": 18,
+  "artifacts": [
+    {
+      "path": "docs/contracts/ai-schemas/README.md",
+      "category": "ai-contract",
+      "sizeBytes": 6276,
+      "sha256": "c8410d98345d80476b6134beaf98884b7d14c7691923b0e00f1347e281f489ca"
+    },
+    {
+      "path": "docs/contracts/ai-schemas/classification-result.schema.json",
+      "category": "ai-schema",
+      "sizeBytes": 2249,
+      "sha256": "8af148f6d40032f498d9e4c475d394da57fe7d181cf156b4ad991a9699d85bc0"
+    },
+    {
+      "path": "docs/contracts/ai-schemas/doc-c01.schema.json",
+      "category": "ai-schema",
+      "sizeBytes": 5860,
+      "sha256": "77bb4122f96d9665847ad9b1c2d497424b524d3b1a2ad130e6ed5939ef7a4e46"
+    },
+    {
+      "path": "docs/contracts/ai-schemas/doc-c02.schema.json",
+      "category": "ai-schema",
+      "sizeBytes": 9538,
+      "sha256": "e496005750ad1f7de8076a58a3bb39e5feed8ccc974805eaeeeff9f213431025"
+    },
+    {
+      "path": "docs/contracts/ai-schemas/doc-r01.schema.json",
+      "category": "ai-schema",
+      "sizeBytes": 3838,
+      "sha256": "1acfcbb7ae05545860f59d56e3d98877e0577ebc357c81018b8d3f910102c044"
+    },
+    {
+      "path": "docs/contracts/ai-schemas/doc-r02.schema.json",
+      "category": "ai-schema",
+      "sizeBytes": 4613,
+      "sha256": "eb2c3836fd7d85094332f1dbce7eff334c8490eaf5178ae6eb1a9767039eb5d3"
+    },
+    {
+      "path": "docs/contracts/ai-schemas/doc-r03.schema.json",
+      "category": "ai-schema",
+      "sizeBytes": 3571,
+      "sha256": "1600411c7b6419b35500b91bada70998792f9883f343ae8025dbb93e3427117c"
+    },
+    {
+      "path": "docs/contracts/ai-schemas/examples.json",
+      "category": "ai-fixtures",
+      "sizeBytes": 5730,
+      "sha256": "783539b1a9f335fb66236ce80820513617383689ffb0c8824a850b4d60829254"
+    },
+    {
+      "path": "docs/contracts/environment-contract.md",
+      "category": "integration-contract",
+      "sizeBytes": 9905,
+      "sha256": "7a1f786207e4c26325c17724f917fb12e74cfc1c2351a75e413146aacad1d805"
+    },
+    {
+      "path": "docs/contracts/integration-events.md",
+      "category": "integration-contract",
+      "sizeBytes": 5042,
+      "sha256": "acee458ec6c428113ea5d2641e34c2c13993afeed987b2244844c0c6074777e5"
+    },
+    {
+      "path": "docs/contracts/notification-contract.md",
+      "category": "integration-contract",
+      "sizeBytes": 7359,
+      "sha256": "db9f1190ed7ebe9a59a0cbdec5cfa1fe018ce74fadb2c48f812b18ac99861239"
+    },
+    {
+      "path": "docs/contracts/openapi.yaml",
+      "category": "api-contract",
+      "sizeBytes": 177169,
+      "sha256": "07657f782b5d152744e8bbf9519697a8e6423eefef602a457ef58e80779021a4"
+    },
+    {
+      "path": "docs/contracts/rpa-contract.md",
+      "category": "integration-contract",
+      "sizeBytes": 5083,
+      "sha256": "12592f5d475d7c9f8444e774205e97d080c5b2d659ebb10c2970ac54986d8ffa"
+    },
+    {
+      "path": "docs/domain/authorization-matrix.md",
+      "category": "domain-contract",
+      "sizeBytes": 6770,
+      "sha256": "b3ee7e67cf82af824f33258ac18f500068bf36929821d8cd1e337609ea4e091e"
+    },
+    {
+      "path": "docs/domain/business-rules.md",
+      "category": "domain-contract",
+      "sizeBytes": 14194,
+      "sha256": "f6aed37863b44993910705f8cbdad57e90bd4e52ed6be1d99f6a2e280f8632ef"
+    },
+    {
+      "path": "docs/domain/data-model.md",
+      "category": "domain-contract",
+      "sizeBytes": 20331,
+      "sha256": "e3c74cdbc45511c301fab922e2a9ad4d36b4db58847d263b569ba532f0903b6b"
+    },
+    {
+      "path": "docs/domain/state-machine.md",
+      "category": "domain-contract",
+      "sizeBytes": 9662,
+      "sha256": "1f1a364754caabdb599ec3397ee043e407b51067cc393f532a436db15a3b8e39"
+    },
+    {
+      "path": "docs/evidence/IMP-002/er.svg",
+      "category": "domain-evidence",
+      "sizeBytes": 67298,
+      "sha256": "b4cf63a3d178356f6b0804cd0475ef13830d97ad48d92fbd3337b1d27ea3ce9d"
+    }
+  ]
+}

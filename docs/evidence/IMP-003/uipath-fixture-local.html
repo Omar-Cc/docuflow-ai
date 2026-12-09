@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DocuFlow AI · Prueba local UiPath</title>
+</head>
+<body>
+  <main>
+    <h1>Prueba local de entrada y lectura</h1>
+    <p>Datos sintéticos. Esta página no envía información.</p>
+    <form id="fixture-form">
+      <label for="expedient-code">Código sintético de expediente</label>
+      <input id="expedient-code" name="expedient-code" autocomplete="off" required>
+      <button id="confirm" type="submit">Confirmar</button>
+    </form>
+    <output id="result" aria-live="polite" for="expedient-code">Pendiente</output>
+  </main>
+  <script>
+    document.getElementById('fixture-form').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const value = document.getElementById('expedient-code').value.trim();
+      document.getElementById('result').textContent = value === 'EXP-SINT-0001'
+        ? 'CONFIRMADO EXP-SINT-0001' : 'CODIGO NO RECONOCIDO';
+    });
+  </script>
+</body>
+</html>

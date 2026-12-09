@@ -1,0 +1,25 @@
+{
+  "time": "2026-12-09T18:36:22+00:00",
+  "case": "pdf",
+  "model_requested": "gemini-3.1-flash-lite",
+  "thinking_level": "MINIMAL",
+  "endpoint": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent",
+  "method": "POST",
+  "http": 200,
+  "latency_ms": 2033,
+  "effective_model": "gemini-3.1-flash-lite",
+  "structural_validation": "PASS",
+  "quota": "NOT_VERIFIED",
+  "result": "PASS_SYNTHETIC",
+  "unknown_field_is_null": true,
+  "structured_output": {
+    "reference": "DOCUFLOW-PDF-LOCAL",
+    "amount": "123.45",
+    "unknown_field": null
+  },
+  "observed_tokens": {
+    "promptTokenCount": 556,
+    "candidatesTokenCount": 38,
+    "totalTokenCount": 594
+  }
+}

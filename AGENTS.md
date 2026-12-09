@@ -1,29 +1,101 @@
-# AGENTS.md — Bootstrap documental (propuesta para aprobación humana)
+# AGENTS.md — Instrucciones Operativas de DocuFlow AI
 
-Estas instrucciones operativas se prepararon para el arranque. No certifican IMP-004 ni modifican requisitos. Solicita aprobación humana si una regla de este archivo entra en conflicto con la fuente.
+Este documento define las reglas operativas vigentes del repositorio privado `Omar-Cc/docuflow-ai` a partir de `IMP-004` (PH-01). Sustituye al borrador de bootstrap inicial y rige para todos los agentes e integradores humanos.
 
-## Autoridad y alcance
+---
 
-- La especificación funcional/técnica original en `docs/source/Info del proyecto.docx` y los ADR explícitamente aprobados constituyen la autoridad normativa. El roadmap íntegro de `docs/roadmap/master-development-roadmap.md` es una propuesta de planificación; las fichas y secciones son copias literales de esa propuesta, no autorizaciones adicionales.
-- El roadmap nombra una especificación con otro nombre de archivo y un TXT de instrucciones que no acompaña este paquete. La copia Word incluida es la que se adjuntó en la conversación; no presupongas equivalencia de hashes con el nombre citado ni contenido del TXT ausente. Solicita el original referido si la comparación es necesaria.
-- D01–D11 y los contratos adicionales de §3 no están aprobados por el hecho de aparecer en el roadmap. Registra decisiones y aprobación explícita, con fecha, responsable y evidencia; silencio, conveniencia técnica o un test verde no equivalen a aprobación.
-- Si hay contradicción, requisito faltante, cambio de alcance, arquitectura, contrato o regla de negocio, no elijas una interpretación silenciosamente. Identifica fuente exacta (archivo, sección, ID), impacto, alternativas y recomendación; espera decisión humana para ejecutar el trabajo afectado. Puedes continuar solo trabajo independiente autorizado.
-- No inventes endpoints, estados, permisos, entidades, requisitos, credenciales, resultados, ni funcionalidades. Las decisiones locales de implementación permitidas por contratos aprobados deben quedar documentadas si afectan comportamiento, seguridad o mantenibilidad. No cambies stack ni introduzcas dependencias significativas sin autorización.
+## 1. Identidades operativas y responsabilidades
 
-## Lectura bajo demanda y entrada
+Codex CLI dejó definitivamente de participar en el proyecto. El desarrollo se coordina entre dos instancias independientes de Antigravity sobre el mismo repositorio mediante Git Worktrees separados:
 
-1. Lee `docs/roadmap/INDEX.md` y las secciones 00, 03, 04, 09, 14 y 15 para establecer estado, autoridad, dependencias y controles.
-2. Lee la ficha `docs/roadmap/units/PH-xx/IMP-xxx.md` asignada, §7 y §21 en lo pertinente; verifica sus dependencias contra §9 y su gate contra §15. Consulta §17 para los RF/RNF/RN/MOD y §18–19 si aplican pruebas o métricas.
-3. Lee los apartados normativos correspondientes de la especificación Word, incluidos diagramas relevantes, los ADR aprobados, los contratos, el estado y los handoffs existentes. Si no puedes leer el documento Word o una figura, declara la limitación y pide la fuente accesible; no completes huecos con supuestos. Usa el documento íntegro para contrastar dudas, referencias o discrepancias.
-4. Inspecciona el repositorio y, si existe, rama, SHA, `git status`, pruebas y evidencias. No asumas que un archivo, un servicio, una dependencia o una aprobación existe. Si aún no hay Git ni contratos, informa el estado real.
-5. Antes de editar, informa objetivo, archivos previstos, dependencias, hallazgos, decisiones pendientes y límites de la unidad. Ejecuta solo la unidad autorizada; no adelantes trabajo de otras unidades ni sobrescribas cambios ajenos. Mocks únicamente bajo contrato aprobado, identificados como tales.
+| Identidad | Rol y alcance principal | Unidades típicas |
+|---|---|---|
+| **AGY-01 — Backend & Architecture** | Arquitectura, contratos, backend FastAPI/SQLite/Alembic, motor de reglas, extracción Gemini, outbox, infraestructura base y CI/Compose base. | `IMP-004`, `IMP-005`, `IMP-007` (base), `IMP-008`, `IMP-010`, `IMP-011`, `IMP-013`–`IMP-017`, `IMP-019`, `IMP-021`, `IMP-022`, `IMP-024`, `IMP-027`, `IMP-029`, `IMP-031`, `IMP-033` |
+| **AGY-02 — Frontend & Integration** | Frontend React/Vite/TS/Design System, integración UI, evidencias de entorno `INT/E2E`, automatización atendida UiPath, validación n8n/E2E y observabilidad UI. | `IMP-003` (`INT/E2E`), `IMP-006`, `IMP-009`, `IMP-012`, `IMP-018`, `IMP-020`, `IMP-023`, `IMP-025` (`INT/E2E`), `IMP-026`, `IMP-028`, `IMP-030`, `IMP-032` |
 
-## Integridad, seguridad y reporte
+### Límites de modificación por componente
 
-- Ejecuta `python scripts/verify_roadmap.py` antes de trabajar sobre este paquete. Los fragmentos, manifiesto y snapshot no se editan por separado. Los cambios aprobados a la planificación deben generar una nueva revisión versionada y fragmentos derivados con nueva verificación; conservar baseline. Registra ADR y cambios de alcance por separado.
-- No expongas ni solicites pegar secretos en chat o Git. No utilices datos personales reales en pruebas. No ejecutes servicios externos, envíos SMTP, cambios remotos, ni operaciones destructivas fuera de autorización expresa.
-- Reporta alcance realizado/excluido, archivos, decisiones, comandos, pruebas y resultados observados (mock/real/no ejecutada), evidencia, SHA/PR si existe, limitaciones, bloqueos y siguiente paso. No marques integrado o verificado sin las evidencias y revisión exigidas por §14–15.
+- **AGY-01** edita `backend/**` y la base de infraestructura/backend de su unidad asignada. **No edita `frontend/**` ni `docs/evidence/IMP-003/**`.**
+- **AGY-02** edita `frontend/**`, `automation/uipath/**`, `tests/e2e/**` y `docs/evidence/IMP-003/**` según su unidad asignada. **No edita `backend/**`.**
+- **Archivos compartidos (sin edición simultánea):** `docs/contracts/**`, `docs/domain/**`, `docs/architecture/adr/**`, `AGENTS.md`, `README.md`, `.env.example`, `deploy/**`, `.github/**` y `docs/roadmap/implementation-status.md`. Toda modificación se coordina en integración controlada sobre `main` (directorio raíz `docuflow-ai`).
 
-## Arranque actual
+---
 
-La primera tarea es IMP-001 (análisis de alcance y ADR para aprobación humana). IMP-003 puede prepararse en paralelo mediante preflight autorizado. IMP-002 depende de IMP-001. No iniciar código fuente, crear contratos definitivos ni ejecutar IMP-004 anticipadamente. Este paquete es una carpeta documental, no un repositorio inicializado ni un MVP implementado.
+## 2. Fuente normativa y orden de precedencia
+
+1. **Especificación normativa original:** `docs/source/Info del proyecto.docx` (incluidas sus 4 figuras).
+2. **ADR aprobados:** `docs/architecture/adr/d01-*.md` a `d16-*.md` ([índice canónico](docs/architecture/adr/README.md)).
+3. **Contratos congelados `v1.0.0`:** [docs/contracts/manifest-v1.0.0.json](docs/contracts/manifest-v1.0.0.json) y sus 18 artefactos (31 operaciones OpenAPI, 22 tablas lógicas, 11 estados públicos, 35 reglas RN, 6 esquemas IA Draft 2020-12, contratos RPA, n8n/Resend y entorno).
+4. **Planificación preservada:** `docs/roadmap/master-development-roadmap.md` y sus 58 fragmentos literales (no editar ni regenerar).
+
+Si surge una contradicción, requisito faltante o necesidad de cambio de alcance/contrato, **no resolverla silenciosamente**: documentar fuente exacta, impacto y alternativas, y esperar decisión humana expresa.
+
+---
+
+## 3. Consumo obligatorio del contrato `v1.0.0` y verificación de hashes
+
+Ambos agentes (**AGY-01** y **AGY-02**) deben consumir exactamente la misma versión contractual **`1.0.0`** fijada en `docs/contracts/manifest-v1.0.0.json`.
+
+### Comandos obligatorios de entrada y cierre (desde la raíz del worktree)
+
+```powershell
+# 1. Verificar integridad del roadmap preservado y Word original
+python scripts/verify_roadmap.py
+
+# 2. Verificar 18/18 hashes SHA-256 de los contratos congelados v1.0.0
+python scripts/verify_contracts.py
+
+# 3. Verificar proteccion de secretos y ausencia de archivos prohibidos
+python scripts/check_secrets_guard.py --tracked
+```
+
+### Política de cambios contractuales
+
+- Los **18 artefactos congelados** listados en `docs/contracts/manifest-v1.0.0.json` son **inmutables** durante la implementación de `v1.0.0`.
+- Ningún agente puede inventar endpoints, estados, roles, tablas, campos ni errores fuera de `openapi.yaml` y `docs/domain/`.
+- Cualquier cambio incompatible requiere: (1) aprobación humana expresa, (2) ADR o actualización documentada, (3) revisión conjunta AGY-01 / AGY-02, (4) nueva versión contractual (`1.1.0` / `2.0.0`) y (5) nuevo manifiesto verificado con SHA-256.
+
+---
+
+## 4. Convenciones de código y Git
+
+Detalle completo en [docs/quality/coding-standards.md](docs/quality/coding-standards.md):
+
+- **Stack obligatorio (D15 / D16):**
+  - Backend: Python 3.12+, FastAPI, Uvicorn, Pydantic/Settings, SQLAlchemy, Alembic, SQLite (`PRAGMA foreign_keys=ON`, diario tradicional inicial), HTTPX, PyJWT, `argon2-cffi`, `google-genai`, Pillow, PyMuPDF (D10), `prometheus-client`, Pytest, Ruff.
+  - Frontend: React, Vite, TypeScript, Tailwind CSS, shadcn/ui, TanStack Router, TanStack Query, React Hook Form, Zod, React-PDF, Recharts, Vitest, Testing Library, ESLint, Prettier.
+  - Automatización y observabilidad: UiPath Attended, n8n + Resend Email API (`D16`, sin SMTP), Prometheus, Grafana, Docker Compose, GitHub Actions, GHCR.
+  - No añadir bases de datos, brokers (Redis/Celery/RabbitMQ), WebSockets, proveedores IA/email alternativos ni servicios fuera de D15/D16 sin autorización.
+- **Ramas y worktrees:**
+  - `main` en `docuflow-ai` queda reservado para integración controlada.
+  - Cada unidad trabaja en su rama corta (`feat/imp-xxx-descripcion`, `fix/imp-xxx-descripcion`) dentro de un worktree hermano independiente.
+- **Commits y PR:**
+  - Formato: `<tipo>(imp-xxx): <resumen>` (`feat`, `fix`, `test`, `docs`, `chore`).
+  - **Staging selectivo obligatorio** por archivo o ruta revisada. **Prohibido `git add .`** y **prohibido `--force` en ramas compartidas**.
+  - Usar `.github/PULL_REQUEST_TEMPLATE.md` en cada PR.
+
+---
+
+## 5. Pruebas obligatorias y honestidad de evidencia
+
+- **Protocolo de entrada:** leer `AGENTS.md`, `docs/roadmap/implementation-status.md`, la ficha `docs/roadmap/units/PH-xx/IMP-xxx.md`, los ADR aplicables, contratos `v1.0.0` y handoffs previos; ejecutar `verify_roadmap.py` y `verify_contracts.py`; verificar rama y `git status`.
+- **Diferenciación estricta:** toda prueba reportada debe etiquetarse como `estático`, `mock`, `real` o `no ejecutada`. **Nunca** marcar integración real, build, lockfile o gate como verificado con mocks ni sobre componentes aún no inicializados.
+- **Proveedores externos:** no repetir llamadas a Google Gemini ni envíos a Resend fuera de las unidades expresamente autorizadas (`IMP-014`, `IMP-025`, `IMP-032`, `IMP-034`).
+- **Datos sintéticos:** prohibido usar datos personales reales (PII) en fixtures, tests, capturas o logs.
+
+---
+
+## 6. Política de secretos y licencias (D10 / D16)
+
+- `.env` **nunca** entra en Git ni en el contexto de build Docker. No copiar `.env` automáticamente entre worktrees.
+- Nunca imprimir, pegar ni registrar valores de `GEMINI_API_KEY`, `RESEND_API_KEY`, `JWT_SECRET_KEY`, `UIPATH_API_TOKEN`, `N8N_API_TOKEN`, `N8N_WEBHOOK_TOKEN`, `N8N_ENCRYPTION_KEY`, `GF_SECURITY_ADMIN_PASSWORD` ni `GHCR_TOKEN`.
+- `RESEND_API_KEY` se inyecta **exclusivamente en n8n durante runtime** (nunca en backend ni frontend).
+- El frontend recibe únicamente parámetros públicos (`API_PUBLIC_BASE_URL` y configuración no sensible); jamás secretos con prefijos `VITE_*`.
+- Antes de distribuir código o imágenes Docker que incorporen `PyMuPDF`, verificar versión exacta, wheel, `COPYING` y actualizar [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) conforme a D10 (`GATE-01`).
+
+---
+
+## 7. Handoffs, registro de avance y excepción vigente
+
+- Al concluir cada unidad o etapa, crear/actualizar `docs/handoffs/IMP-xxx.md` y actualizar [docs/roadmap/implementation-status.md](docs/roadmap/implementation-status.md) conforme a `§14` (ID, SHA/PR, alcance realizado y excluido, archivos, comandos exactos, resultados por tipo de prueba, limitaciones, bloqueos y siguiente unidad).
+- **Excepción operativa controlada vigente (2026-12-09):** el responsable autorizó iniciar `IMP-004` y habilitar el desarrollo aislado posterior de `IMP-005` e `IMP-006` sin esperar el cierre completo de `INT/E2E` (`IMP-003`). **IMP-003 y GATE-00 permanecen abiertos** hasta completar sus criterios pendientes y recibir aprobación humana formal.

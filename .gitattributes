@@ -1,3 +1,7 @@
-# Conservar bytes LF de la documentación fragmentada en Windows y Linux.
+# Conservar bytes LF de la documentación fragmentada, contratos congelados y evidencias en Windows y Linux.
 docs/roadmap/** text eol=lf
+docs/contracts/** text eol=lf
+docs/domain/** text eol=lf
+docs/evidence/IMP-002/** text eol=lf
 docs/source/*.docx binary
+*.sh text eol=lf

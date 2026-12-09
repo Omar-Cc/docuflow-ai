@@ -1,0 +1,6250 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "DocuFlow AI — Contrato HTTP",
+    "version": "1.0.0",
+    "description": "Contrato ratificado en IMP-002.3. Contiene las 21 operaciones originales y las 10 ampliaciones E02–E09. E01 permanece diferida. Los ejemplos son sintéticos."
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "paths": {
+    "/api/v1/auth/login": {
+      "post": {
+        "operationId": "login",
+        "summary": "Iniciar sesión",
+        "description": "Verificar Argon2id y usuario activo. Emitir JWT 900 segundos. Respuesta uniforme ante credenciales inválidas.",
+        "tags": [
+          "Identidad"
+        ],
+        "security": [],
+        "x-origin": "specification-word-section-15",
+        "x-review-status": "RATIFIED_CONTRACT",
+        "x-authorization": "Público con límite de intentos.",
+        "x-idempotency": "La autenticación puede emitir JWT distintos. No almacenar el JWT en el registro de idempotencia.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              },
+              "example": {
+                "login": "solicitante.sintetico",
+                "password": "valor-ficticio-de-ejemplo"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sesión local",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResult"
+                },
+                "example": {
+                  "accessToken": "synthetic.jwt.example",
+                  "tokenType": "Bearer",
+                  "expiresInSeconds": 900,
+                  "actor": {
+                    "id": "00000000-0000-4000-8000-000000000008",
+                    "displayName": "Solicitante sintético",
+                    "role": "SOLICITANTE"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "operationId": "getMe",
+        "summary": "Consultar identidad autenticada",
+        "description": "Devuelve identidad y rol vigente sin credenciales.",
+        "tags": [
+          "Identidad"
+        ],
+        "security": [
+          {
+            "HumanBearer": []
+          }
+        ],
+        "x-origin": "specification-word-section-15",
+        "x-review-status": "RATIFIED_CONTRACT",
+        "x-authorization": "Cualquier rol humano activo.",
+        "x-idempotency": "Lectura sin efecto.",
+        "responses": {
+          "200": {
+            "description": "Identidad",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Actor"
+                },
+                "example": {
+                  "id": "00000000-0000-4000-8000-000000000008",
+                  "displayName": "Solicitante sintético",
+                  "role": "SOLICITANTE"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/procedures": {
+      "get": {
+        "operationId": "listProcedures",
+        "summary": "Consultar catálogo",
+        "description": "Devuelve los dos tipos activos y sus clases documentales.",
+        "tags": [
+          "Dominio"
+        ],
+        "security": [
+          {
+            "HumanBearer": []
+          }
+        ],
+        "x-origin": "specification-word-section-15",
+        "x-review-status": "RATIFIED_CONTRACT",
+        "x-authorization": "Cualquier rol humano activo.",
+        "x-idempotency": "Lectura sin efecto.",
+        "responses": {
+          "200": {
+            "description": "Catálogo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Procedures"
+                },
+                "example": [
+                  {
+                    "code": "DF-01",
+                    "name": "Reembolso",
+                    "requiredDocuments": [
+                      "DOC-R01",
+                      "DOC-R02",
+                      "DOC-R03"
+                    ]
+                  },
+                  {
+                    "code": "DF-02",
+                    "name": "Adquisición",
+                    "requiredDocuments": [
+                      "DOC-C01",
+                      "DOC-C02"
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/expedients": {
+      "get": {
+        "operationId": "listExpedients",
+        "summary": "Listar expedientes autorizados",
+        "description": "Aplicar autorización antes de filtrar. Cursor opaco ligado al actor y orden actualizado desc e id como desempate. RF-030. Con assignmentState=UNASSIGNED y rol administrador, devuelve AssignmentQueuePage. El filtro q en esa vista busca solo por código. En la vista ordinaria, el filtro q busca el código público autorizado. La versión de la vista mínima se convierte en el ETag fuerte de asignación con el patrón \"v{version}\".",
+        "tags": [
+          "Dominio"
+        ],
+        "security": [
+          {
+            "HumanBearer": []
+          }
+        ],
+        "x-origin": "specification-word-section-15",
+        "x-review-status": "RATIFIED_CONTRACT",
+        "x-authorization": "Solicitante propio, evaluador asignado y administrador autorizado por recurso.",
+        "x-idempotency": "Lectura sin efecto.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "name": "procedureCode",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ProcedureCode"
+            },
+            "example": "DF-01"
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/PublicState"
+            },
+            "example": "BORRADOR"
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "example": "EXP-SINT"
+          },
+          {
+            "name": "assignmentState",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "UNASSIGNED"
+              ]
+            },
+            "example": "UNASSIGNED",
+            "description": "Modo administrativo que devuelve solo la proyección mínima de expedientes sin asignar. Otros roles reciben 403."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Página",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ExpedientPage"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AssignmentQueuePage"
+                    }
+                  ]
+                },
+                "examples": {
+                  "ordinary": {
+                    "value": {
+                      "items": [
+                        {
+                          "id": "00000000-0000-4000-8000-000000000001",
+                          "code": "EXP-SINT-0001",
+                          "procedureCode": "DF-01",
+                          "state": "BORRADOR",
+                          "version": 1,
+                          "revisionId": null,
+                          "assigneeId": null,
+                          "updatedAt": "2026-12-09T17:00:00Z"
+                        }
+                      ],
+                      "nextCursor": null
+                    }
+                  },
+                  "unassigned": {
+                    "value": {
+                      "items": [
+                        {
+                          "id": "00000000-0000-4000-8000-000000000001",
+                          "code": "EXP-SINT-0001",
+                          "procedureCode": "DF-01",
+                          "state": "BORRADOR",
+                          "version": 2,
+                          "updatedAt": "2026-12-09T17:00:00Z"
+                        }
+                      ],
+                      "nextCursor": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createExpedient",
+        "summary": "Crear borrador",
+        "description": "Tipo activo DF-01 o DF-02. Asignar evaluador configurado activo si existe. Generar código único.",
+        "tags": [
+          "Dominio"
+        ],
+        "security": [
+          {
+            "HumanBearer": []
+          }
+        ],
+        "x-origin": "specification-word-section-15",
+        "x-review-status": "RATIFIED_CONTRACT",
+        "x-authorization": "Solicitante; propietario derivado del principal.",
+        "x-idempotency": "Misma clave y mismo cuerpo reproducen la respuesta confirmada. Tras 24 h se aplican las restricciones de negocio.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Key"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateExpedient"
+              },
+              "example": {
+                "procedureCode": "DF-01"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Borrador creado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Expedient"
+                },
+                "example": {
+                  "id": "00000000-0000-4000-8000-000000000001",
+                  "code": "EXP-SINT-0001",
+                  "procedureCode": "DF-01",
+                  "state": "BORRADOR",
+                  "version": 1,
+                  "revisionId": null,
+                  "assigneeId": null,
+                  "updatedAt": "2026-12-09T17:00:00Z"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/expedients/{id}": {
+      "get": {
+        "operationId": "getExpedient",
+        "summary": "Consultar expediente",
+        "description": "Proyección por rol. rpaJob se reserva a administración autorizada y contiene versión para reintento. Para recuperar BORRADOR, combinar el detalle y su ETag con E02 y GET de contenido. El tipo de trámite y los adjuntos son toda la entrada de borrador del MVP.",
+        "tags": [
+          "Dominio"
+        ],
+        "security": [
+          {
+            "HumanBearer": []
+          }
+        ],
+        "x-origin": "specification-word-section-15",
+        "x-review-status": "RATIFIED_CONTRACT",
+        "x-authorization": "Propio, asignado o alcance administrativo por recurso.",
+        "x-idempotency": "Lectura sin efecto.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Expediente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Expedient"
+                },
+                "example": {
+                  "id": "00000000-0000-4000-8000-000000000001",
+                  "code": "EXP-SINT-0001",
+                  "procedureCode": "DF-01",
+                  "state": "BORRADOR",
+                  "version": 1,
+                  "revisionId": null,
+                  "assigneeId": null,
+                  "updatedAt": "2026-12-09T17:00:00Z"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/expedients/{id}/documents": {
+      "post": {
+        "operationId": "uploadDocument",
+        "summary": "Adjuntar documento",
+        "description": "Validar clase admitida, contenido y límite aprobado 10 000 000 bytes; PDF hasta 10 páginas. Crea una nueva versión del slot. Nunca sobrescribe originales. Devuelve el ID persistido de la nueva versión. E02 permite recuperar los adjuntos guardados tras reabrir.",
+        "tags": [
+          "Dominio"
+        ],
+        "security": [
+          {
+            "HumanBearer": []
+          }
+        ],
+        "x-origin": "specification-word-section-15",
+        "x-review-status": "RATIFIED_CONTRACT",
+        "x-authorization": "Solicitante propietario en BORRADOR u OBSERVADO.",
+        "x-idempotency": "La huella incluye slot, metadatos aplicables y hash de bytes. El replay no añade una versión.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/Match"
+          },
+          {
+            "$ref": "#/components/parameters/Key"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentUpload"
+              },
+              "example": {
+                "docType": "DOC-R01",
+                "file": "<binario PDF sintético>"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Documento almacenado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Document"
+                },
+                "example": {
+                  "id": "00000000-0000-4000-8000-000000000003",
+                  "docType": "DOC-R01",
+                  "version": 1,
+                  "mediaType": "application/pdf",
+                  "sizeBytes": 1024,
+                  "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "pages": 1,
+                  "expedientVersion": 2
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "412": {
+            "$ref": "#/components/responses/E412"
+          },
+          "413": {
+            "$ref": "#/components/responses/E413"
+          },
+          "415": {
+            "$ref": "#/components/responses/E415"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "428": {
+            "$ref": "#/components/responses/E428"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      },
+      "get": {
+        "operationId": "listExpedientDocuments",
+        "summary": "Listar documentos y versiones",
+        "description": "Sin revisionId, para el propietario en BORRADOR u OBSERVADO la vista vigente usa la última versión guardada por slot, incluso sin revisión presentada. Para los demás casos usa el snapshot presentado vigente. revisionId limita a los documentos fijados en esa revisión. includeVersions=true sin revisionId muestra el historial autorizado, conservando active para distinguir la selección vigente. GET de contenido admite los IDs retornados según el mismo alcance. Sin rutas de almacenamiento. Orden por fecha descendente e ID como desempate. Cursor ligado al actor, alcance y filtros. Si active se emite en la vista histórica, indica pertenencia a la selección vigente o a la revisión explícitamente solicitada. En un borrador que cambió entre lecturas, el cliente recarga el detalle y sus adjuntos hasta mostrar la misma versión; usa If-Match para completar o presentar.",
+        "tags": [
+          "Dominio"
+        ],
+        "security": [
+          {
+            "HumanBearer": []
+          }
+        ],
+        "x-origin": "approved-extension-E02",
+        "x-review-status": "RATIFIED_CONTRACT",
+        "x-authorization": "Solicitante propietario, evaluador asignado o administrador con alcance propio/asignado. La capacidad de gestión de asignaciones no habilita la lectura de este recurso.",
+        "x-requirements": [
+          "RF-005",
+          "RF-006",
+          "RF-008",
+          "RF-028",
+          "RN-006"
+        ],
+        "x-idempotency": "Lectura sin efecto.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "name": "revisionId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "00000000-0000-4000-8000-000000000002",
+            "description": "Identifica una revisión presentada autorizada del expediente. Ausente selecciona la vista vigente."
+          },
+          {
+            "name": "docType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/DocumentType"
+            },
+            "example": "DOC-R01",
+            "description": "Filtrar por clase documental del catálogo."
+          },
+          {
+            "name": "includeVersions",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "example": false,
+            "description": "Solicita versiones históricas autorizadas cuando no se especifica revisionId. La combinación revisionId e includeVersions=true devuelve 422."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta o actualización completada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentPage"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000003",
+                      "docType": "DOC-R01",
+                      "version": 1,
+                      "mediaType": "application/pdf",
+                      "sizeBytes": 1024,
+                      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                      "pages": 1,
+                      "originalName": "solicitud-sintetica.pdf",
+                      "uploadedAt": "2026-12-09T17:00:00Z",
+                      "active": true
+                    }
+                  ],
+                  "nextCursor": null,
+                  "expedientVersion": 2
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/documents/{id}/content": {
+      "get": {
+        "operationId": "getDocumentContent",
+        "summary": "Consultar contenido original",
+        "description": "Respuesta binaria desde backend, sin URL pública. Restringir tipos, cabeceras de contenido y caché privada.",
+        "tags": [
+          "Dominio"
+        ],
+        "security": [
+          {
+            "HumanBearer": []
+          }
+        ],
+        "x-origin": "specification-word-section-15",
+        "x-review-status": "RATIFIED_CONTRACT",
+        "x-authorization": "Propietario o evaluador/admin con acceso al expediente y versión.",
+        "x-idempotency": "Lectura sin efecto.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Contenido original autorizado",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "private, no-store"
+              }
+            },
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                },
+                "example": "<binario application/pdf sintético>"
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                },
+                "example": "<binario image/jpeg sintético>"
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                },
+                "example": "<binario image/png sintético>"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/expedients/{id}/submit": {
+      "post": {
+        "operationId": "submitExpedient",
+        "summary": "Presentar o volver a presentar",
+        "description": "Sin cuerpo. Fija revisión y trabajo IA atómicamente. Los faltantes son válidos en la presentación.",
+        "tags": [
+          "Dominio"
+        ],
+        "security": [
+          {
+            "HumanBearer": []
+          }
+        ],
+        "x-origin": "specification-word-section-15",
+        "x-review-status": "RATIFIED_CONTRACT",
+        "x-authorization": "Propietario en BORRADOR u OBSERVADO.",
+        "x-idempotency": "Misma clave y mismo cuerpo reproducen la respuesta confirmada. Tras 24 h se aplican las restricciones de negocio.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/Match"
+          },
+          {
+            "$ref": "#/components/parameters/Key"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Presentado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmitResult"
+                },
+                "example": {
+                  "expedientId": "00000000-0000-4000-8000-000000000001",
+                  "revisionId": "00000000-0000-4000-8000-000000000002",
+                  "revisionNo": 1,
+                  "processingJobId": "00000000-0000-4000-8000-000000000012",
+                  "state": "PRESENTADO",
+                  "version": 3
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "412": {
+            "$ref": "#/components/responses/E412"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "428": {
+            "$ref": "#/components/responses/E428"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/expedients/{id}/process": {
+      "post": {
+        "operationId": "requestProcessing",
+        "summary": "Solicitar procesamiento o reintento IA",
+        "description": "Sin cuerpo. Reutiliza la tarea de la revisión actual y no duplica intentos. Si está fallida, la reencola. El ejecutor controla lease y resultado.",
+        "tags": [
+          "Dominio"
+        ],
+        "security": [
+          {
+            "HumanBearer": []
+          }
+        ],
+        "x-origin": "specification-word-section-15",
+        "x-review-status": "RATIFIED_CONTRACT",
+        "x-authorization": "Administrador autorizado sobre el expediente.",
+        "x-idempotency": "Misma clave y mismo cuerpo reproducen la respuesta confirmada. Tras 24 h se aplican las restricciones de negocio.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/Match"
+          },
+          {
+            "$ref": "#/components/parameters/Key"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Tarea disponible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcessingResult"
+                },
+                "example": {
+                  "jobId": "00000000-0000-4000-8000-000000000012",
+                  "revisionId": "00000000-0000-4000-8000-000000000002",
+                  "status": "QUEUED",
+                  "state": "EN_PROCESAMIENTO_IA",
+                  "version": 5
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "412": {
+            "$ref": "#/components/responses/E412"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "428": {
+            "$ref": "#/components/responses/E428"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/expedients/{id}/validations": {
+      "get": {
+        "operationId": "getValidations",
+        "summary": "Consultar hallazgos vigentes",
+        "description": "Devuelve corrida vigente o NOT_READY sin corrida. Nunca mostrar datos de expedientes ajenos por duplicidad.",
+        "tags": [
+          "Dominio"
+        ],
+        "security": [
+          {
+            "HumanBearer": []
+          }
+        ],
+        "x-origin": "specification-word-section-15",
+        "x-review-status": "RATIFIED_CONTRACT",
+        "x-authorization": "Propio/asignado según rol; datos de terceros filtrados.",
+        "x-idempotency": "Lectura sin efecto.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Validaciones",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationSnapshot"
+                },
+                "example": {
+                  "revisionId": "00000000-0000-4000-8000-000000000002",
+                  "runId": "00000000-0000-4000-8000-000000000013",
+                  "inputSeq": 1,
+                  "status": "READY",
+                  "findings": [
+                    {
+                      "ruleId": "RN-R06",
+                      "subjectKey": "DOC-R02",
+                      "outcome": "FAIL",
+                      "severity": "WARN",
+                      "message": "Coincidencia a revisar"
+                    }
+                  ],
+                  "version": 7
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/extractions/{id}": {
+      "patch": {
+        "operationId": "correctExtraction",
+        "summary": "Corregir datos extraídos",
+        "description": "Lista explícita de cambios, sin rutas repetidas, solo campos corregibles. Validar contra el esquema de clase, guardar correcciones anexas con actor y motivo e invalidar la evaluación anterior.",
+        "tags": [
+          "Dominio"
+        ],
+        "security": [
+          {
+            "HumanBearer": []
+          }
+        ],
+        "x-origin": "specification-word-section-15",
+        "x-review-status": "RATIFIED_CONTRACT",
+        "x-authorization": "Evaluador/admin autorizado por asignación y recurso, EN_EVALUACION.",
+        "x-idempotency": "Misma clave y mismo cuerpo reproducen la respuesta confirmada. Tras 24 h se aplican las restricciones de negocio.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/Match"
+          },
+          {
+            "$ref": "#/components/parameters/Key"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectionRequest"
+              },
+              "example": {
+                "revisionId": "00000000-0000-4000-8000-000000000002",
+                "changes": [
+                  {
+                    "field": "/requestedAmount",
+                    "value": "350.00"
+                  }
+                ],
+                "reason": "Dato cotejado con el original sintético"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Corrección registrada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorrectionResult"
+                },
+                "example": {
+                  "extractionId": "00000000-0000-4000-8000-000000000014",
+                  "revisionId": "00000000-0000-4000-8000-000000000002",
+                  "inputSeq": 2,
+                  "version": 8
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "412": {
+            "$ref": "#/components/responses/E412"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "428": {
+            "$ref": "#/components/responses/E428"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/expedients/{id}/review": {
+      "post": {
+        "operationId": "decideExpedient",
+        "summary": "Emitir decisión humana",
+        "description": "Revisión y secuencia vigentes. Exigir razón al observar/rechazar y documentar revisión de alerta RN-R06 cuando exista. Una alerta confirmada no bloquea por sí sola. Aprobación con corrida vigente y tarea RPA atómica.",
+        "tags": [
+          "Dominio"
+        ],
+        "security": [
+          {
+            "HumanBearer": []
+          }
+        ],
+        "x-origin": "specification-word-section-15",
+        "x-review-status": "RATIFIED_CONTRACT",
+        "x-authorization": "Evaluador/admin autorizado por asignación y recurso, EN_EVALUACION.",
+        "x-idempotency": "Misma clave y mismo cuerpo reproducen la respuesta confirmada. Tras 24 h se aplican las restricciones de negocio.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/Match"
+          },
+          {
+            "$ref": "#/components/parameters/Key"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewRequest"
+              },
+              "example": {
+                "revisionId": "00000000-0000-4000-8000-000000000002",
+                "inputSeq": 2,
+                "decision": "APPROVE",
+                "duplicateReview": {
+                  "ruleId": "RN-R06",
+                  "note": "Revisión humana documentada para el caso sintético"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Decisión confirmada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewResult"
+                },
+                "example": {
+                  "reviewId": "00000000-0000-4000-8000-000000000009",
+                  "expedientId": "00000000-0000-4000-8000-000000000001",
+                  "revisionId": "00000000-0000-4000-8000-000000000002",
+                  "state": "PENDIENTE_REGISTRO",
+                  "version": 10,
+                  "rpaJobId": "00000000-0000-4000-8000-000000000021"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "412": {
+            "$ref": "#/components/responses/E412"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "428": {
+            "$ref": "#/components/responses/E428"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/expedients/{id}/history": {
+      "get": {
+        "operationId": "getExpedientHistory",
+        "summary": "Consultar historial autorizado",
+        "description": "Orden por versión del expediente y fecha. Expone motivo visible de observaciones o rechazos; los eventos internos se proyectan según permisos.",
+        "tags": [
+          "Dominio"
+        ],
+        "security": [
+          {
+            "HumanBearer": []
+          }
+        ],
+        "x-origin": "specification-word-section-15",
+        "x-review-status": "RATIFIED_CONTRACT",
+        "x-authorization": "Propio/asignado según rol. Filtrar datos sensibles y terceros.",
+        "x-idempotency": "Lectura sin efecto.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Historial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryPage"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "at": "2026-12-09T17:00:00Z",
+                      "actorKind": "HUMAN",
+                      "eventType": "ReviewDecided",
+                      "fromState": "EN_EVALUACION",
+                      "toState": "APROBADO",
+                      "revisionId": "00000000-0000-4000-8000-000000000002"
+                    }
+                  ],
+                  "nextCursor": null
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/rpa/jobs/claim": {
+      "post": {
+        "operationId": "claimRpaJob",
+        "summary": "Tomar tarea RPA",
+        "description": "Sin cuerpo. Toma atómica de tarea elegible y lease técnico. 204 si no hay trabajo disponible.",
+        "tags": [
+          "RPA"
+        ],
+        "security": [
+          {
+            "UiPathBearer": []
+          }
+        ],
+        "x-origin": "specification-word-section-15",
+        "x-review-status": "RATIFIED_CONTRACT",
+        "x-authorization": "Identidad técnica UiPath. Ámbito claim.",
+        "x-idempotency": "Repetición de clave reproduce solo un intento vigente del mismo principal. Tras vencer, responder 409.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Key"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reserva de tarea",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpaClaim"
+                },
+                "example": {
+                  "jobId": "00000000-0000-4000-8000-000000000021",
+                  "attemptId": "00000000-0000-4000-8000-000000000022",
+                  "leaseUntil": "2026-12-09T17:03:00Z",
+                  "mode": "REGISTER",
+                  "snapshot": {
+                    "jobId": "00000000-0000-4000-8000-000000000021",
+                    "reviewId": "00000000-0000-4000-8000-000000000009",
+                    "revisionId": "00000000-0000-4000-8000-000000000002",
+                    "expedientCode": "EXP-SINT-0001",
+                    "procedureCode": "DF-01",
+                    "approvedAt": "2026-12-09T17:00:00Z",
+                    "approvedAmountMinor": 35000,
+                    "currency": "PEN"
+                  }
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Sin tarea"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/rpa/jobs/{id}/result": {
+      "post": {
+        "operationId": "reportRpaResult",
+        "summary": "Registrar resultado RPA",
+        "description": "Confirmar código de expediente y portal en éxito. Un resultado inservible, vencido o de otra tentativa no cambia la tarea.",
+        "tags": [
+          "RPA"
+        ],
+        "security": [
+          {
+            "UiPathBearer": []
+          }
+        ],
+        "x-origin": "specification-word-section-15",
+        "x-review-status": "RATIFIED_CONTRACT",
+        "x-authorization": "Identidad técnica UiPath y dueño del intento.",
+        "x-idempotency": "Identidad natural de intento y resumen del contenido. Un resultado idéntico ya aplicado y no reemplazado reproduce. Otro resultado devuelve 409.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RpaResultRequest"
+              },
+              "example": {
+                "attemptId": "00000000-0000-4000-8000-000000000022",
+                "outcome": "REGISTERED",
+                "confirmation": {
+                  "portalExpedientCode": "EXP-SINT-0001",
+                  "externalCode": "LEG-SINT-0001",
+                  "confirmedAt": "2026-12-09T17:00:00Z"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resultado registrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpaJob"
+                },
+                "example": {
+                  "id": "00000000-0000-4000-8000-000000000021",
+                  "status": "SUCCEEDED",
+                  "version": 3,
+                  "externalCode": "LEG-SINT-0001"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/rpa/jobs/{id}/retry": {
+      "post": {
+        "operationId": "retryRpaJob",
+        "summary": "Reencolar tarea RPA fallida",
+        "description": "Reutilizar tarea existente. Ante incertidumbre, el siguiente intento deberá conciliar por código antes de escribir.",
+        "tags": [
+          "RPA"
+        ],
+        "security": [
+          {
+            "HumanBearer": []
+          }
+        ],
+        "x-origin": "specification-word-section-15",
+        "x-review-status": "RATIFIED_CONTRACT",
+        "x-authorization": "Administrador con permiso operativo sobre la tarea.",
+        "x-idempotency": "Misma clave y mismo cuerpo reproducen la respuesta confirmada. Tras 24 h se aplican las restricciones de negocio.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/Match"
+          },
+          {
+            "$ref": "#/components/parameters/Key"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RpaRetryRequest"
+              },
+              "example": {
+                "reason": "Reconciliar confirmación incierta"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Tarea reencolada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpaJob"
+                },
+                "example": {
+                  "id": "00000000-0000-4000-8000-000000000021",
+                  "status": "PENDING",
+                  "version": 4,
+                  "externalCode": null
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "412": {
+            "$ref": "#/components/responses/E412"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "428": {
+            "$ref": "#/components/responses/E428"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/{id}/result": {
+      "post": {
+        "operationId": "reportNotificationResult",
+        "summary": "Registrar resultado de envío por Resend",
+        "description": "ACCEPTED requiere el ID opaco devuelto por Resend como evidencia de aceptación. La entrega efectiva se verifica por separado. FAILED requiere no aceptación demostrada. UNCERTAIN retiene el despacho para conciliación. El expediente conserva su estado. FAILED y UNCERTAIN requieren reasonCode. Un callback tardío resuelve incertidumbre solo cuando coincide con el intento pendiente y este no ha sido reemplazado.",
+        "tags": [
+          "Notificaciones"
+        ],
+        "security": [
+          {
+            "N8nBearer": []
+          }
+        ],
+        "x-origin": "specification-word-section-15",
+        "x-review-status": "RATIFIED_CONTRACT",
+        "x-authorization": "Identidad técnica n8n para callback backend. Evento, notificación e intento correlacionados. La credencial de Resend no autentica este callback.",
+        "x-idempotency": "Resultado idéntico por evento e intento reproduce. Callback obsoleto o contradictorio devuelve 409.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationResultRequest"
+              },
+              "examples": {
+                "accepted": {
+                  "value": {
+                    "eventId": "00000000-0000-4000-8000-000000000081",
+                    "attemptId": "00000000-0000-4000-8000-000000000042",
+                    "occurredAt": "2026-12-09T17:00:00Z",
+                    "status": "ACCEPTED",
+                    "providerMessageId": "00000000-0000-4000-8000-000000000083"
+                  }
+                },
+                "failed": {
+                  "value": {
+                    "eventId": "00000000-0000-4000-8000-000000000081",
+                    "attemptId": "00000000-0000-4000-8000-000000000042",
+                    "occurredAt": "2026-12-09T17:00:00Z",
+                    "status": "FAILED",
+                    "reasonCode": "REJECTED_BEFORE_ACCEPTANCE"
+                  }
+                },
+                "uncertain": {
+                  "value": {
+                    "eventId": "00000000-0000-4000-8000-000000000081",
+                    "attemptId": "00000000-0000-4000-8000-000000000042",
+                    "occurredAt": "2026-12-09T17:00:00Z",
+                    "status": "UNCERTAIN",
+                    "reasonCode": "PROVIDER_TIMEOUT"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resultado registrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationResult"
+                },
+                "examples": {
+                  "accepted": {
+                    "value": {
+                      "notificationId": "00000000-0000-4000-8000-000000000041",
+                      "eventId": "00000000-0000-4000-8000-000000000081",
+                      "attemptId": "00000000-0000-4000-8000-000000000042",
+                      "status": "ACCEPTED",
+                      "providerMessageId": "00000000-0000-4000-8000-000000000083"
+                    }
+                  },
+                  "failed": {
+                    "value": {
+                      "notificationId": "00000000-0000-4000-8000-000000000041",
+                      "eventId": "00000000-0000-4000-8000-000000000081",
+                      "attemptId": "00000000-0000-4000-8000-000000000042",
+                      "status": "FAILED",
+                      "reasonCode": "REJECTED_BEFORE_ACCEPTANCE"
+                    }
+                  },
+                  "uncertain": {
+                    "value": {
+                      "notificationId": "00000000-0000-4000-8000-000000000041",
+                      "eventId": "00000000-0000-4000-8000-000000000081",
+                      "attemptId": "00000000-0000-4000-8000-000000000042",
+                      "status": "UNCERTAIN",
+                      "reasonCode": "PROVIDER_TIMEOUT"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard/summary": {
+      "get": {
+        "operationId": "getDashboardSummary",
+        "summary": "Consultar indicadores administrativos",
+        "description": "Agregados por alcance del usuario, sin información de otros evaluadores. Perfil de evaluador es propuesta de interpretación del Word.",
+        "tags": [
+          "Dominio"
+        ],
+        "security": [
+          {
+            "HumanBearer": []
+          }
+        ],
+        "x-origin": "specification-word-section-15",
+        "x-review-status": "RATIFIED_CONTRACT",
+        "x-authorization": "Administrador global; agregado por evaluador asignado sujeto a revisión.",
+        "x-idempotency": "Lectura sin efecto.",
+        "parameters": [
+          {
+            "name": "procedureCode",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ProcedureCode"
+            },
+            "example": "DF-01"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Indicadores",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardSummary"
+                },
+                "example": {
+                  "total": 8,
+                  "registered": 4,
+                  "observed": 1,
+                  "pending": 3,
+                  "scope": "GLOBAL"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "Estado mínimo del servicio",
+        "description": "Liveness mínima sin credenciales, rutas, versiones ni detalle de proveedores.",
+        "tags": [
+          "Operación"
+        ],
+        "security": [],
+        "x-origin": "specification-word-section-15",
+        "x-review-status": "RATIFIED_CONTRACT",
+        "x-authorization": "Red autorizada. Sin identidad de negocio.",
+        "x-idempotency": "Lectura sin efecto.",
+        "responses": {
+          "200": {
+            "description": "Servicio vivo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                },
+                "example": {
+                  "status": "ok"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/metrics": {
+      "get": {
+        "operationId": "getMetrics",
+        "summary": "Métricas Prometheus",
+        "description": "Sin etiquetas con identificadores, textos libres sensibles ni datos personales.",
+        "tags": [
+          "Operación"
+        ],
+        "security": [],
+        "x-origin": "specification-word-section-15",
+        "x-review-status": "RATIFIED_CONTRACT",
+        "x-authorization": "Solo red de monitoreo. Sin identidad de negocio.",
+        "x-idempotency": "Lectura sin efecto.",
+        "responses": {
+          "200": {
+            "description": "Exposición de métricas",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "docuflow_requests_total 1\n"
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/expedients/{id}/processing": {
+      "get": {
+        "operationId": "getExpedientProcessing",
+        "summary": "Consultar progreso IA",
+        "description": "Devuelve el estado público del expediente y el estado interno de su tarea por revisión, sin payload, leases ni errores de proveedor. Si aún no hay trabajo, jobId y status son null. Una revisión de otro expediente o fuera de alcance devuelve 404. updatedAt corresponde al último cambio acreditado por la tarea, su intento o los eventos IA.",
+        "tags": [
+          "Dominio"
+        ],
+        "security": [
+          {
+            "HumanBearer": []
+          }
+        ],
+        "x-origin": "approved-extension-E03",
+        "x-review-status": "RATIFIED_CONTRACT",
+        "x-authorization": "Solicitante propietario, evaluador asignado o administrador con alcance propio/asignado. La capacidad de gestión de asignaciones no habilita la lectura de este recurso.",
+        "x-requirements": [
+          "RF-027",
+          "RNF-003",
+          "RNF-018"
+        ],
+        "x-idempotency": "Lectura sin efecto.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "name": "revisionId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "00000000-0000-4000-8000-000000000002",
+            "description": "Identifica una revisión presentada autorizada del expediente. Ausente selecciona la vista vigente."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta o actualización completada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcessingView"
+                },
+                "example": {
+                  "revisionId": "00000000-0000-4000-8000-000000000002",
+                  "jobId": "00000000-0000-4000-8000-000000000004",
+                  "status": "RUNNING",
+                  "state": "EN_PROCESAMIENTO_IA",
+                  "version": 3,
+                  "recoverable": false,
+                  "updatedAt": "2026-12-09T17:00:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/expedients/{id}/extractions": {
+      "get": {
+        "operationId": "listExpedientExtractions",
+        "summary": "Consultar extracciones y datos efectivos",
+        "description": "original es inmutable. effective aplica correcciones vigentes a la secuencia indicada. fieldEvidence pertenece a la extracción original, con punteros relativos al documento normalizado, y no acredita por sí sola la corrección humana. Seleccionar por revisión autorizada. Sin respuestas crudas del proveedor. Orden por fecha descendente e ID como desempate. Cursor ligado al actor, alcance y filtros.",
+        "tags": [
+          "IA"
+        ],
+        "security": [
+          {
+            "HumanBearer": []
+          }
+        ],
+        "x-origin": "approved-extension-E04",
+        "x-review-status": "RATIFIED_CONTRACT",
+        "x-authorization": "Evaluador activo asignado o administrador activo asignado habilitado para evaluar. Solicitante y principals técnicos carecen de acceso.",
+        "x-requirements": [
+          "RF-016",
+          "RF-017"
+        ],
+        "x-idempotency": "Lectura sin efecto.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "name": "revisionId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "00000000-0000-4000-8000-000000000002",
+            "description": "Identifica una revisión presentada autorizada del expediente. Ausente selecciona la vista vigente."
+          },
+          {
+            "name": "docType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/DocumentType"
+            },
+            "example": "DOC-R01",
+            "description": "Filtrar por clase documental del catálogo."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta o actualización completada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtractionPage"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000014",
+                      "revisionId": "00000000-0000-4000-8000-000000000002",
+                      "documentId": "00000000-0000-4000-8000-000000000003",
+                      "documentType": "DOC-R01",
+                      "inputSeq": 2,
+                      "schemaVersion": 1,
+                      "original": {
+                        "requester": "Solicitante sintético",
+                        "reason": "Gasto ficticio",
+                        "requestDate": "2026-12-08",
+                        "requestedAmount": "350.00",
+                        "currency": "PEN"
+                      },
+                      "effective": {
+                        "requester": "Solicitante sintético",
+                        "reason": "Gasto ficticio",
+                        "requestDate": "2026-12-08",
+                        "requestedAmount": "350.00",
+                        "currency": "PEN"
+                      },
+                      "fieldEvidence": {
+                        "/requestedAmount": [
+                          {
+                            "page": 1,
+                            "excerpt": "S/ 350.00"
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "nextCursor": null
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/expedients/{id}/notifications": {
+      "get": {
+        "operationId": "listExpedientNotifications",
+        "summary": "Consultar historial de notificaciones",
+        "description": "Devuelve la proyección de estado por notificación lógica. ACCEPTED acredita aceptación de Resend. La entrega se acredita por separado. La vista omite contactos, cuerpo, ID del proveedor, intentos y credenciales. Orden por fecha descendente e ID como desempate. Cursor ligado al actor, alcance y filtros. updatedAt es el instante del último cambio de estado acreditado por la notificación, el intento o su auditoría.",
+        "tags": [
+          "Notificaciones"
+        ],
+        "security": [
+          {
+            "HumanBearer": []
+          }
+        ],
+        "x-origin": "approved-extension-E05",
+        "x-review-status": "RATIFIED_CONTRACT",
+        "x-authorization": "Solicitante propietario, evaluador asignado o administrador con alcance propio/asignado. La capacidad de gestión de asignaciones no habilita la lectura de este recurso.",
+        "x-requirements": [
+          "RF-026",
+          "RF-027",
+          "RF-028"
+        ],
+        "x-idempotency": "Lectura sin efecto.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "name": "workflow",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WF-01",
+                "WF-02",
+                "WF-03"
+              ]
+            },
+            "example": "WF-03",
+            "description": "Filtrar por workflow."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "DISPATCHING",
+                "ACCEPTED",
+                "FAILED",
+                "UNCERTAIN"
+              ]
+            },
+            "example": "ACCEPTED",
+            "description": "Filtrar por estado de notificación."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta o actualización completada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPage"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000041",
+                      "workflow": "WF-03",
+                      "status": "ACCEPTED",
+                      "createdAt": "2026-12-09T17:00:00Z",
+                      "updatedAt": "2026-12-09T17:00:00Z"
+                    }
+                  ],
+                  "nextCursor": null
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/rpa/jobs": {
+      "get": {
+        "operationId": "listRpaJobs",
+        "summary": "Consultar bandeja de tareas RPA",
+        "description": "Muestra estado, versión utilizable como ETag de tarea e intento más reciente. Excluye snapshots, confirmaciones crudas y secretos. Orden por fecha descendente e ID como desempate. Cursor ligado al actor, alcance y filtros. updatedAt corresponde al último cambio de la tarea acreditado por la creación, el historial de intentos o los eventos RPA.",
+        "tags": [
+          "RPA"
+        ],
+        "security": [
+          {
+            "HumanBearer": []
+          }
+        ],
+        "x-origin": "approved-extension-E06",
+        "x-review-status": "RATIFIED_CONTRACT",
+        "x-authorization": "Administrador activo. JWT humano y capacidad administrativa vigente.",
+        "x-requirements": [
+          "RF-023",
+          "RF-027"
+        ],
+        "x-idempotency": "Lectura sin efecto.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "RUNNING",
+                "SUCCEEDED",
+                "FAILED",
+                "UNCERTAIN"
+              ]
+            },
+            "example": "UNCERTAIN",
+            "description": "Filtrar por estado."
+          },
+          {
+            "name": "expedientCode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "example": "EXP-SINT-0001",
+            "description": "Buscar por código exacto."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta o actualización completada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpaJobPage"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000061",
+                      "expedientCode": "EXP-SINT-0001",
+                      "status": "UNCERTAIN",
+                      "version": 4,
+                      "updatedAt": "2026-12-09T17:00:00Z",
+                      "attemptId": "00000000-0000-4000-8000-000000000062",
+                      "attemptNo": 1,
+                      "mode": "REGISTER"
+                    }
+                  ],
+                  "nextCursor": null
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/users": {
+      "get": {
+        "operationId": "listUsers",
+        "summary": "Listar cuentas",
+        "description": "Vista administrativa de cuentas, sin hashes, tokens ni contraseñas. Orden de creación descendente e ID como desempate. Cursor ligado al administrador, alcance y filtros. La versión de cada fila se convierte en el ETag fuerte de actualización con el patrón \"v{version}\".",
+        "tags": [
+          "Identidad"
+        ],
+        "security": [
+          {
+            "HumanBearer": []
+          }
+        ],
+        "x-origin": "approved-extension-E07",
+        "x-review-status": "RATIFIED_CONTRACT",
+        "x-authorization": "Administrador activo. JWT humano y capacidad administrativa vigente.",
+        "x-requirements": [
+          "RF-033"
+        ],
+        "x-idempotency": "Lectura sin efecto.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/HumanRole"
+            },
+            "example": "EVALUADOR",
+            "description": "Filtrar por rol humano."
+          },
+          {
+            "name": "isActive",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "example": true,
+            "description": "Filtrar por estado activo."
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "example": "sintetico",
+            "description": "Buscar por login o nombre visible."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta o actualización completada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserPage"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000071",
+                      "login": "evaluador.sintetico",
+                      "displayName": "Evaluador sintético",
+                      "email": null,
+                      "role": "EVALUADOR",
+                      "isActive": true,
+                      "version": 1,
+                      "createdAt": "2026-12-09T17:00:00Z"
+                    }
+                  ],
+                  "nextCursor": null
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createUser",
+        "summary": "Crear una cuenta",
+        "description": "Alta activa, con login normalizado único, un rol humano permitido y actor administrativo auditado. Guardar solo hash Argon2id. initialPassword es de escritura y se excluye de respuestas y auditoría. La huella del replay que incluya la contraseña es autenticada con una clave privada de servidor.",
+        "tags": [
+          "Identidad"
+        ],
+        "security": [
+          {
+            "HumanBearer": []
+          }
+        ],
+        "x-origin": "approved-extension-E07",
+        "x-review-status": "RATIFIED_CONTRACT",
+        "x-authorization": "Administrador activo. JWT humano y capacidad administrativa vigente.",
+        "x-requirements": [
+          "RF-033"
+        ],
+        "x-idempotency": "Replay 24 h sujeto al principal vigente, alcance, clave y huella. Distinta huella con la misma clave devuelve 409. CAS y unicidad de negocio se conservan tras vencer la ventana.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Key"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserCreateRequest"
+              },
+              "example": {
+                "login": "evaluador.sintetico",
+                "displayName": "Evaluador sintético",
+                "email": null,
+                "role": "EVALUADOR",
+                "initialPassword": "contrato-sintetico-no-utilizable"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Cuenta creada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserAdminView"
+                },
+                "example": {
+                  "id": "00000000-0000-4000-8000-000000000071",
+                  "login": "evaluador.sintetico",
+                  "displayName": "Evaluador sintético",
+                  "email": null,
+                  "role": "EVALUADOR",
+                  "isActive": true,
+                  "version": 1,
+                  "createdAt": "2026-12-09T17:00:00Z"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/users/{id}": {
+      "patch": {
+        "operationId": "updateUser",
+        "summary": "Actualizar una cuenta",
+        "description": "Actualizar campos explícitos con If-Match y auditar antes y después sin credenciales. Omitir conserva el valor. email=null elimina el contacto. La capacidad actual se verifica de nuevo junto al CAS y cualquier pérdida de rol o actividad surte efecto desde la siguiente solicitud. Si se omite If-Match devuelve 428 y con versión obsoleta 412.",
+        "tags": [
+          "Identidad"
+        ],
+        "security": [
+          {
+            "HumanBearer": []
+          }
+        ],
+        "x-origin": "approved-extension-E07",
+        "x-review-status": "RATIFIED_CONTRACT",
+        "x-authorization": "Administrador activo. JWT humano y capacidad administrativa vigente.",
+        "x-requirements": [
+          "RF-002",
+          "RF-033"
+        ],
+        "x-idempotency": "Replay 24 h sujeto al principal vigente, alcance, clave y huella. Distinta huella con la misma clave devuelve 409. CAS y unicidad de negocio se conservan tras vencer la ventana.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/Key"
+          },
+          {
+            "$ref": "#/components/parameters/Match"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserUpdateRequest"
+              },
+              "example": {
+                "isActive": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Consulta o actualización completada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserAdminView"
+                },
+                "example": {
+                  "id": "00000000-0000-4000-8000-000000000071",
+                  "login": "evaluador.sintetico",
+                  "displayName": "Evaluador sintético",
+                  "email": null,
+                  "role": "EVALUADOR",
+                  "isActive": false,
+                  "version": 2,
+                  "createdAt": "2026-12-09T17:00:00Z"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "412": {
+            "$ref": "#/components/responses/E412"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "428": {
+            "$ref": "#/components/responses/E428"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/expedients/{id}/assignment": {
+      "patch": {
+        "operationId": "assignExpedient",
+        "summary": "Asignar o reasignar un expediente",
+        "description": "Seleccionar evaluador o administrador activo y elegible. Revalidar capacidad, estado de cuenta y versión de expediente en la transacción. Guardar actor, asignación anterior y nueva, fecha y motivo. La respuesta mínima no concede acceso al detalle. Una coincidencia con la asignación vigente no genera otra reasignación. Si se omite If-Match devuelve 428 y con versión obsoleta 412.",
+        "tags": [
+          "Dominio"
+        ],
+        "security": [
+          {
+            "HumanBearer": []
+          }
+        ],
+        "x-origin": "approved-extension-E08",
+        "x-review-status": "RATIFIED_CONTRACT",
+        "x-authorization": "Administrador activo. JWT humano y capacidad administrativa vigente.",
+        "x-requirements": [
+          "RF-002",
+          "RF-028",
+          "RF-033"
+        ],
+        "x-idempotency": "Replay 24 h sujeto al principal vigente, alcance, clave y huella. Distinta huella con la misma clave devuelve 409. CAS y unicidad de negocio se conservan tras vencer la ventana.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          },
+          {
+            "$ref": "#/components/parameters/Key"
+          },
+          {
+            "$ref": "#/components/parameters/Match"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignmentRequest"
+              },
+              "example": {
+                "assigneeId": "00000000-0000-4000-8000-000000000071",
+                "reason": "Asignación de expediente sintético"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Consulta o actualización completada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignmentResult"
+                },
+                "example": {
+                  "id": "00000000-0000-4000-8000-000000000001",
+                  "assigneeId": "00000000-0000-4000-8000-000000000071",
+                  "version": 3,
+                  "updatedAt": "2026-12-09T17:00:00Z"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "412": {
+            "$ref": "#/components/responses/E412"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "428": {
+            "$ref": "#/components/responses/E428"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/audit": {
+      "get": {
+        "operationId": "listAudit",
+        "summary": "Consultar auditoría administrativa",
+        "description": "Proyección global redactada. Excluye credenciales, cuerpos, detalles crudos y datos de contacto. Intervalo UTC inclusivo desde y exclusivo hasta. Desde debe ser menor que hasta. Orden por fecha descendente e ID como desempate. Cursor ligado al actor, alcance y filtros.",
+        "tags": [
+          "Dominio"
+        ],
+        "security": [
+          {
+            "HumanBearer": []
+          }
+        ],
+        "x-origin": "approved-extension-E09",
+        "x-review-status": "RATIFIED_CONTRACT",
+        "x-authorization": "Administrador activo. JWT humano y capacidad administrativa vigente.",
+        "x-requirements": [
+          "RF-028",
+          "RN-020",
+          "RNF-013"
+        ],
+        "x-idempotency": "Lectura sin efecto.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "name": "correlationId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "00000000-0000-4000-8000-000000000099",
+            "description": "Filtrar por correlación."
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "example": "ASSIGN_EXPEDIENT",
+            "description": "Filtrar por acción exacta."
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "example": "2026-12-09T00:00:00Z",
+            "description": "Inicio inclusivo UTC."
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "example": "2026-12-10T00:00:00Z",
+            "description": "Fin exclusivo UTC."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta o actualización completada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditPage"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "00000000-0000-4000-8000-000000000081",
+                      "action": "ASSIGN_EXPEDIENT",
+                      "actorKind": "HUMAN",
+                      "actorUserId": "00000000-0000-4000-8000-000000000082",
+                      "subjectId": "00000000-0000-4000-8000-000000000001",
+                      "expedientId": "00000000-0000-4000-8000-000000000001",
+                      "outcome": "SUCCESS",
+                      "correlationId": "00000000-0000-4000-8000-000000000099",
+                      "occurredAt": "2026-12-09T17:00:00Z"
+                    }
+                  ],
+                  "nextCursor": null
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "HumanBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "JWT humano y permisos vigentes por solicitud."
+      },
+      "UiPathBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "opaque",
+        "description": "Credencial exclusiva de UiPath, solo claim y result."
+      },
+      "N8nBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "opaque",
+        "description": "Credencial exclusiva de n8n para resultado de notificación en el backend. Separada de las credenciales de ingreso a n8n y envío a Resend."
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "Código estable y sanitizado. MONETARY_OVERFLOW identifica un subtotal, total o acumulación fuera del rango firmado antes de persistir; devuelve 422 ante entrada REST."
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "correlationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500
+                },
+                "code": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500
+                }
+              },
+              "required": [
+                "field",
+                "code"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "correlationId"
+        ],
+        "additionalProperties": false
+      },
+      "PublicState": {
+        "type": "string",
+        "enum": [
+          "BORRADOR",
+          "PRESENTADO",
+          "EN_PROCESAMIENTO_IA",
+          "EN_EVALUACION",
+          "OBSERVADO",
+          "APROBADO",
+          "RECHAZADO",
+          "PENDIENTE_REGISTRO",
+          "REGISTRO_EN_PROCESO",
+          "ERROR_RPA",
+          "REGISTRADO"
+        ]
+      },
+      "ProcedureCode": {
+        "type": "string",
+        "enum": [
+          "DF-01",
+          "DF-02"
+        ]
+      },
+      "DocumentType": {
+        "type": "string",
+        "enum": [
+          "DOC-R01",
+          "DOC-R02",
+          "DOC-R03",
+          "DOC-C01",
+          "DOC-C02"
+        ]
+      },
+      "HumanRole": {
+        "type": "string",
+        "enum": [
+          "SOLICITANTE",
+          "EVALUADOR",
+          "ADMINISTRADOR"
+        ]
+      },
+      "Actor": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "role": {
+            "$ref": "#/components/schemas/HumanRole"
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "role"
+        ],
+        "additionalProperties": false
+      },
+      "LoginRequest": {
+        "type": "object",
+        "properties": {
+          "login": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 254
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024,
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "login",
+          "password"
+        ],
+        "additionalProperties": false
+      },
+      "LoginResult": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "minLength": 1,
+            "description": "JWT humano sintético en ejemplos."
+          },
+          "tokenType": {
+            "const": "Bearer"
+          },
+          "expiresInSeconds": {
+            "const": 900
+          },
+          "actor": {
+            "$ref": "#/components/schemas/Actor"
+          }
+        },
+        "required": [
+          "accessToken",
+          "tokenType",
+          "expiresInSeconds",
+          "actor"
+        ],
+        "additionalProperties": false
+      },
+      "Procedure": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ProcedureCode"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "requiredDocuments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentType"
+            }
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "requiredDocuments"
+        ],
+        "additionalProperties": false
+      },
+      "Procedures": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/Procedure"
+        }
+      },
+      "CreateExpedient": {
+        "type": "object",
+        "properties": {
+          "procedureCode": {
+            "$ref": "#/components/schemas/ProcedureCode"
+          }
+        },
+        "required": [
+          "procedureCode"
+        ],
+        "additionalProperties": false
+      },
+      "Expedient": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "procedureCode": {
+            "$ref": "#/components/schemas/ProcedureCode"
+          },
+          "state": {
+            "$ref": "#/components/schemas/PublicState"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "revisionId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "assigneeId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "rpaJob": {
+            "$ref": "#/components/schemas/RpaJob"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "procedureCode",
+          "state",
+          "version",
+          "revisionId",
+          "assigneeId",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "ExpedientPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Expedient"
+            }
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "DocumentUpload": {
+        "type": "object",
+        "properties": {
+          "docType": {
+            "$ref": "#/components/schemas/DocumentType"
+          },
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "description": "Límite de 10 000 000 bytes por documento y 10 páginas por PDF. Validar bytes reales antes de persistir."
+          }
+        },
+        "required": [
+          "docType",
+          "file"
+        ],
+        "additionalProperties": false
+      },
+      "Document": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "docType": {
+            "$ref": "#/components/schemas/DocumentType"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "application/pdf",
+              "image/jpeg",
+              "image/png"
+            ]
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000000
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "pages": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expedientVersion": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id",
+          "docType",
+          "version",
+          "mediaType",
+          "sizeBytes",
+          "sha256",
+          "pages",
+          "expedientVersion"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "mediaType": {
+                  "const": "application/pdf"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "pages": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 10
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "pages": {
+                  "type": "null"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "SubmitResult": {
+        "type": "object",
+        "properties": {
+          "expedientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revisionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revisionNo": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "processingJobId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "const": "PRESENTADO"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "expedientId",
+          "revisionId",
+          "revisionNo",
+          "processingJobId",
+          "state",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "ProcessingResult": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revisionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "QUEUED",
+              "RUNNING",
+              "SUCCEEDED",
+              "FAILED"
+            ]
+          },
+          "state": {
+            "$ref": "#/components/schemas/PublicState"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "jobId",
+          "revisionId",
+          "status",
+          "state",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "Finding": {
+        "type": "object",
+        "properties": {
+          "ruleId": {
+            "type": "string",
+            "pattern": "^RN-[RC]?[0-9]{2,3}$"
+          },
+          "subjectKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "PASS",
+              "FAIL",
+              "PENDING",
+              "NOT_APPLICABLE"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "BLOCK",
+              "WARN",
+              "INFO",
+              "ERR",
+              "PEND"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "ruleId",
+          "subjectKey",
+          "outcome",
+          "severity",
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "ValidationSnapshot": {
+        "type": "object",
+        "properties": {
+          "revisionId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "runId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "inputSeq": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "READY",
+              "NOT_READY"
+            ]
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            }
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "revisionId",
+          "runId",
+          "inputSeq",
+          "status",
+          "findings",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "Value": {
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          {
+            "type": "integer"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          },
+          {
+            "type": "object"
+          },
+          {
+            "type": "array"
+          }
+        ],
+        "description": "Se valida contra el tipo del campo aplicable. Los decimales se envían como cadenas."
+      },
+      "Correction": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "pattern": "^/(?:[^~/]|~[01])+(?:/(?:[^~/]|~[01])+)*$"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Value"
+          }
+        },
+        "required": [
+          "field",
+          "value"
+        ],
+        "additionalProperties": false
+      },
+      "CorrectionRequest": {
+        "type": "object",
+        "properties": {
+          "revisionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "changes": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "$ref": "#/components/schemas/Correction"
+            },
+            "uniqueItems": true
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "revisionId",
+          "changes",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "CorrectionResult": {
+        "type": "object",
+        "properties": {
+          "extractionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revisionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "inputSeq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "extractionId",
+          "revisionId",
+          "inputSeq",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "DuplicateReview": {
+        "type": "object",
+        "properties": {
+          "ruleId": {
+            "const": "RN-R06"
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "ruleId",
+          "note"
+        ],
+        "additionalProperties": false
+      },
+      "ReviewRequest": {
+        "type": "object",
+        "properties": {
+          "revisionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "inputSeq": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVE",
+              "OBSERVE",
+              "REJECT"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "duplicateReview": {
+            "$ref": "#/components/schemas/DuplicateReview"
+          }
+        },
+        "required": [
+          "revisionId",
+          "inputSeq",
+          "decision"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "decision": {
+                  "enum": [
+                    "OBSERVE",
+                    "REJECT"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "reason"
+              ]
+            }
+          }
+        ]
+      },
+      "ReviewResult": {
+        "type": "object",
+        "properties": {
+          "reviewId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expedientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revisionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "OBSERVADO",
+              "RECHAZADO",
+              "PENDIENTE_REGISTRO"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "rpaJobId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "reviewId",
+          "expedientId",
+          "revisionId",
+          "state",
+          "version",
+          "rpaJobId"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "state": {
+                  "const": "PENDIENTE_REGISTRO"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "rpaJobId": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "rpaJobId": {
+                  "type": "null"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "HistoryItem": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actorKind": {
+            "type": "string",
+            "enum": [
+              "HUMAN",
+              "TECHNICAL",
+              "SYSTEM"
+            ]
+          },
+          "eventType": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "fromState": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "toState": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "revisionId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "at",
+          "actorKind",
+          "eventType",
+          "fromState",
+          "toState",
+          "revisionId"
+        ],
+        "additionalProperties": false
+      },
+      "HistoryPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryItem"
+            }
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "RpaSnapshot": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reviewId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revisionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expedientCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "procedureCode": {
+            "$ref": "#/components/schemas/ProcedureCode"
+          },
+          "approvedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "approvedAmountMinor": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 99999999999999
+          },
+          "currency": {
+            "const": "PEN"
+          }
+        },
+        "required": [
+          "jobId",
+          "reviewId",
+          "revisionId",
+          "expedientCode",
+          "procedureCode",
+          "approvedAt",
+          "currency"
+        ],
+        "additionalProperties": false
+      },
+      "RpaClaim": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "attemptId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "leaseUntil": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "REGISTER",
+              "RECONCILE"
+            ]
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/RpaSnapshot"
+          }
+        },
+        "required": [
+          "jobId",
+          "attemptId",
+          "leaseUntil",
+          "mode",
+          "snapshot"
+        ],
+        "additionalProperties": false
+      },
+      "RpaConfirmation": {
+        "type": "object",
+        "properties": {
+          "portalExpedientCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "externalCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "confirmedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "evidenceRef": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "portalExpedientCode",
+          "externalCode",
+          "confirmedAt"
+        ],
+        "additionalProperties": false
+      },
+      "RpaResultRequest": {
+        "type": "object",
+        "properties": {
+          "attemptId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "REGISTERED",
+              "FAILED",
+              "UNCERTAIN"
+            ]
+          },
+          "confirmation": {
+            "$ref": "#/components/schemas/RpaConfirmation"
+          },
+          "reasonCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "attemptId",
+          "outcome"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "outcome": {
+                  "const": "REGISTERED"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "confirmation"
+              ],
+              "not": {
+                "required": [
+                  "reasonCode"
+                ]
+              }
+            },
+            "else": {
+              "required": [
+                "reasonCode"
+              ],
+              "not": {
+                "required": [
+                  "confirmation"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "RpaJob": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "RUNNING",
+              "SUCCEEDED",
+              "FAILED",
+              "UNCERTAIN"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "externalCode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "version",
+          "externalCode"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "SUCCEEDED"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "externalCode": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500,
+                  "pattern": "\\S"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "RpaRetryRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "NotificationResultRequest": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "attemptId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACCEPTED",
+              "FAILED",
+              "UNCERTAIN"
+            ]
+          },
+          "providerMessageId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "pattern": "^\\S+$",
+            "description": "Identificador opaco devuelto por Resend al aceptar el envío."
+          },
+          "reasonCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "eventId",
+          "attemptId",
+          "occurredAt",
+          "status"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "ACCEPTED"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "providerMessageId"
+              ],
+              "not": {
+                "required": [
+                  "reasonCode"
+                ]
+              }
+            },
+            "else": {
+              "required": [
+                "reasonCode"
+              ],
+              "not": {
+                "required": [
+                  "providerMessageId"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "NotificationResult": {
+        "type": "object",
+        "properties": {
+          "notificationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "attemptId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACCEPTED",
+              "FAILED",
+              "UNCERTAIN"
+            ]
+          },
+          "providerMessageId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "pattern": "^\\S+$",
+            "description": "Identificador opaco devuelto por Resend al aceptar el envío."
+          },
+          "reasonCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "notificationId",
+          "eventId",
+          "attemptId",
+          "status"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "ACCEPTED"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "providerMessageId"
+              ],
+              "not": {
+                "required": [
+                  "reasonCode"
+                ]
+              }
+            },
+            "else": {
+              "required": [
+                "reasonCode"
+              ],
+              "not": {
+                "required": [
+                  "providerMessageId"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "DashboardSummary": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "registered": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "observed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "pending": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "GLOBAL",
+              "ASSIGNED"
+            ]
+          }
+        },
+        "required": [
+          "total",
+          "registered",
+          "observed",
+          "pending",
+          "scope"
+        ],
+        "additionalProperties": false
+      },
+      "Health": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "const": "ok"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "DocumentListItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "docType": {
+            "$ref": "#/components/schemas/DocumentType"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "application/pdf",
+              "image/jpeg",
+              "image/png"
+            ]
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000000
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "pages": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "originalName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "uploadedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "docType",
+          "version",
+          "mediaType",
+          "sizeBytes",
+          "sha256",
+          "pages",
+          "originalName",
+          "uploadedAt",
+          "active"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "mediaType": {
+                  "const": "application/pdf"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "pages": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 10
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "pages": {
+                  "type": "null"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "DocumentPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentListItem"
+            }
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expedientVersion": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor",
+          "expedientVersion"
+        ],
+        "additionalProperties": false
+      },
+      "ProcessingView": {
+        "type": "object",
+        "properties": {
+          "revisionId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "jobId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "QUEUED",
+                  "RUNNING",
+                  "SUCCEEDED",
+                  "FAILED"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state": {
+            "$ref": "#/components/schemas/PublicState"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "recoverable": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "revisionId",
+          "jobId",
+          "status",
+          "state",
+          "version",
+          "recoverable",
+          "updatedAt"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "type": "null"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "jobId": {
+                  "type": "null"
+                },
+                "recoverable": {
+                  "const": false
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "jobId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "revisionId": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "Docr01Data": {
+        "type": "object",
+        "properties": {
+          "requester": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requestDate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requestedAmount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^-?(0|[1-9][0-9]{0,11})\\.[0-9]{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "requester",
+          "reason",
+          "requestDate",
+          "requestedAmount",
+          "currency"
+        ],
+        "additionalProperties": false
+      },
+      "Docr01Fieldevidence": {
+        "type": "object",
+        "propertyNames": {
+          "type": "string",
+          "pattern": "^/(?:[^~/]|~[01])+(?:/(?:[^~/]|~[01])+)*$"
+        },
+        "additionalProperties": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              },
+              "excerpt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "page",
+              "excerpt"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "Docr02Data": {
+        "type": "object",
+        "properties": {
+          "issuerName": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "issuerRuc": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "issueDate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "receiptType": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "series": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "totalAmount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^-?(0|[1-9][0-9]{0,11})\\.[0-9]{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "issuerName",
+          "issuerRuc",
+          "issueDate",
+          "receiptType",
+          "series",
+          "number",
+          "currency",
+          "totalAmount"
+        ],
+        "additionalProperties": false
+      },
+      "Docr02Fieldevidence": {
+        "type": "object",
+        "propertyNames": {
+          "type": "string",
+          "pattern": "^/(?:[^~/]|~[01])+(?:/(?:[^~/]|~[01])+)*$"
+        },
+        "additionalProperties": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              },
+              "excerpt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "page",
+              "excerpt"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "Docr03Data": {
+        "type": "object",
+        "properties": {
+          "paymentDate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "paidAmount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^-?(0|[1-9][0-9]{0,11})\\.[0-9]{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "operationReference": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "paymentDate",
+          "paidAmount",
+          "operationReference",
+          "currency"
+        ],
+        "additionalProperties": false
+      },
+      "Docr03Fieldevidence": {
+        "type": "object",
+        "propertyNames": {
+          "type": "string",
+          "pattern": "^/(?:[^~/]|~[01])+(?:/(?:[^~/]|~[01])+)*$"
+        },
+        "additionalProperties": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              },
+              "excerpt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "page",
+              "excerpt"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "Docc01Data": {
+        "type": "object",
+        "properties": {
+          "department": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requester": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "justification": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "budgetAmount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^-?(0|[1-9][0-9]{0,11})\\.[0-9]{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "items": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "sku": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 500
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "name": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 500
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "unit": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 500
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "quantity": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^-?(0|[1-9][0-9]{0,11})(\\.[0-9]{1,6})?$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "sku",
+                    "name",
+                    "unit",
+                    "quantity"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "department",
+          "requester",
+          "justification",
+          "budgetAmount",
+          "currency",
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "Docc01Fieldevidence": {
+        "type": "object",
+        "propertyNames": {
+          "type": "string",
+          "pattern": "^/(?:[^~/]|~[01])+(?:/(?:[^~/]|~[01])+)*$"
+        },
+        "additionalProperties": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              },
+              "excerpt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "page",
+              "excerpt"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "Docc02Data": {
+        "type": "object",
+        "properties": {
+          "supplier": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "supplierRuc": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "issueDate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "validFrom": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "validUntil": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "items": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "sku": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 500
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "name": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 500
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "unit": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 500
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "quantity": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^-?(0|[1-9][0-9]{0,11})(\\.[0-9]{1,6})?$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "unitPrice": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^-?(0|[1-9][0-9]{0,11})(\\.[0-9]{1,6})?$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "lineSubtotal": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^-?(0|[1-9][0-9]{0,11})\\.[0-9]{2}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "lineTotal": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^-?(0|[1-9][0-9]{0,11})\\.[0-9]{2}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "discountAmount": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^-?(0|[1-9][0-9]{0,11})\\.[0-9]{2}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "taxAmount": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^-?(0|[1-9][0-9]{0,11})\\.[0-9]{2}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "priceBasis": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "FINAL",
+                            "BEFORE_ADJUSTMENTS"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "sku",
+                    "name",
+                    "unit",
+                    "quantity",
+                    "unitPrice",
+                    "lineSubtotal",
+                    "lineTotal",
+                    "discountAmount",
+                    "taxAmount",
+                    "priceBasis"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "subtotal": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^-?(0|[1-9][0-9]{0,11})\\.[0-9]{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "discountAmount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^-?(0|[1-9][0-9]{0,11})\\.[0-9]{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "taxAmount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^-?(0|[1-9][0-9]{0,11})\\.[0-9]{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "totalAmount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^-?(0|[1-9][0-9]{0,11})\\.[0-9]{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "supplier",
+          "supplierRuc",
+          "issueDate",
+          "validFrom",
+          "validUntil",
+          "currency",
+          "items",
+          "subtotal",
+          "discountAmount",
+          "taxAmount",
+          "totalAmount"
+        ],
+        "additionalProperties": false
+      },
+      "Docc02Fieldevidence": {
+        "type": "object",
+        "propertyNames": {
+          "type": "string",
+          "pattern": "^/(?:[^~/]|~[01])+(?:/(?:[^~/]|~[01])+)*$"
+        },
+        "additionalProperties": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              },
+              "excerpt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 240
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "page",
+              "excerpt"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "ExtractionView": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "revisionId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "documentId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "documentType": {
+                "const": "DOC-R01"
+              },
+              "inputSeq": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "schemaVersion": {
+                "const": 1
+              },
+              "original": {
+                "$ref": "#/components/schemas/Docr01Data"
+              },
+              "effective": {
+                "$ref": "#/components/schemas/Docr01Data"
+              },
+              "fieldEvidence": {
+                "$ref": "#/components/schemas/Docr01Fieldevidence"
+              }
+            },
+            "required": [
+              "id",
+              "revisionId",
+              "documentId",
+              "documentType",
+              "inputSeq",
+              "schemaVersion",
+              "original",
+              "effective",
+              "fieldEvidence"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "revisionId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "documentId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "documentType": {
+                "const": "DOC-R02"
+              },
+              "inputSeq": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "schemaVersion": {
+                "const": 1
+              },
+              "original": {
+                "$ref": "#/components/schemas/Docr02Data"
+              },
+              "effective": {
+                "$ref": "#/components/schemas/Docr02Data"
+              },
+              "fieldEvidence": {
+                "$ref": "#/components/schemas/Docr02Fieldevidence"
+              }
+            },
+            "required": [
+              "id",
+              "revisionId",
+              "documentId",
+              "documentType",
+              "inputSeq",
+              "schemaVersion",
+              "original",
+              "effective",
+              "fieldEvidence"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "revisionId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "documentId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "documentType": {
+                "const": "DOC-R03"
+              },
+              "inputSeq": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "schemaVersion": {
+                "const": 1
+              },
+              "original": {
+                "$ref": "#/components/schemas/Docr03Data"
+              },
+              "effective": {
+                "$ref": "#/components/schemas/Docr03Data"
+              },
+              "fieldEvidence": {
+                "$ref": "#/components/schemas/Docr03Fieldevidence"
+              }
+            },
+            "required": [
+              "id",
+              "revisionId",
+              "documentId",
+              "documentType",
+              "inputSeq",
+              "schemaVersion",
+              "original",
+              "effective",
+              "fieldEvidence"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "revisionId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "documentId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "documentType": {
+                "const": "DOC-C01"
+              },
+              "inputSeq": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "schemaVersion": {
+                "const": 1
+              },
+              "original": {
+                "$ref": "#/components/schemas/Docc01Data"
+              },
+              "effective": {
+                "$ref": "#/components/schemas/Docc01Data"
+              },
+              "fieldEvidence": {
+                "$ref": "#/components/schemas/Docc01Fieldevidence"
+              }
+            },
+            "required": [
+              "id",
+              "revisionId",
+              "documentId",
+              "documentType",
+              "inputSeq",
+              "schemaVersion",
+              "original",
+              "effective",
+              "fieldEvidence"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "revisionId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "documentId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "documentType": {
+                "const": "DOC-C02"
+              },
+              "inputSeq": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "schemaVersion": {
+                "const": 1
+              },
+              "original": {
+                "$ref": "#/components/schemas/Docc02Data"
+              },
+              "effective": {
+                "$ref": "#/components/schemas/Docc02Data"
+              },
+              "fieldEvidence": {
+                "$ref": "#/components/schemas/Docc02Fieldevidence"
+              }
+            },
+            "required": [
+              "id",
+              "revisionId",
+              "documentId",
+              "documentType",
+              "inputSeq",
+              "schemaVersion",
+              "original",
+              "effective",
+              "fieldEvidence"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "ExtractionPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExtractionView"
+            }
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "NotificationListItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workflow": {
+            "type": "string",
+            "enum": [
+              "WF-01",
+              "WF-02",
+              "WF-03"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "DISPATCHING",
+              "ACCEPTED",
+              "FAILED",
+              "UNCERTAIN"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "workflow",
+          "status",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "NotificationPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationListItem"
+            }
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "RpaJobListItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expedientCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "RUNNING",
+              "SUCCEEDED",
+              "FAILED",
+              "UNCERTAIN"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "attemptId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "attemptNo": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "REGISTER",
+                  "RECONCILE"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "expedientCode",
+          "status",
+          "version",
+          "updatedAt",
+          "attemptId",
+          "attemptNo",
+          "mode"
+        ],
+        "additionalProperties": false
+      },
+      "RpaJobPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RpaJobListItem"
+            }
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "UserAdminView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "login": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 254
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "email",
+                "maxLength": 254
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "role": {
+            "$ref": "#/components/schemas/HumanRole"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "login",
+          "displayName",
+          "email",
+          "role",
+          "isActive",
+          "version",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "UserCreateRequest": {
+        "type": "object",
+        "properties": {
+          "login": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 254
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "email",
+                "maxLength": 254
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "role": {
+            "$ref": "#/components/schemas/HumanRole"
+          },
+          "initialPassword": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024,
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "login",
+          "displayName",
+          "role",
+          "initialPassword"
+        ],
+        "additionalProperties": false
+      },
+      "UserUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "email",
+                "maxLength": 254
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "role": {
+            "$ref": "#/components/schemas/HumanRole"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "minProperties": 1
+      },
+      "UserPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserAdminView"
+            }
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "AssignmentRequest": {
+        "type": "object",
+        "properties": {
+          "assigneeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "assigneeId",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "AssignmentResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assigneeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "assigneeId",
+          "version",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "AuditItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "action": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "actorKind": {
+            "type": "string",
+            "enum": [
+              "HUMAN",
+              "TECHNICAL",
+              "INTERNAL"
+            ]
+          },
+          "actorUserId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "subjectId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expedientId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "outcome": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "correlationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "action",
+          "actorKind",
+          "actorUserId",
+          "subjectId",
+          "expedientId",
+          "outcome",
+          "correlationId",
+          "occurredAt"
+        ],
+        "additionalProperties": false
+      },
+      "AuditPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditItem"
+            }
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "AssignmentQueueItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "procedureCode": {
+            "$ref": "#/components/schemas/ProcedureCode"
+          },
+          "state": {
+            "$ref": "#/components/schemas/PublicState"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "procedureCode",
+          "state",
+          "version",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "AssignmentQueuePage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssignmentQueueItem"
+            }
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "parameters": {
+      "Id": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "example": "00000000-0000-4000-8000-000000000001",
+        "description": "Identificador opaco del recurso indicado por la ruta."
+      },
+      "Match": {
+        "name": "If-Match",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "pattern": "^\"v[1-9][0-9]*\"$"
+        },
+        "example": "\"v7\"",
+        "description": "ETag de versión exacta del recurso. Para documentos, corrección y revisión corresponde a la versión de expediente. En reintento RPA corresponde a la tarea. En asignación corresponde al expediente y en actualización de cuenta al usuario. Ausencia 428, versión anterior 412."
+      },
+      "Key": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "example": "00000000-0000-4000-8000-000000000090",
+        "description": "Ventana REST de 24 h por principal, operación y recurso. La huella incluye el cuerpo y las precondiciones aplicables. Autorización vigente antes del replay. Misma clave con distinta huella devuelve 409. La unicidad persistente protege los efectos de negocio tras expirar."
+      },
+      "Cursor": {
+        "name": "cursor",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "example": "cursor-sintetico",
+        "description": "Token opaco firmado y ligado al actor, filtros y orden."
+      },
+      "Limit": {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 25
+        },
+        "example": 25,
+        "description": "Paginación con 25 por defecto y máximo de 100."
+      }
+    },
+    "headers": {
+      "ETag": {
+        "description": "Versión exacta de recurso para If-Match.",
+        "schema": {
+          "type": "string",
+          "pattern": "^\"v[1-9][0-9]*\"$"
+        },
+        "example": "\"v7\""
+      }
+    },
+    "responses": {
+      "E400": {
+        "description": "Solicitud malformada",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "code": "BAD_REQUEST",
+              "message": "Solicitud malformada",
+              "correlationId": "00000000-0000-4000-8000-000000000099"
+            }
+          }
+        }
+      },
+      "E401": {
+        "description": "Identidad ausente, inválida o inactiva",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "code": "UNAUTHENTICATED",
+              "message": "Identidad ausente, inválida o inactiva",
+              "correlationId": "00000000-0000-4000-8000-000000000099"
+            }
+          }
+        }
+      },
+      "E403": {
+        "description": "Operación fuera del permiso",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "code": "FORBIDDEN",
+              "message": "Operación fuera del permiso",
+              "correlationId": "00000000-0000-4000-8000-000000000099"
+            }
+          }
+        }
+      },
+      "E404": {
+        "description": "Recurso no disponible",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "code": "NOT_FOUND",
+              "message": "Recurso no disponible",
+              "correlationId": "00000000-0000-4000-8000-000000000099"
+            }
+          }
+        }
+      },
+      "E409": {
+        "description": "Conflicto de estado, intento o idempotencia",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "code": "CONFLICT",
+              "message": "Conflicto de estado, intento o idempotencia",
+              "correlationId": "00000000-0000-4000-8000-000000000099"
+            }
+          }
+        }
+      },
+      "E412": {
+        "description": "Versión obsoleta",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "code": "STALE_VERSION",
+              "message": "Versión obsoleta",
+              "correlationId": "00000000-0000-4000-8000-000000000099"
+            }
+          }
+        }
+      },
+      "E413": {
+        "description": "Archivo supera el máximo",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "code": "FILE_TOO_LARGE",
+              "message": "Archivo supera el máximo",
+              "correlationId": "00000000-0000-4000-8000-000000000099"
+            }
+          }
+        }
+      },
+      "E415": {
+        "description": "Tipo de archivo no admisible",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "code": "UNSUPPORTED_MEDIA",
+              "message": "Tipo de archivo no admisible",
+              "correlationId": "00000000-0000-4000-8000-000000000099"
+            }
+          }
+        }
+      },
+      "E422": {
+        "description": "Invariante o campo inválido",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "validation": {
+                "value": {
+                  "code": "INVALID_INPUT",
+                  "message": "Invariante o campo inválido",
+                  "correlationId": "00000000-0000-4000-8000-000000000099"
+                }
+              },
+              "monetaryOverflow": {
+                "value": {
+                  "code": "MONETARY_OVERFLOW",
+                  "message": "Importe fuera del rango de almacenamiento.",
+                  "correlationId": "00000000-0000-4000-8000-000000000099"
+                }
+              }
+            }
+          }
+        }
+      },
+      "E428": {
+        "description": "Precondición If-Match requerida",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "code": "VERSION_REQUIRED",
+              "message": "Precondición If-Match requerida",
+              "correlationId": "00000000-0000-4000-8000-000000000099"
+            }
+          }
+        }
+      },
+      "E429": {
+        "description": "Límite temporal de solicitudes",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "code": "RATE_LIMITED",
+              "message": "Límite temporal de solicitudes",
+              "correlationId": "00000000-0000-4000-8000-000000000099"
+            }
+          }
+        }
+      },
+      "E503": {
+        "description": "Servicio temporalmente indisponible",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "code": "UNAVAILABLE",
+              "message": "Servicio temporalmente indisponible",
+              "correlationId": "00000000-0000-4000-8000-000000000099"
+            }
+          }
+        }
+      }
+    }
+  },
+  "x-deferred-extensions": [
+    {
+      "id": "E01",
+      "method": "PATCH",
+      "path": "/api/v1/expedients/{id}",
+      "status": "DEFERRED_RF005_COVERED",
+      "reason": "POST de creación y adjuntos, GET de detalle, E02 y GET de contenido recuperan íntegramente la entrada de borrador y permiten completarla. No hay otro campo mutable exigido."
+    }
+  ]
+}

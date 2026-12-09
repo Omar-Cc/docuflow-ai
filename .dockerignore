@@ -1,0 +1,88 @@
+# ==========================================================
+# DOCUFLOW AI — DOCKER BUILD CONTEXT IGNORE POLICY
+# ==========================================================
+
+# Environment & secret files (never enter Docker build context)
+.env
+.env.*
+**/.env
+**/.env.*
+*.env
+.env.example
+**/.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+.secrets/
+
+# Version control, CI metadata & agent logs
+.git
+.gitignore
+.gitattributes
+.github
+.editorconfig
+codex-session-*.md
+.agent/
+.gemini/
+.codex/
+.claude/
+
+# Project documentation & local guides (preserve THIRD_PARTY_NOTICES.md and LICENSE* for D10)
+docs/
+AGENTS.md
+README.md
+START-IMP-001.md
+CHANGELOG.md
+!THIRD_PARTY_NOTICES.md
+!LICENSE*
+
+# Python caches & virtual environments
+**/__pycache__/
+**/*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Node caches, dependencies & build outputs
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+build/
+.vite/
+coverage/
+playwright-report/
+test-results/
+
+# Local databases & runtime storage
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+data/
+storage/
+volumes/
+.local/
+.tmh/
+*.nupkg
+
+# Logs, OS & Editor files
+*.log
+logs/
+tmp/
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/

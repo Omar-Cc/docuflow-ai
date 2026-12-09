@@ -1,0 +1,89 @@
+# ==========================================================
+# DOCUFLOW AI — GIT IGNORE POLICY
+# ==========================================================
+
+# Environment & secret files (strictly excluded from Git)
+.env
+.env.*
+**/.env
+**/.env.*
+*.env
+!.env.example
+!**/.env.example
+
+# Keys, certificates & local secrets
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+.secrets/
+
+# Agent sessions, caches & local scratch
+codex-session-*.md
+.agent/
+.gemini/
+.codex/
+.claude/
+
+# Python
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+*.egg-info/
+.Python
+
+# Node / Frontend / Testing
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+build/
+.vite/
+coverage/
+playwright-report/
+test-results/
+npm-debug.log*
+pnpm-debug.log*
+
+# Local databases & runtime storage
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+data/
+storage/
+volumes/
+
+# UiPath local runtime artifacts
+.local/
+.tmh/
+*.nupkg
+
+# Logs & temporary files
+*.log
+logs/
+tmp/
+*.tmp
+*.bak
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+!.vscode/extensions.json

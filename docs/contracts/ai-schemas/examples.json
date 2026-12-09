@@ -1,0 +1,205 @@
+{
+  "fixtureType": "synthetic-contract-examples",
+  "classification": {
+    "schemaVersion": 1,
+    "revisionId": "00000000-0000-4000-8000-000000000002",
+    "attemptId": "00000000-0000-4000-8000-000000000012",
+    "model": "modelo-sintetico-no-seleccionado",
+    "documentId": "00000000-0000-4000-8000-000000000003",
+    "promptVersion": "document-classifier.v1",
+    "documentType": "DOC-R01",
+    "reason": "CLASSIFIED",
+    "evidence": [
+      {
+        "page": 1,
+        "excerpt": "Solicitud de reembolso"
+      }
+    ]
+  },
+  "extractions": {
+    "DOC-R01": {
+      "schemaVersion": 1,
+      "revisionId": "00000000-0000-4000-8000-000000000002",
+      "attemptId": "00000000-0000-4000-8000-000000000012",
+      "model": "modelo-sintetico-no-seleccionado",
+      "documentId": "00000000-0000-4000-8000-000000000003",
+      "documentType": "DOC-R01",
+      "promptVersion": "reimbursement-request-extractor.v1",
+      "data": {
+        "requester": "Solicitante sintético",
+        "reason": "Gasto ficticio",
+        "requestDate": "2026-12-08",
+        "requestedAmount": "350.00",
+        "currency": "PEN"
+      },
+      "unknownFields": [],
+      "fieldEvidence": {
+        "/requestedAmount": [
+          {
+            "page": 1,
+            "excerpt": "S/ 350.00"
+          }
+        ]
+      }
+    },
+    "DOC-R02": {
+      "schemaVersion": 1,
+      "revisionId": "00000000-0000-4000-8000-000000000002",
+      "attemptId": "00000000-0000-4000-8000-000000000012",
+      "model": "modelo-sintetico-no-seleccionado",
+      "documentId": "00000000-0000-4000-8000-000000000004",
+      "documentType": "DOC-R02",
+      "promptVersion": "expense-extractor.v1",
+      "data": {
+        "issuerName": "Emisor ficticio",
+        "issuerRuc": null,
+        "issueDate": "2026-12-08",
+        "receiptType": "FACTURA",
+        "series": "F001",
+        "number": "0001",
+        "currency": "PEN",
+        "totalAmount": "350.00"
+      },
+      "unknownFields": [
+        {
+          "field": "/issuerRuc",
+          "reason": "ILLEGIBLE"
+        }
+      ],
+      "fieldEvidence": {
+        "/totalAmount": [
+          {
+            "page": 1,
+            "excerpt": "Total S/ 350.00"
+          }
+        ]
+      }
+    },
+    "DOC-R03": {
+      "schemaVersion": 1,
+      "revisionId": "00000000-0000-4000-8000-000000000002",
+      "attemptId": "00000000-0000-4000-8000-000000000012",
+      "model": "modelo-sintetico-no-seleccionado",
+      "documentId": "00000000-0000-4000-8000-000000000005",
+      "documentType": "DOC-R03",
+      "promptVersion": "payment-extractor.v1",
+      "data": {
+        "paymentDate": "2026-12-08",
+        "paidAmount": "350.00",
+        "operationReference": "REF-SINT-1",
+        "currency": "PEN"
+      },
+      "unknownFields": [],
+      "fieldEvidence": {
+        "/paidAmount": [
+          {
+            "page": 1,
+            "excerpt": "Importe S/ 350.00"
+          }
+        ]
+      }
+    },
+    "DOC-C01": {
+      "schemaVersion": 1,
+      "revisionId": "00000000-0000-4000-8000-000000000002",
+      "attemptId": "00000000-0000-4000-8000-000000000012",
+      "model": "modelo-sintetico-no-seleccionado",
+      "documentId": "00000000-0000-4000-8000-000000000006",
+      "documentType": "DOC-C01",
+      "promptVersion": "purchase-extractor.v1",
+      "data": {
+        "department": "Área de prueba",
+        "requester": "Solicitante sintético",
+        "justification": "Prueba",
+        "budgetAmount": "7.50",
+        "currency": "PEN",
+        "items": [
+          {
+            "sku": "SKU-SINT",
+            "name": "Insumo de prueba",
+            "unit": "u",
+            "quantity": "3.125"
+          }
+        ]
+      },
+      "unknownFields": [],
+      "fieldEvidence": {
+        "/items/0/quantity": [
+          {
+            "page": 1,
+            "excerpt": "Cantidad 3.125"
+          }
+        ]
+      }
+    },
+    "DOC-C02": {
+      "schemaVersion": 1,
+      "revisionId": "00000000-0000-4000-8000-000000000002",
+      "attemptId": "00000000-0000-4000-8000-000000000012",
+      "model": "modelo-sintetico-no-seleccionado",
+      "documentId": "00000000-0000-4000-8000-000000000007",
+      "documentType": "DOC-C02",
+      "promptVersion": "quotation-extractor.v1",
+      "data": {
+        "supplier": "Proveedor ficticio",
+        "supplierRuc": null,
+        "issueDate": "2026-12-08",
+        "validFrom": null,
+        "validUntil": "2026-12-09",
+        "currency": "PEN",
+        "items": [
+          {
+            "sku": "SKU-SINT",
+            "name": "Insumo de prueba",
+            "unit": "u",
+            "quantity": "3.125",
+            "unitPrice": "2.345678",
+            "lineSubtotal": "7.33",
+            "lineTotal": "7.33",
+            "discountAmount": null,
+            "taxAmount": null,
+            "priceBasis": "FINAL"
+          }
+        ],
+        "subtotal": "7.33",
+        "discountAmount": null,
+        "taxAmount": null,
+        "totalAmount": "7.33"
+      },
+      "unknownFields": [
+        {
+          "field": "/supplierRuc",
+          "reason": "ILLEGIBLE"
+        },
+        {
+          "field": "/validFrom",
+          "reason": "NOT_APPLICABLE"
+        },
+        {
+          "field": "/discountAmount",
+          "reason": "NOT_APPLICABLE"
+        },
+        {
+          "field": "/taxAmount",
+          "reason": "NOT_APPLICABLE"
+        },
+        {
+          "field": "/items/0/discountAmount",
+          "reason": "NOT_APPLICABLE"
+        },
+        {
+          "field": "/items/0/taxAmount",
+          "reason": "NOT_APPLICABLE"
+        }
+      ],
+      "fieldEvidence": {
+        "/items/0/unitPrice": [
+          {
+            "page": 1,
+            "excerpt": "Precio 2.345678"
+          }
+        ]
+      }
+    }
+  }
+}
