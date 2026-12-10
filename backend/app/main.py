@@ -1,4 +1,4 @@
-"""FastAPI application entrypoint for DocuFlow AI backend (IMP-005 foundation)."""
+"""FastAPI application entrypoint for DocuFlow AI backend (IMP-005+ & DocuIdentity IMP-008)."""
 
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
@@ -14,6 +14,12 @@ from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging, get_logger
 from app.core.metrics import BackendMetricHooks
 from app.db.session import DatabaseManager
+from app.modules.identity.jwt_service import JwtService
+from app.modules.identity.passwords import PasswordService
+from app.modules.identity.rate_limit import LoginRateLimiter
+from app.modules.identity.routes import router as auth_router
+from app.modules.identity.service import AuthService
+from app.modules.identity.technical import TechnicalAuthenticator
 
 logger = get_logger(__name__)
 
@@ -31,7 +37,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             echo=False,
             metrics=metrics,
         )
+        password_service = PasswordService()
+        jwt_service = JwtService(resolved_settings)
+        technical_authenticator = TechnicalAuthenticator(resolved_settings, jwt_service)
+        rate_limiter = LoginRateLimiter()
+        auth_service = AuthService(
+            settings=resolved_settings,
+            db_manager=db_manager,
+            password_service=password_service,
+            jwt_service=jwt_service,
+            technical_authenticator=technical_authenticator,
+            rate_limiter=rate_limiter,
+        )
         application.state.db = db_manager
+        application.state.password_service = password_service
+        application.state.jwt_service = jwt_service
+        application.state.technical_authenticator = technical_authenticator
+        application.state.rate_limiter = rate_limiter
+        application.state.auth_service = auth_service
         logger.info(
             "DocuFlow AI backend started",
             extra={
@@ -45,6 +68,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         finally:
             db_manager.dispose()
             application.state.db = None
+            application.state.auth_service = None
+            application.state.password_service = None
+            application.state.jwt_service = None
+            application.state.technical_authenticator = None
+            application.state.rate_limiter = None
             logger.info(
                 "DocuFlow AI backend stopped",
                 extra={"event": "app_shutdown"},
@@ -61,6 +89,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.state.settings = resolved_settings
     application.state.metrics = metrics
     application.state.db = None
+    application.state.auth_service = None
 
     application.add_middleware(
         CORSMiddleware,
@@ -79,6 +108,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     register_exception_handlers(application)
     application.include_router(health_router)
+    application.include_router(auth_router)
     return application
 
 

@@ -39,7 +39,7 @@ Declaración literal del responsable del proyecto registrada para `GATE-01` (sin
 
 ## 2. Otras dependencias del stack autorizado (D15 / D16)
 
-### 2.1 Backend (`backend/uv.lock` — verificado en `IMP-005`, Python 3.13.14)
+### 2.1 Backend (`backend/uv.lock` — verificado en `IMP-005` / `IMP-008`, Python 3.13.14)
 
 | Paquete | Versión | Licencia declarada en `METADATA` | Rol |
 |---|---:|---|---|
@@ -49,13 +49,15 @@ Declaración literal del responsable del proyecto registrada para `GATE-01` (sin
 | `pydantic-settings` | `2.16.4` | MIT | Configuración tipada (directa) |
 | `SQLAlchemy` | `2.1.10` | MIT | ORM y persistencia (directa) |
 | `alembic` | `1.20.1` | MIT | Migraciones de esquema (directa) |
+| `pyjwt` | `2.15.1` | MIT | Emisión y validación JWT HS256 D03/D15 (directa, `IMP-008`) |
+| `argon2-cffi` | `25.1.0` | MIT | Hashing Argon2id de contraseñas D03/D15 (directa, `IMP-008`) |
 | `httpx` | `0.29.0` | BSD-3-Clause | Cliente HTTP y `TestClient` (directa) |
 | `prometheus-client` | `0.26.0` | Apache-2.0 AND BSD-2-Clause | Hooks de métricas (directa) |
 | `pymupdf` | `2.2` | Dual Licensed - GNU AFFERO GPL 3.0 or Artifex Commercial License | Procesamiento PDF bajo D10 (directa) |
 | `tzdata` | `2026.6` | Apache-2.0 | Base IANA para `zoneinfo` en Windows (directa condicional `win32`) |
 | `pytest` | `9.2.0` | MIT | Suite de pruebas (dev) |
 | `ruff` | `0.17.6` | MIT | Linter y formateador (dev) |
-| Transitivas directas de runtime/dev | varias | MIT, BSD-2-Clause, BSD-3-Clause, Apache-2.0, PSF-2.0, MPL-2.0 (`certifi==2026.11.20`), multi-licencia permisiva (`numpy==2.5.5`) | Ver `backend/uv.lock` (`starlette`, `anyio`, `pydantic-core`, `Mako`, `MarkupSafe`, `httpcore`, `h11`, `idna`, `certifi`, `click`, `colorama`, `python-dotenv`, `annotated-doc`, `annotated-types`, `typing-extensions`, `typing-inspection`, `PyYAML`, `networkx`, `numpy`, `onnxruntime`, `flatbuffers`, `protobuf`, `psutil`, `tabulate`, `opentelemetry-api`, `iniconfig`, `packaging`, `pluggy`, `Pygments`, más los stubs vacíos `pymupdf_layout==2.2` y `pymupdf4llm==2.2`). |
+| Transitivas directas de runtime/dev | varias | MIT, MIT-0 (`cffi==2.1.1`), BSD-2-Clause, BSD-3-Clause (`pycparser==3.12`), Apache-2.0, PSF-2.0, MPL-2.0 (`certifi==2026.11.20`), multi-licencia permisiva (`numpy==2.5.5`) | Ver `backend/uv.lock` (`starlette`, `anyio`, `pydantic-core`, `argon2-cffi-bindings`, `cffi`, `pycparser`, `Mako`, `MarkupSafe`, `httpcore`, `h11`, `idna`, `certifi`, `click`, `colorama`, `python-dotenv`, `annotated-doc`, `annotated-types`, `typing-extensions`, `typing-inspection`, `PyYAML`, `networkx`, `numpy`, `onnxruntime`, `flatbuffers`, `protobuf`, `psutil`, `tabulate`, `opentelemetry-api`, `iniconfig`, `packaging`, `pluggy`, `Pygments`, más los stubs vacíos `pymupdf_layout==2.2` y `pymupdf4llm==2.2`). |
 
 ### 2.2 Frontend (`frontend/pnpm-lock.yaml` — verificado en `IMP-006` / `IMP-007`, Node 24.15.0 / pnpm 12.21.0)
 

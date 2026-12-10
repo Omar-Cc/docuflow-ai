@@ -39,6 +39,7 @@ SENSITIVE_KEY_MARKERS: tuple[str, ...] = (
 _SENSITIVE_VALUE_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"Bearer\s+[A-Za-z0-9\-._~+/]+=*", re.IGNORECASE),
     re.compile(r"eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}"),
+    re.compile(r"\$argon2(?:id|i|d)\$[^\s\"',;]+"),
     re.compile(r"\b(?:AIza[0-9A-Za-z\-_]{20,}|re_[0-9A-Za-z_]{16,}|ghp_[0-9A-Za-z]{20,})\b"),
     re.compile(
         r"(password|secret|token|api_key|authorization)\s*[:=]\s*[^\s,;]+",
