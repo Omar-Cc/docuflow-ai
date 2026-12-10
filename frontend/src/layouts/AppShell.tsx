@@ -1,6 +1,6 @@
 import * as React from "react";
-import { Link, useRouterState } from "@tanstack/react-router";
-import { ChevronDown, FlaskConical, LogOut, Menu, RefreshCw, ShieldCheck, X } from "lucide-react";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { ChevronDown, LogOut, Menu, ShieldCheck, UserCheck, X } from "lucide-react";
 import { Breadcrumbs, type BreadcrumbItem } from "@/components/shared/Breadcrumbs";
 import { MockModeBanner } from "@/components/shared/MockModeBanner";
 import { Badge } from "@/components/ui/badge";
@@ -10,18 +10,20 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { getFrontendConfig } from "@/config/env";
-import { getNavigationForRole, NAV_SECTION_LABELS, type NavItem } from "@/config/navigation";
+import {
+  getNavigationForRole,
+  isSimulatedFeaturePath,
+  NAV_SECTION_LABELS,
+  type NavItem,
+} from "@/config/navigation";
+import { useAuth } from "@/features/identity/auth-context";
 import { MOCK_EXPEDIENTS } from "@/fixtures/mock-contracts";
 import { cn } from "@/lib/utils";
-import { useSimulatedSession } from "@/providers/SimulatedSessionContext";
-import { HUMAN_ROLES, HUMAN_ROLE_LABELS, type HumanRole } from "@/types/contracts";
+import { HUMAN_ROLE_LABELS } from "@/types/contracts";
 
 function DocuFlowMark() {
   return (
@@ -48,7 +50,7 @@ function DocuFlowMark() {
           DocuFlow AI
         </span>
         <span className="block font-mono text-[10px] tracking-wide text-ink-sidebar-muted">
-          v1.0.0 · Marca provisional
+          Gestión documental
         </span>
       </div>
     </div>
@@ -66,12 +68,12 @@ function buildBreadcrumbs(pathname: string): BreadcrumbItem[] {
     expedients: "Expedientes",
     review: "Centro de revisión",
     dashboard: "Dashboard",
-    automation: "RPA y Notificaciones",
+    automation: "Automatización y notificaciones",
     admin: "Administración",
-    assignments: "Sin asignar (E08)",
-    users: "Usuarios (E07)",
-    audit: "Auditoría (E09)",
-    login: "Acceso y sesión",
+    assignments: "Asignaciones pendientes",
+    users: "Usuarios",
+    audit: "Auditoría",
+    profile: "Mi perfil",
     "design-system": "Design System",
   };
 
@@ -95,15 +97,28 @@ export interface AppShellProps {
 }
 
 export function AppShell({ children }: AppShellProps) {
+  const navigate = useNavigate();
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
-  const { actor, role, hasInMemoryToken, switchRole, simulateLogout, restoreDemoSession } =
-    useSimulatedSession();
+  const { actor, sessionEpoch, logout } = useAuth();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const navItems = React.useMemo(() => getNavigationForRole(role), [role]);
   const config = React.useMemo(() => getFrontendConfig(), []);
   const breadcrumbs = React.useMemo(() => buildBreadcrumbs(pathname), [pathname]);
 
-  const sections: NavItem["section"][] = ["OPERACION", "ADMINISTRACION", "FUNDACION"];
+  const role = actor?.role;
+  const navItems = React.useMemo(() => (role ? getNavigationForRole(role) : []), [role]);
+  const showSimulatedModuleBanner = isSimulatedFeaturePath(pathname);
+
+  const sections: NavItem["section"][] = ["OPERACION", "ADMINISTRACION", "CUENTA"];
+
+  const handleLogout = () => {
+    setMobileNavOpen(false);
+    logout();
+    void navigate({ to: "/login", replace: true });
+  };
+
+  if (!actor || !role) {
+    return null;
+  }
 
   const renderNavLinks = (onNavigate?: () => void) => (
     <nav aria-label="Navegación principal" className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
@@ -150,11 +165,6 @@ export function AppShell({ children }: AppShellProps) {
                         />
                         <span className="truncate">{item.label}</span>
                       </span>
-                      {item.targetUnit !== "IMP-006" ? (
-                        <span className="rounded bg-white/8 px-1.5 py-0.5 font-mono text-[10px] text-ink-sidebar-muted shrink-0">
-                          {item.targetUnit.split(" ")[0]}
-                        </span>
-                      ) : null}
                     </Link>
                   </li>
                 );
@@ -167,7 +177,7 @@ export function AppShell({ children }: AppShellProps) {
   );
 
   return (
-    <div className="min-h-screen bg-canvas text-ink flex">
+    <div key={sessionEpoch} className="min-h-screen bg-canvas text-ink flex">
       <a href="#main-content" className="skip-link">
         Saltar al contenido principal
       </a>
@@ -190,13 +200,11 @@ export function AppShell({ children }: AppShellProps) {
 
         <div className="border-t border-sidebar-border p-3.5 space-y-2 text-xs">
           <div className="flex items-center justify-between text-ink-sidebar-muted">
-            <span className="font-mono text-[10px] uppercase tracking-wider">Contrato HTTP</span>
-            <span className="font-mono text-[11px] text-sky-300">
-              OpenAPI v{config.contractVersion}
-            </span>
+            <span className="font-mono text-[10px] uppercase tracking-wider">Rol activo</span>
+            <span className="font-medium text-sky-300">{HUMAN_ROLE_LABELS[role]}</span>
           </div>
           <div className="flex items-center justify-between text-ink-sidebar-muted">
-            <span className="font-mono text-[10px] uppercase tracking-wider">Zona D06</span>
+            <span className="font-mono text-[10px] uppercase tracking-wider">Zona horaria</span>
             <span className="font-mono text-[11px] text-ink-sidebar">{config.timezone}</span>
           </div>
         </div>
@@ -252,79 +260,62 @@ export function AppShell({ children }: AppShellProps) {
             <span className="sm:hidden font-display text-sm font-bold text-ink">DocuFlow AI</span>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Badge variant="mock" className="hidden md:inline-flex cursor-help">
-                  <FlaskConical className="size-3" aria-hidden="true" />
-                  Sesión simulada
-                </Badge>
-              </TooltipTrigger>
-              <TooltipContent>
-                Autenticación definitiva diferida a IMP-009. La autorización real la aplica siempre
-                FastAPI en cada solicitud (D03).
-              </TooltipContent>
-            </Tooltip>
-
+          <div className="flex items-center gap-2 shrink-0">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
                   variant="outline"
                   size="sm"
-                  aria-label="Cambiar rol simulado o contexto de sesión"
+                  aria-label="Menú de cuenta autenticada"
                   className="gap-2"
                 >
                   <ShieldCheck className="size-4 text-brand-700" aria-hidden="true" />
-                  <span className="max-w-[140px] truncate font-medium">
+                  <span className="max-w-[160px] truncate font-medium">{actor.displayName}</span>
+                  <Badge variant="secondary" className="hidden sm:inline-flex text-[11px]">
                     {HUMAN_ROLE_LABELS[role]}
-                  </span>
+                  </Badge>
                   <ChevronDown className="size-3.5 text-ink-muted" aria-hidden="true" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-64">
-                <DropdownMenuLabel>Contexto de sesión (MOCK)</DropdownMenuLabel>
+                <DropdownMenuLabel>Cuenta autenticada</DropdownMenuLabel>
                 <div className="px-2.5 py-1.5 text-xs text-ink-secondary space-y-0.5">
                   <p className="font-medium text-ink">{actor.displayName}</p>
-                  <p className="font-mono text-[11px] text-ink-muted">
-                    Token RAM (D03): {hasInMemoryToken ? "Activo (15 min)" : "Limpio"}
-                  </p>
+                  <p className="text-ink-muted">Rol: {HUMAN_ROLE_LABELS[role]}</p>
                 </div>
                 <DropdownMenuSeparator />
-                <DropdownMenuLabel>Simular rol contractual</DropdownMenuLabel>
-                <DropdownMenuRadioGroup
-                  value={role}
-                  onValueChange={(next) => switchRole(next as HumanRole)}
+                <DropdownMenuItem
+                  onSelect={() => {
+                    void navigate({ to: "/profile" });
+                  }}
                 >
-                  {HUMAN_ROLES.map((r) => (
-                    <DropdownMenuRadioItem key={r} value={r}>
-                      {HUMAN_ROLE_LABELS[r]}
-                    </DropdownMenuRadioItem>
-                  ))}
-                </DropdownMenuRadioGroup>
+                  <UserCheck className="size-4 text-ink-muted" aria-hidden="true" />
+                  Ver mi perfil
+                </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                {hasInMemoryToken ? (
-                  <DropdownMenuItem onSelect={simulateLogout}>
-                    <LogOut className="size-4 text-ink-muted" aria-hidden="true" />
-                    Simular cierre de sesión (limpia RAM/caché)
-                  </DropdownMenuItem>
-                ) : (
-                  <DropdownMenuItem onSelect={() => restoreDemoSession()}>
-                    <RefreshCw className="size-4 text-ink-muted" aria-hidden="true" />
-                    Restaurar sesión simulada
-                  </DropdownMenuItem>
-                )}
+                <DropdownMenuItem onSelect={handleLogout}>
+                  <LogOut className="size-4 text-ink-muted" aria-hidden="true" />
+                  Cerrar sesión
+                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+
+            <Button variant="ghost" size="sm" onClick={handleLogout} className="gap-1.5">
+              <LogOut className="size-4" aria-hidden="true" />
+              <span className="hidden md:inline">Cerrar sesión</span>
+            </Button>
           </div>
         </header>
 
-        <div className="border-b border-amber-200/80 bg-amber-50/50 px-4 py-2 lg:px-6">
-          <MockModeBanner
-            compact
-            className="border-0 bg-transparent p-0"
-            contextLabel={`Entorno de fundación IMP-006 · Rol simulado: ${HUMAN_ROLE_LABELS[role]} · API configurada: ${config.apiPublicBaseUrl || "(mismo origen)"} · Sin integración backend activa.`}
-          />
-        </div>
+        {showSimulatedModuleBanner ? (
+          <div className="border-b border-amber-200/80 bg-amber-50/50 px-4 py-2 lg:px-6">
+            <MockModeBanner
+              compact
+              className="border-0 bg-transparent p-0"
+              contextLabel="Tu sesión y perfil están autenticados con el servidor. Este módulo operativo aún muestra datos de demostración en desarrollo y no corresponde a expedientes reales de tu cuenta."
+            />
+          </div>
+        ) : null}
 
         <main
           id="main-content"

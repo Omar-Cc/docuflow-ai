@@ -76,7 +76,11 @@ import type {
   UserUpdateRequest,
   ValidationSnapshot,
 } from "@/types/contracts";
-import { DocuFlowHttpClient, type HttpClientConfig } from "./http-client";
+import {
+  DocuFlowHttpClient,
+  type HttpClientConfig,
+  type UnauthorizedListener,
+} from "./http-client";
 
 export interface CallOptions {
   signal?: AbortSignal;
@@ -154,6 +158,14 @@ export function createDocuFlowApiClient(config?: HttpClientConfig) {
 
   return {
     baseUrl: http.configuredBaseUrl,
+
+    subscribeUnauthorized(listener: UnauthorizedListener): () => void {
+      return http.subscribeUnauthorized(listener);
+    },
+
+    setSessionSignalProvider(provider: (() => AbortSignal | undefined) | null): void {
+      http.setSessionSignalProvider(provider);
+    },
 
     // --- Health (outside /api/v1 per D13) ---
     getHealth(options?: CallOptions): Promise<ResourceWithEtag<HealthResponse>> {

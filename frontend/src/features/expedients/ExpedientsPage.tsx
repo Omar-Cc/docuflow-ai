@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/select";
 import { MOCK_EXPEDIENTS } from "@/fixtures/mock-contracts";
 import { buildStrongEtag, formatLimaDateTime } from "@/lib/formatters";
-import { useSimulatedSession } from "@/providers/SimulatedSessionContext";
+import { useAuth } from "@/features/identity/auth-context";
 import {
   HUMAN_ROLE_LABELS,
   PROCEDURE_CODES,
@@ -38,7 +38,8 @@ type SimulatedUiMode = "data" | "loading" | "empty" | "error503" | "error412" | 
 
 export function ExpedientsPage() {
   const navigate = useNavigate();
-  const { role } = useSimulatedSession();
+  const { actor } = useAuth();
+  const role = actor?.role ?? "SOLICITANTE";
 
   const [queryText, setQueryText] = React.useState("");
   const [procedureFilter, setProcedureFilter] = React.useState<ProcedureCode | "ALL">("ALL");
@@ -170,10 +171,10 @@ export function ExpedientsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="MOD-02 / MOD-03 · Placeholder funcional IMP-012"
+        eyebrow="Módulo en desarrollo · Datos simulados"
         title="Expedientes administrativos"
-        description={`Vista de fundación para ${HUMAN_ROLE_LABELS[role]}. Representa GET /api/v1/expedients con filtros contractuales (procedureCode, state, q), cursor opaco y recuperación de borrador RF-005 vía E02 (E01 diferida).`}
-        badge={<Badge variant="mock">FIXTURES MOCK</Badge>}
+        description={`Vista demostrativa para ${HUMAN_ROLE_LABELS[role]}. Los expedientes mostrados aquí son datos de prueba y no representan expedientes reales de tu cuenta.`}
+        badge={<Badge variant="mock">DATOS SIMULADOS</Badge>}
         actions={
           role === "SOLICITANTE" ? (
             <Button onClick={() => setConfirmOpen(true)}>

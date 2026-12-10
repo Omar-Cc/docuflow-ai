@@ -134,6 +134,9 @@ export function getUserFriendlyErrorMessage(error: unknown): string {
   if (error.isConflict) {
     return error.message || "Conflicto de estado o idempotencia en el servidor (HTTP 409).";
   }
+  if (error.isRateLimited) {
+    return "Se alcanzó el límite temporal de solicitudes (HTTP 429). Espera unos momentos e intenta nuevamente.";
+  }
   if (error.isServiceUnavailable) {
     return "Servicio temporalmente indisponible (HTTP 503). Intenta nuevamente en unos instantes.";
   }

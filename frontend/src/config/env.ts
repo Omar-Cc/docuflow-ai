@@ -18,7 +18,6 @@ export interface FrontendPublicConfig {
   readonly apiPublicBaseUrl: string;
   readonly contractVersion: "1.0.0";
   readonly timezone: "America/Lima";
-  readonly mockModeEnabled: boolean;
 }
 
 export function normalizePublicBaseUrl(rawUrl: string): string {
@@ -56,6 +55,5 @@ export function getFrontendConfig(): FrontendPublicConfig {
     apiPublicBaseUrl: normalizePublicBaseUrl(rawBaseUrl),
     contractVersion: "1.0.0",
     timezone: "America/Lima",
-    mockModeEnabled: true,
   };
 }
