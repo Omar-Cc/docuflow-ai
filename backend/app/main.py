@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.middleware import RequestContextMiddleware
 from app.api.routes.health import router as health_router
+from app.api.routes.metrics import router as metrics_router
 from app.core.config import Settings, load_settings
 from app.core.constants import CONTRACT_VERSION, AppEnvironment
 from app.core.errors import register_exception_handlers
@@ -16,11 +17,15 @@ from app.core.logging import configure_logging, get_logger
 from app.core.metrics import BackendMetricHooks
 from app.core.pagination import CursorCodec
 from app.db.session import DatabaseManager
+from app.modules.admin.routes import router as admin_router
+from app.modules.admin.service import AdminService
 from app.modules.ai.gemini_adapter import GeminiDocumentAiAdapter
 from app.modules.ai.ports import DocumentAiPort
 from app.modules.ai.routes import router as ai_router
 from app.modules.ai.service import AiWorkflowService
 from app.modules.ai.worker import AiProcessingWorker
+from app.modules.dashboard.routes import router as dashboard_router
+from app.modules.dashboard.service import DashboardService
 from app.modules.documents.routes import router as documents_router
 from app.modules.documents.service import DocumentCustodyService
 from app.modules.documents.storage import DocumentStorage
@@ -127,6 +132,13 @@ def create_app(
             outbox_dispatcher=outbox_dispatcher,
             metrics=metrics,
         )
+        admin_service = AdminService(
+            settings=resolved_settings,
+            db_manager=db_manager,
+            password_service=password_service,
+            cursor_codec=cursor_codec,
+        )
+        dashboard_service = DashboardService(db_manager=db_manager)
 
         # Idempotently ensure the frozen DF-01 / DF-02 procedure catalog exists once migrated.
         seed_catalog_if_migrated(db_manager)
@@ -158,6 +170,8 @@ def create_app(
         application.state.notification_service = notification_service
         application.state.review_service = review_service
         application.state.rpa_service = rpa_service
+        application.state.admin_service = admin_service
+        application.state.dashboard_service = dashboard_service
         logger.info(
             "DocuFlow AI backend started",
             extra={
@@ -184,6 +198,8 @@ def create_app(
             application.state.notification_service = None
             application.state.review_service = None
             application.state.rpa_service = None
+            application.state.admin_service = None
+            application.state.dashboard_service = None
             application.state.cursor_codec = None
             application.state.password_service = None
             application.state.jwt_service = None
@@ -216,6 +232,8 @@ def create_app(
     application.state.notification_service = None
     application.state.review_service = None
     application.state.rpa_service = None
+    application.state.admin_service = None
+    application.state.dashboard_service = None
 
     application.add_middleware(
         CORSMiddleware,
@@ -239,6 +257,7 @@ def create_app(
 
     register_exception_handlers(application)
     application.include_router(health_router)
+    application.include_router(metrics_router)
     application.include_router(auth_router)
     application.include_router(procedures_router)
     application.include_router(expedients_router)
@@ -247,6 +266,8 @@ def create_app(
     application.include_router(reviews_router)
     application.include_router(rpa_router)
     application.include_router(notifications_router)
+    application.include_router(admin_router)
+    application.include_router(dashboard_router)
     return application
 
 

@@ -187,7 +187,7 @@ class RpaService:
                     details={"jobId": job.id, "attemptNo": attempt.attempt_no},
                 )
                 if self.metrics is not None and hasattr(self.metrics, "record_rpa_result"):
-                    self.metrics.record_rpa_result(outcome="uncertain")
+                    self.metrics.record_rpa_result(outcome="uncertain", mode=attempt.mode)
                 recovered += 1
         return recovered
 
@@ -576,7 +576,7 @@ class RpaService:
                     },
                 )
                 if self.metrics is not None and hasattr(self.metrics, "record_rpa_result"):
-                    self.metrics.record_rpa_result(outcome="registered")
+                    self.metrics.record_rpa_result(outcome="registered", mode=attempt.mode)
 
                 response = RpaJobResponse(
                     id=job.id,
@@ -672,7 +672,10 @@ class RpaService:
                     details={"jobId": job.id, "reasonCode": payload.reasonCode},
                 )
                 if self.metrics is not None and hasattr(self.metrics, "record_rpa_result"):
-                    self.metrics.record_rpa_result(outcome=payload.outcome.value.lower())
+                    self.metrics.record_rpa_result(
+                        outcome=payload.outcome.value.lower(),
+                        mode=attempt.mode,
+                    )
 
                 response = RpaJobResponse(
                     id=job.id,
