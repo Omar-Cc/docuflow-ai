@@ -1,5 +1,13 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, CheckCircle2, FileStack, Lock, Shield, UserCheck } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  FilePlus2,
+  FileStack,
+  Lock,
+  Shield,
+  UserCheck,
+} from "lucide-react";
 import {
   MetricsOverviewChart,
   PageHeader,
@@ -54,6 +62,14 @@ export function OverviewPage() {
                 Mi perfil
               </Link>
             </Button>
+            {role === "SOLICITANTE" ? (
+              <Button variant="secondary" asChild>
+                <Link to="/expedients/new">
+                  <FilePlus2 className="size-4" aria-hidden="true" />
+                  Nueva solicitud
+                </Link>
+              </Button>
+            ) : null}
             <Button asChild>
               <Link to="/expedients">
                 <FileStack className="size-4" aria-hidden="true" />
@@ -108,11 +124,11 @@ export function OverviewPage() {
             <CardDescription className="text-xs font-medium uppercase tracking-wider">
               Estado de módulos
             </CardDescription>
-            <CardTitle className="text-xl">Autenticación activa</CardTitle>
+            <CardTitle className="text-xl">Ingreso documental activo</CardTitle>
           </CardHeader>
           <CardContent className="text-xs text-ink-secondary">
-            Acceso y perfil reales; módulos de expedientes y reportes en desarrollo con datos de
-            muestra.
+            Acceso, perfil, catálogo, expedientes y documentos conectados al servidor; evaluación y
+            reportes en desarrollo.
           </CardContent>
         </Card>
       </div>
@@ -214,8 +230,9 @@ export function OverviewPage() {
 
       <Separator />
       <p className="text-xs text-ink-muted">
-        <strong>DocuFlow AI</strong> · Autenticación y perfil conectados al servidor. Los módulos de
-        operación documental marcados como en desarrollo utilizan temporalmente datos de muestra.
+        <strong>DocuFlow AI</strong> · Autenticación, perfil, catálogo de trámites, expedientes y
+        gestión documental conectados al servidor. Los módulos marcados como en desarrollo utilizan
+        temporalmente datos de muestra.
       </p>
     </div>
   );

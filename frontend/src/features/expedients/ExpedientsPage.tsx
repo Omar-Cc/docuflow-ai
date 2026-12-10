@@ -1,15 +1,17 @@
 import * as React from "react";
-import { useNavigate } from "@tanstack/react-router";
-import { Eye, Filter, PlusCircle, RotateCcw, Search } from "lucide-react";
-import { ApiError } from "@/api/errors";
+import { Link, useNavigate } from "@tanstack/react-router";
 import {
-  ConfirmActionDialog,
-  DataTable,
-  ErrorState,
-  PageHeader,
-  StatusBadge,
-  type DataTableColumn,
-} from "@/components/shared";
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  FilePlus2,
+  FolderOpen,
+  RefreshCw,
+  RotateCcw,
+  Search,
+} from "lucide-react";
+import type { ListExpedientsParams } from "@/api/endpoints";
+import { DataTable, PageHeader, StatusBadge, type DataTableColumn } from "@/components/shared";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -21,11 +23,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { MOCK_EXPEDIENTS } from "@/fixtures/mock-contracts";
-import { buildStrongEtag, formatLimaDateTime } from "@/lib/formatters";
 import { useAuth } from "@/features/identity/auth-context";
+import { mapIntakeApiError, useExpedientsListQuery, useProceduresQuery } from "@/features/intake";
+import { formatLimaDateTime } from "@/lib/formatters";
 import {
-  HUMAN_ROLE_LABELS,
   PROCEDURE_CODES,
   PUBLIC_STATES,
   PUBLIC_STATE_LABELS,
@@ -34,66 +35,101 @@ import {
   type PublicState,
 } from "@/types/contracts";
 
-type SimulatedUiMode = "data" | "loading" | "empty" | "error503" | "error412" | "error403";
+const PAGE_SIZE_OPTIONS = [10, 25, 50] as const;
 
 export function ExpedientsPage() {
   const navigate = useNavigate();
   const { actor } = useAuth();
   const role = actor?.role ?? "SOLICITANTE";
 
-  const [queryText, setQueryText] = React.useState("");
+  const [searchDraft, setSearchDraft] = React.useState("");
+  const [appliedQuery, setAppliedQuery] = React.useState("");
   const [procedureFilter, setProcedureFilter] = React.useState<ProcedureCode | "ALL">("ALL");
   const [stateFilter, setStateFilter] = React.useState<PublicState | "ALL">("ALL");
-  const [uiMode, setUiMode] = React.useState<SimulatedUiMode>("data");
-  const [confirmOpen, setConfirmOpen] = React.useState(false);
-  const [lastFeedback, setLastFeedback] = React.useState<string | null>(null);
+  const [pageSize, setPageSize] = React.useState<number>(10);
+  const [cursorStack, setCursorStack] = React.useState<(string | undefined)[]>([undefined]);
 
-  const filteredData = React.useMemo(() => {
-    if (uiMode === "empty") {
-      return [];
-    }
-    return MOCK_EXPEDIENTS.filter((item) => {
-      if (procedureFilter !== "ALL" && item.procedureCode !== procedureFilter) {
-        return false;
-      }
-      if (stateFilter !== "ALL" && item.state !== stateFilter) {
-        return false;
-      }
-      if (queryText.trim() !== "") {
-        const needle = queryText.trim().toLowerCase();
-        return item.code.toLowerCase().includes(needle);
-      }
-      return true;
-    });
-  }, [procedureFilter, queryText, stateFilter, uiMode]);
+  const currentCursor = cursorStack[cursorStack.length - 1];
 
-  const simulatedError = React.useMemo(() => {
-    if (uiMode === "error503") {
-      return new ApiError({
-        status: 503,
-        code: "SERVICE_UNAVAILABLE",
-        message: "Simulación: el servicio FastAPI no está disponible temporalmente.",
-        correlationId: "00000000-0000-4000-8000-000000009503",
-      });
+  const listParams = React.useMemo<ListExpedientsParams>(() => {
+    const params: ListExpedientsParams = { limit: pageSize };
+    if (currentCursor) {
+      params.cursor = currentCursor;
     }
-    if (uiMode === "error412") {
-      return new ApiError({
-        status: 412,
-        code: "PRECONDITION_FAILED",
-        message: 'Simulación: el expediente cambió en servidor (If-Match "v1" obsoleto).',
-        correlationId: "00000000-0000-4000-8000-000000009412",
-      });
+    if (procedureFilter !== "ALL") {
+      params.procedureCode = procedureFilter;
     }
-    if (uiMode === "error403") {
-      return new ApiError({
-        status: 403,
-        code: "FORBIDDEN_SCOPE",
-        message: "Simulación: operación no autorizada para el actor o alcance vigente.",
-        correlationId: "00000000-0000-4000-8000-000000009403",
-      });
+    if (stateFilter !== "ALL") {
+      params.state = stateFilter;
     }
-    return undefined;
-  }, [uiMode]);
+    if (appliedQuery.trim() !== "") {
+      params.q = appliedQuery.trim();
+    }
+    return params;
+  }, [appliedQuery, currentCursor, pageSize, procedureFilter, stateFilter]);
+
+  const proceduresQuery = useProceduresQuery();
+  const expedientsQuery = useExpedientsListQuery(listParams);
+
+  const procedureNameMap = React.useMemo(() => {
+    const map = new Map<ProcedureCode, string>();
+    for (const proc of proceduresQuery.data ?? []) {
+      map.set(proc.code, proc.name);
+    }
+    return map;
+  }, [proceduresQuery.data]);
+
+  const items = expedientsQuery.data?.items ?? [];
+  const nextCursor = expedientsQuery.data?.nextCursor ?? null;
+
+  const hasActiveFilters =
+    appliedQuery.trim() !== "" || procedureFilter !== "ALL" || stateFilter !== "ALL";
+
+  const handleApplySearch = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setCursorStack([undefined]);
+    setAppliedQuery(searchDraft.trim());
+  };
+
+  const handleProcedureChange = (value: ProcedureCode | "ALL") => {
+    setCursorStack([undefined]);
+    setProcedureFilter(value);
+  };
+
+  const handleStateChange = (value: PublicState | "ALL") => {
+    setCursorStack([undefined]);
+    setStateFilter(value);
+  };
+
+  const handlePageSizeChange = (value: string) => {
+    const nextSize = Number.parseInt(value, 10);
+    if (!Number.isNaN(nextSize) && nextSize >= 1 && nextSize <= 100) {
+      setCursorStack([undefined]);
+      setPageSize(nextSize);
+    }
+  };
+
+  const resetFilters = () => {
+    setSearchDraft("");
+    setAppliedQuery("");
+    setProcedureFilter("ALL");
+    setStateFilter("ALL");
+    setCursorStack([undefined]);
+  };
+
+  const pageTitle =
+    role === "SOLICITANTE"
+      ? "Mis expedientes"
+      : role === "EVALUADOR"
+        ? "Expedientes asignados"
+        : "Expedientes";
+
+  const pageDescription =
+    role === "SOLICITANTE"
+      ? "Consulta tus solicitudes, retoma borradores guardados y gestiona sus documentos adjuntos."
+      : role === "EVALUADOR"
+        ? "Listado de expedientes asignados a tu cuenta según las reglas de acceso vigentes."
+        : "Expedientes propios o asignados a tu cuenta. Los casos sin asignar se consultan desde la bandeja de asignaciones.";
 
   const columns: DataTableColumn<Expedient>[] = [
     {
@@ -102,24 +138,28 @@ export function ExpedientsPage() {
       cell: (row) => (
         <div className="space-y-0.5">
           <span className="font-mono text-sm font-semibold text-brand-800">{row.code}</span>
-          <span className="block font-mono text-[11px] text-ink-muted">
-            ETag {buildStrongEtag(row.version)}
-          </span>
+          <span className="block font-mono text-[11px] text-ink-muted">Versión v{row.version}</span>
         </div>
       ),
     },
     {
       id: "procedure",
-      header: "Trámite",
+      header: "Tipo de trámite",
       cell: (row) => (
-        <Badge variant="outline" className="font-mono">
-          {row.procedureCode}
-        </Badge>
+        <div className="space-y-0.5">
+          <Badge variant="outline" className="font-mono">
+            {row.procedureCode}
+          </Badge>
+          <span className="block text-xs text-ink-secondary">
+            {procedureNameMap.get(row.procedureCode) ??
+              (row.procedureCode === "DF-01" ? "Reembolso de gastos" : "Solicitud de adquisición")}
+          </span>
+        </div>
       ),
     },
     {
       id: "state",
-      header: "Estado público",
+      header: "Estado",
       cell: (row) => <StatusBadge state={row.state} />,
     },
     {
@@ -127,14 +167,14 @@ export function ExpedientsPage() {
       header: "Asignación",
       cell: (row) =>
         row.assigneeId ? (
-          <span className="font-mono text-xs text-ink-secondary">Asignado</span>
+          <span className="text-xs font-medium text-ink-secondary">Evaluador asignado</span>
         ) : (
-          <Badge variant="warning">Sin asignar (D04)</Badge>
+          <Badge variant="warning">Sin asignar</Badge>
         ),
     },
     {
       id: "updatedAt",
-      header: "Actualizado (Lima)",
+      header: "Última actualización",
       cell: (row) => (
         <span className="font-mono text-xs text-ink-secondary tabular-nums">
           {formatLimaDateTime(row.updatedAt)}
@@ -145,100 +185,121 @@ export function ExpedientsPage() {
       id: "actions",
       header: "Acción",
       align: "right",
-      cell: (row) => (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={(e) => {
-            e.stopPropagation();
-            void navigate({ to: "/expedients/$expedientId", params: { expedientId: row.id } });
-          }}
-        >
-          <Eye className="size-3.5" aria-hidden="true" />
-          Abrir detalle
-        </Button>
-      ),
+      cell: (row) => {
+        const isResumableDraft = role === "SOLICITANTE" && row.state === "BORRADOR";
+        return (
+          <Button
+            type="button"
+            variant={isResumableDraft ? "default" : "ghost"}
+            size="sm"
+            onClick={(event) => {
+              event.stopPropagation();
+              void navigate({
+                to: "/expedients/$expedientId",
+                params: { expedientId: row.id },
+              });
+            }}
+          >
+            {isResumableDraft ? (
+              <>
+                <FolderOpen className="size-3.5" aria-hidden="true" />
+                Retomar borrador
+              </>
+            ) : (
+              <>
+                <Eye className="size-3.5" aria-hidden="true" />
+                Abrir detalle
+              </>
+            )}
+          </Button>
+        );
+      },
     },
   ];
 
-  const resetFilters = () => {
-    setQueryText("");
-    setProcedureFilter("ALL");
-    setStateFilter("ALL");
-    setUiMode("data");
-  };
+  const listError = expedientsQuery.error ? mapIntakeApiError(expedientsQuery.error, "list") : null;
 
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Módulo en desarrollo · Datos simulados"
-        title="Expedientes administrativos"
-        description={`Vista demostrativa para ${HUMAN_ROLE_LABELS[role]}. Los expedientes mostrados aquí son datos de prueba y no representan expedientes reales de tu cuenta.`}
-        badge={<Badge variant="mock">DATOS SIMULADOS</Badge>}
+        eyebrow="Operación documental"
+        title={pageTitle}
+        description={pageDescription}
         actions={
-          role === "SOLICITANTE" ? (
-            <Button onClick={() => setConfirmOpen(true)}>
-              <PlusCircle className="size-4" aria-hidden="true" />
-              Simular creación de borrador
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={expedientsQuery.isFetching}
+              onClick={() => void expedientsQuery.refetch()}
+            >
+              <RefreshCw
+                className={`size-3.5 ${expedientsQuery.isFetching ? "animate-spin" : ""}`}
+                aria-hidden="true"
+              />
+              Actualizar
             </Button>
-          ) : (
-            <Button variant="outline" onClick={() => setConfirmOpen(true)}>
-              Ver diálogo de confirmación
-            </Button>
-          )
+            {role === "SOLICITANTE" ? (
+              <Button asChild>
+                <Link to="/expedients/new">
+                  <FilePlus2 className="size-4" aria-hidden="true" />
+                  Nueva solicitud
+                </Link>
+              </Button>
+            ) : null}
+          </div>
         }
       />
 
-      {lastFeedback ? (
-        <div
-          role="status"
-          className="flex items-center justify-between rounded-md border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-950"
-        >
-          <span>{lastFeedback}</span>
-          <Button variant="ghost" size="sm" onClick={() => setLastFeedback(null)}>
-            Descartar
-          </Button>
-        </div>
-      ) : null}
-
-      {/* Filter & Simulated State Bar */}
+      {/* Contractual Filters Bar */}
       <Card>
         <CardContent className="pt-5 space-y-4">
-          <div className="grid gap-3 md:grid-cols-12">
+          <form onSubmit={handleApplySearch} className="grid gap-3 md:grid-cols-12">
             <div className="md:col-span-5">
               <label htmlFor="expedient-search" className="sr-only">
                 Buscar expediente por código público
               </label>
-              <div className="relative">
-                <Search
-                  className="pointer-events-none absolute top-2.5 left-3 size-4 text-ink-muted"
-                  aria-hidden="true"
-                />
-                <Input
-                  id="expedient-search"
-                  value={queryText}
-                  onChange={(e) => setQueryText(e.target.value)}
-                  placeholder="Buscar por código (ej. EXP-SINT-0002)..."
-                  className="pl-9"
-                />
+              <div className="flex gap-2">
+                <div className="relative flex-1">
+                  <Search
+                    className="pointer-events-none absolute top-2.5 left-3 size-4 text-ink-muted"
+                    aria-hidden="true"
+                  />
+                  <Input
+                    id="expedient-search"
+                    value={searchDraft}
+                    onChange={(event) => setSearchDraft(event.target.value)}
+                    placeholder="Buscar por código (ej. EXP-2026-000001)..."
+                    className="pl-9"
+                    maxLength={100}
+                  />
+                </div>
+                <Button type="submit" variant="secondary">
+                  Buscar
+                </Button>
               </div>
             </div>
 
             <div className="md:col-span-3">
               <Select
                 value={procedureFilter}
-                onValueChange={(v) => setProcedureFilter(v as ProcedureCode | "ALL")}
+                onValueChange={(value) => handleProcedureChange(value as ProcedureCode | "ALL")}
               >
                 <SelectTrigger aria-label="Filtrar por tipo de trámite">
                   <SelectValue placeholder="Tipo de trámite" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="ALL">Todos los trámites</SelectItem>
-                  {PROCEDURE_CODES.map((code) => (
-                    <SelectItem key={code} value={code}>
-                      {code} — {code === "DF-01" ? "Reembolso" : "Adquisición"}
-                    </SelectItem>
-                  ))}
+                  {(proceduresQuery.data?.map((p) => p.code) ?? [...PROCEDURE_CODES]).map(
+                    (code) => (
+                      <SelectItem key={code} value={code}>
+                        {code} —{" "}
+                        {procedureNameMap.get(code) ??
+                          (code === "DF-01" ? "Reembolso de gastos" : "Solicitud de adquisición")}
+                      </SelectItem>
+                    ),
+                  )}
                 </SelectContent>
               </Select>
             </div>
@@ -246,13 +307,13 @@ export function ExpedientsPage() {
             <div className="md:col-span-3">
               <Select
                 value={stateFilter}
-                onValueChange={(v) => setStateFilter(v as PublicState | "ALL")}
+                onValueChange={(value) => handleStateChange(value as PublicState | "ALL")}
               >
-                <SelectTrigger aria-label="Filtrar por estado público">
-                  <SelectValue placeholder="Estado público" />
+                <SelectTrigger aria-label="Filtrar por estado">
+                  <SelectValue placeholder="Estado" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">Todos los estados (11)</SelectItem>
+                  <SelectItem value="ALL">Todos los estados</SelectItem>
                   {PUBLIC_STATES.map((st) => (
                     <SelectItem key={st} value={st}>
                       {PUBLIC_STATE_LABELS[st]}
@@ -264,79 +325,125 @@ export function ExpedientsPage() {
 
             <div className="md:col-span-1 flex justify-end">
               <Button
+                type="button"
                 variant="outline"
                 size="icon"
                 aria-label="Limpiar filtros"
                 onClick={resetFilters}
+                disabled={!hasActiveFilters && searchDraft === ""}
               >
                 <RotateCcw className="size-4" aria-hidden="true" />
               </Button>
             </div>
-          </div>
+          </form>
 
-          <div className="flex flex-wrap items-center gap-2 border-t border-hairline-subtle pt-3 text-xs">
-            <span className="inline-flex items-center gap-1.5 font-medium text-ink-muted">
-              <Filter className="size-3.5" aria-hidden="true" />
-              Estado de interfaz simulado:
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline-subtle pt-3 text-xs text-ink-muted">
+            <span>
+              {expedientsQuery.isLoading
+                ? "Consultando expedientes autorizados..."
+                : `Mostrando ${items.length} ${items.length === 1 ? "expediente" : "expedientes"} en página ${cursorStack.length}.`}
             </span>
-            {(
-              [
-                ["data", "Datos disponibles"],
-                ["loading", "Cargando"],
-                ["empty", "Vacío"],
-                ["error503", "Error 503"],
-                ["error412", "ETag 412"],
-                ["error403", "Acceso 403"],
-              ] as const
-            ).map(([mode, label]) => (
-              <Button
-                key={mode}
-                size="sm"
-                variant={uiMode === mode ? "default" : "outline"}
-                onClick={() => setUiMode(mode)}
-              >
-                {label}
-              </Button>
-            ))}
+            <div className="flex items-center gap-2">
+              <label htmlFor="page-size-select" className="text-xs text-ink-muted">
+                Registros por página:
+              </label>
+              <Select value={String(pageSize)} onValueChange={handlePageSizeChange}>
+                <SelectTrigger id="page-size-select" className="h-8 w-20 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PAGE_SIZE_OPTIONS.map((size) => (
+                    <SelectItem key={size} value={String(size)}>
+                      {size}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </CardContent>
       </Card>
 
-      {uiMode === "error403" || uiMode === "error412" || uiMode === "error503" ? (
-        <ErrorState error={simulatedError} onRetry={() => setUiMode("data")} />
-      ) : (
-        <DataTable
-          columns={columns}
-          data={filteredData}
-          getRowKey={(row) => row.id}
-          isLoading={uiMode === "loading"}
-          caption="Listado sintético compatible con ExpedientPage (OpenAPI v1.0.0). Haz clic o presiona Enter en una fila para abrir el detalle."
-          emptyTitle="No se encontraron expedientes en esta vista"
-          emptyDescription="Ajusta los filtros de código, tipo de trámite o estado público, o restaura los fixtures sintéticos."
-          emptyAction={
-            <Button variant="outline" size="sm" onClick={resetFilters}>
-              Restaurar fixtures sintéticos
-            </Button>
-          }
-          onRowClick={(row) => {
-            void navigate({ to: "/expedients/$expedientId", params: { expedientId: row.id } });
-          }}
-        />
-      )}
-
-      <ConfirmActionDialog
-        open={confirmOpen}
-        onOpenChange={setConfirmOpen}
-        title="Acción reservada para IMP-012 (Simulación)"
-        description="En IMP-012 esta confirmación disparará POST /api/v1/expedients con cabecera Idempotency-Key (UUID v4) y recibirá ETag fuerte para la recuperación de borrador RF-005 vía E02."
-        metadataNote="POST /api/v1/expedients · Idempotency-Key: <uuid-v4> · E01 diferida"
-        confirmLabel="Registrar simulación local"
-        onConfirm={() =>
-          setLastFeedback(
-            "Confirmación registrada en modo MOCK / DESARROLLO (sin envío HTTP real a FastAPI).",
-          )
+      <DataTable
+        columns={columns}
+        data={items}
+        getRowKey={(row) => row.id}
+        isLoading={expedientsQuery.isLoading}
+        error={listError ? expedientsQuery.error : undefined}
+        onRetry={() => void expedientsQuery.refetch()}
+        caption="Listado autorizado de expedientes. Haz clic o presiona Enter en una fila para abrir su detalle."
+        emptyTitle={
+          hasActiveFilters
+            ? "No se encontraron expedientes con estos filtros"
+            : role === "SOLICITANTE"
+              ? "Aún no tienes expedientes registrados"
+              : "No tienes expedientes asignados actualmente"
         }
+        emptyDescription={
+          hasActiveFilters
+            ? "Ajusta la búsqueda o limpia los filtros para ver todos los expedientes disponibles para tu cuenta."
+            : role === "SOLICITANTE"
+              ? "Crea tu primera solicitud de reembolso o adquisición para comenzar a adjuntar tus documentos."
+              : "Cuando existan expedientes dentro de tu alcance autorizado aparecerán listados aquí."
+        }
+        emptyAction={
+          hasActiveFilters ? (
+            <Button variant="outline" size="sm" onClick={resetFilters}>
+              Limpiar filtros
+            </Button>
+          ) : role === "SOLICITANTE" ? (
+            <Button asChild size="sm">
+              <Link to="/expedients/new">
+                <FilePlus2 className="size-4" aria-hidden="true" />
+                Crear nueva solicitud
+              </Link>
+            </Button>
+          ) : undefined
+        }
+        onRowClick={(row) => {
+          void navigate({
+            to: "/expedients/$expedientId",
+            params: { expedientId: row.id },
+          });
+        }}
       />
+
+      {/* Keyset Cursor Pagination Controls */}
+      {!expedientsQuery.isLoading &&
+      !expedientsQuery.isError &&
+      (cursorStack.length > 1 || nextCursor) ? (
+        <div className="flex items-center justify-between rounded-lg border border-hairline bg-surface px-4 py-3 text-sm">
+          <span className="text-xs text-ink-muted">
+            Página <strong className="text-ink">{cursorStack.length}</strong>
+          </span>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={cursorStack.length <= 1 || expedientsQuery.isFetching}
+              onClick={() => setCursorStack((stack) => stack.slice(0, -1))}
+            >
+              <ChevronLeft className="size-4" aria-hidden="true" />
+              Anterior
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!nextCursor || expedientsQuery.isFetching}
+              onClick={() => {
+                if (nextCursor) {
+                  setCursorStack((stack) => [...stack, nextCursor]);
+                }
+              }}
+            >
+              Siguiente
+              <ChevronRight className="size-4" aria-hidden="true" />
+            </Button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

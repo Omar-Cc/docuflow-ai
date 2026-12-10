@@ -1,6 +1,8 @@
 import * as React from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { ChevronDown, LogOut, Menu, ShieldCheck, UserCheck, X } from "lucide-react";
+import { queryKeys } from "@/api/query-keys";
 import { Breadcrumbs, type BreadcrumbItem } from "@/components/shared/Breadcrumbs";
 import { MockModeBanner } from "@/components/shared/MockModeBanner";
 import { Badge } from "@/components/ui/badge";
@@ -21,9 +23,8 @@ import {
   type NavItem,
 } from "@/config/navigation";
 import { useAuth } from "@/features/identity/auth-context";
-import { MOCK_EXPEDIENTS } from "@/fixtures/mock-contracts";
 import { cn } from "@/lib/utils";
-import { HUMAN_ROLE_LABELS } from "@/types/contracts";
+import { HUMAN_ROLE_LABELS, type Expedient, type ResourceWithEtag } from "@/types/contracts";
 
 function DocuFlowMark() {
   return (
@@ -57,7 +58,10 @@ function DocuFlowMark() {
   );
 }
 
-function buildBreadcrumbs(pathname: string): BreadcrumbItem[] {
+function buildBreadcrumbs(
+  pathname: string,
+  resolveExpedientLabel: (id: string) => string | null,
+): BreadcrumbItem[] {
   const segments = pathname.split("/").filter(Boolean);
   const items: BreadcrumbItem[] = [{ label: "Inicio", to: "/" }];
   if (segments.length === 0) {
@@ -66,6 +70,7 @@ function buildBreadcrumbs(pathname: string): BreadcrumbItem[] {
 
   const labels: Record<string, string> = {
     expedients: "Expedientes",
+    new: "Nueva solicitud",
     review: "Centro de revisión",
     dashboard: "Dashboard",
     automation: "Automatización y notificaciones",
@@ -81,10 +86,12 @@ function buildBreadcrumbs(pathname: string): BreadcrumbItem[] {
   segments.forEach((seg, idx) => {
     acc += `/${seg}`;
     const isLast = idx === segments.length - 1;
-    const matchedExpedient =
-      segments[idx - 1] === "expedients" ? MOCK_EXPEDIENTS.find((e) => e.id === seg) : undefined;
+    let label = labels[seg] ?? seg;
+    if (segments[idx - 1] === "expedients" && seg !== "new") {
+      label = resolveExpedientLabel(seg) ?? "Detalle del expediente";
+    }
     items.push({
-      label: matchedExpedient?.code ?? labels[seg] ?? seg,
+      label,
       to: isLast || seg === "admin" ? undefined : acc,
     });
   });
@@ -98,11 +105,17 @@ export interface AppShellProps {
 
 export function AppShell({ children }: AppShellProps) {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
   const { actor, sessionEpoch, logout } = useAuth();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const config = React.useMemo(() => getFrontendConfig(), []);
-  const breadcrumbs = React.useMemo(() => buildBreadcrumbs(pathname), [pathname]);
+  const breadcrumbs = buildBreadcrumbs(pathname, (id) => {
+    const cached = queryClient.getQueryData<ResourceWithEtag<Expedient>>(
+      queryKeys.expedients.detail(id),
+    );
+    return cached?.data.code ?? null;
+  });
 
   const role = actor?.role;
   const navItems = React.useMemo(() => (role ? getNavigationForRole(role) : []), [role]);

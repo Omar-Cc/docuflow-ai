@@ -45,8 +45,8 @@ export const APP_NAVIGATION: readonly NavItem[] = [
     icon: FileStack,
     section: "OPERACION",
     allowedRoles: ["SOLICITANTE", "EVALUADOR", "ADMINISTRADOR"],
-    isSimulatedFeature: true,
-    description: "Consulta y gestión documental de trámites administrativos",
+    isSimulatedFeature: false,
+    description: "Catálogo de trámites, creación de borradores y gestión documental real",
   },
   {
     id: "review",
@@ -131,6 +131,7 @@ export const NAV_SECTION_LABELS: Record<NavItem["section"], string> = {
 };
 
 const ROUTE_ROLE_RULES: readonly { prefix: string; allowedRoles: readonly HumanRole[] }[] = [
+  { prefix: "/expedients/new", allowedRoles: ["SOLICITANTE"] },
   { prefix: "/review", allowedRoles: ["EVALUADOR", "ADMINISTRADOR"] },
   { prefix: "/dashboard", allowedRoles: ["EVALUADOR", "ADMINISTRADOR"] },
   { prefix: "/automation", allowedRoles: ["ADMINISTRADOR"] },
@@ -150,11 +151,15 @@ export function canRoleAccessPath(role: HumanRole, pathname: string): boolean {
   return true;
 }
 
-const LIVE_FEATURE_PATHS = new Set<string>(["/profile", "/login"]);
+const LIVE_FEATURE_PATHS = new Set<string>(["/profile", "/login", "/expedients"]);
 
 export function isSimulatedFeaturePath(pathname: string): boolean {
   const normalized = pathname.trim() || "/";
-  if (LIVE_FEATURE_PATHS.has(normalized) || normalized === "/design-system") {
+  if (
+    LIVE_FEATURE_PATHS.has(normalized) ||
+    normalized.startsWith("/expedients/") ||
+    normalized === "/design-system"
+  ) {
     return false;
   }
   return true;

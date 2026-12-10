@@ -4,6 +4,7 @@ import { docuFlowApi, type DocuFlowApiClient } from "@/api/endpoints";
 import { ApiError, isApiError } from "@/api/errors";
 import { queryKeys } from "@/api/query-keys";
 import { sessionTokenStore } from "@/api/session-token";
+import { clearAllCreatedDraftNotices } from "@/features/intake/draft-notice";
 import type { Actor, LoginRequest } from "@/types/contracts";
 import {
   AuthContext,
@@ -70,6 +71,7 @@ export function AuthProvider({ apiClient = docuFlowApi, children }: AuthProvider
       sessionAbortControllerRef.current = new AbortController();
 
       sessionTokenStore.clear();
+      clearAllCreatedDraftNotices();
       postLoginRedirectRef.current = null;
 
       void queryClient.cancelQueries();

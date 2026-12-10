@@ -18,7 +18,16 @@ export interface PdfPreviewFrameProps {
  * In IMP-006 foundation mode without a live PDF file, displays an architectural document sheet
  * clearly marked as MOCK / DESARROLLO while keeping the React-PDF renderer ready for IMP-012/IMP-018.
  */
-export function PdfPreviewFrame({
+export function PdfPreviewFrame(props: PdfPreviewFrameProps) {
+  return (
+    <PdfPreviewFrameInner
+      key={`${props.fileUrl ?? "mock"}:${props.pageCountHint ?? 1}`}
+      {...props}
+    />
+  );
+}
+
+function PdfPreviewFrameInner({
   fileUrl = null,
   documentLabel,
   pageCountHint = 1,
@@ -28,9 +37,26 @@ export function PdfPreviewFrame({
   const [currentPage, setCurrentPage] = React.useState<number>(1);
   const [scale, setScale] = React.useState<number>(1);
   const [renderError, setRenderError] = React.useState<string | null>(null);
+  const containerRef = React.useRef<HTMLDivElement | null>(null);
+  const [containerWidth, setContainerWidth] = React.useState<number>(460);
 
   React.useEffect(() => {
     ensurePdfWorkerConfigured();
+  }, []);
+
+  React.useEffect(() => {
+    const node = containerRef.current;
+    if (!node || typeof ResizeObserver === "undefined") {
+      return;
+    }
+    const updateWidth = () => {
+      const next = Math.max(240, Math.floor(node.clientWidth - 32));
+      setContainerWidth(next);
+    };
+    updateWidth();
+    const observer = new ResizeObserver(updateWidth);
+    observer.observe(node);
+    return () => observer.disconnect();
   }, []);
 
   const canPrev = currentPage > 1;
@@ -92,40 +118,71 @@ export function PdfPreviewFrame({
         </div>
       </div>
 
-      <div className="flex min-h-[280px] flex-col items-center justify-center bg-slate-100/80 p-6">
+      <div
+        ref={containerRef}
+        className="flex min-h-[280px] max-h-[600px] flex-col items-center justify-start overflow-auto bg-slate-100/80 p-4"
+      >
         {fileUrl && !renderError ? (
-          <PdfDocument
-            file={fileUrl}
-            onLoadSuccess={({ numPages: loaded }) => {
-              setNumPages(loaded);
-              setRenderError(null);
-            }}
-            onLoadError={(err) => {
-              setRenderError(err.message || "No se pudo renderizar el documento PDF.");
-            }}
-            loading={
+          <React.Suspense
+            fallback={
               <p className="text-sm text-ink-muted" role="status">
-                Renderizando documento con PDF.js...
+                Renderizando documento PDF...
               </p>
             }
           >
-            <PdfPage
-              pageNumber={currentPage}
-              scale={scale}
-              renderAnnotationLayer={false}
-              renderTextLayer={false}
-            />
-          </PdfDocument>
+            <PdfDocument
+              key={fileUrl}
+              file={fileUrl}
+              suspense={false}
+              onLoadSuccess={({ numPages: loaded }) => {
+                setNumPages(loaded);
+                setCurrentPage((prev) => Math.min(prev, loaded));
+                setRenderError(null);
+              }}
+              onLoadError={(err) => {
+                setRenderError(
+                  err.message ||
+                    "No se pudo renderizar el documento PDF. El archivo puede estar dañado.",
+                );
+              }}
+              loading={
+                <p className="text-sm text-ink-muted" role="status">
+                  Renderizando documento PDF...
+                </p>
+              }
+            >
+              <PdfPage
+                pageNumber={currentPage}
+                width={Math.round(containerWidth * scale)}
+                suspense={false}
+                renderAnnotationLayer={false}
+                renderTextLayer={false}
+              />
+            </PdfDocument>
+          </React.Suspense>
+        ) : fileUrl && renderError ? (
+          <div
+            role="alert"
+            className="w-full max-w-md rounded-md border border-red-200 bg-red-50/90 p-5 text-left text-red-950 space-y-2"
+          >
+            <p className="font-display text-sm font-semibold">
+              No se pudo mostrar el documento PDF
+            </p>
+            <p className="text-xs leading-relaxed opacity-90">{renderError}</p>
+            <p className="text-xs opacity-75">
+              Puedes intentar descargar el archivo original o verificar si el PDF está dañado.
+            </p>
+          </div>
         ) : (
           <div className="w-full max-w-md rounded-md border border-hairline bg-surface p-6 text-left shadow-sm space-y-3">
             <div className="flex items-center justify-between gap-2">
               <Badge variant="mock">VISTA PREVIA MOCK</Badge>
-              <span className="font-mono text-[11px] text-ink-muted">Máx. D12: 10 MB / 10 pp.</span>
+              <span className="font-mono text-[11px] text-ink-muted">Máx. 10 MB / 10 pp.</span>
             </div>
             <p className="font-display text-sm font-semibold text-ink">{documentLabel}</p>
             <p className="text-xs text-ink-secondary leading-relaxed">
               {renderError ??
-                "Visor React-PDF inicializado con worker local de Vite. En IMP-012 e IMP-018 consumirá el stream binario autenticado de GET /api/v1/documents/{id}/content."}
+                "Visor React-PDF inicializado con worker local de Vite. En vistas operativas consume el contenido binario autenticado del servidor."}
             </p>
             {sha256Preview ? (
               <div className="rounded bg-surface-subtle px-2.5 py-1.5 font-mono text-[11px] text-ink-muted break-all">
