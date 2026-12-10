@@ -1,0 +1,283 @@
+{
+  "name": "DocuFlow AI — Router Notificaciones (WF-01 / WF-02 / WF-03 · D16)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "docuflow-notifications",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "node-webhook-ingest",
+      "name": "Webhook DocuFlow Ingest",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300],
+      "webhookId": "docuflow-notifications",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "CONFIGURE_IN_N8N_WEBHOOK_AUTH",
+          "name": "DocuFlow Webhook Ingest Auth (N8N_WEBHOOK_TOKEN)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $input.first().json.body ?? $input.first().json;\nconst required = [\n  'eventId',\n  'notificationId',\n  'attemptId',\n  'correlationId',\n  'schemaVersion',\n  'workflow',\n  'providerIdempotencyKey',\n  'recipient',\n  'expedientCode',\n];\nconst missing = required.filter((k) => payload[k] === undefined || payload[k] === null || String(payload[k]).trim() === '');\nconst allowedWorkflows = ['WF-01', 'WF-02', 'WF-03'];\nif (missing.length > 0 || Number(payload.schemaVersion) !== 1 || !allowedWorkflows.includes(payload.workflow)) {\n  return [{ json: { httpStatus: 422, shouldDispatch: false, errorCode: 'INVALID_NOTIFICATION_PAYLOAD', missing, payload } }];\n}\nif ((payload.workflow === 'WF-01' || payload.workflow === 'WF-02') && (!payload.reason || String(payload.reason).trim() === '')) {\n  return [{ json: { httpStatus: 422, shouldDispatch: false, errorCode: 'MISSING_REASON', payload } }];\n}\nif (payload.workflow === 'WF-03' && (!payload.externalCode || String(payload.externalCode).trim() === '')) {\n  return [{ json: { httpStatus: 422, shouldDispatch: false, errorCode: 'MISSING_EXTERNAL_CODE', payload } }];\n}\n\nconst staticData = $getWorkflowStaticData('global');\nif (!staticData.ledger) staticData.ledger = {};\nconst attemptKey = `${payload.eventId}:${payload.attemptId}`;\nconst fingerprint = JSON.stringify({\n  eventId: payload.eventId,\n  notificationId: payload.notificationId,\n  attemptId: payload.attemptId,\n  workflow: payload.workflow,\n  providerIdempotencyKey: payload.providerIdempotencyKey,\n  recipient: payload.recipient,\n  expedientCode: payload.expedientCode,\n  reason: payload.reason ?? null,\n  externalCode: payload.externalCode ?? null,\n});\n\nconst existing = staticData.ledger[attemptKey];\nif (existing) {\n  if (existing.fingerprint !== fingerprint) {\n    return [{ json: { httpStatus: 409, shouldDispatch: false, errorCode: 'IDEMPOTENCY_PAYLOAD_CONFLICT', eventId: payload.eventId, attemptId: payload.attemptId } }];\n  }\n  return [{ json: { httpStatus: 202, shouldDispatch: false, replayed: true, eventId: payload.eventId, attemptId: payload.attemptId, previousStatus: existing.status ?? 'ACCEPTED_RECEIPT' } }];\n}\n\nstaticData.ledger[attemptKey] = {\n  fingerprint,\n  receivedAt: new Date().toISOString(),\n  status: 'RECEIVED',\n};\n\nreturn [{ json: { httpStatus: 202, shouldDispatch: true, replayed: false, payload } }];"
+      },
+      "id": "node-validate-idempotency",
+      "name": "Validate Contract & Idempotency",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ accepted: $json.httpStatus === 202, replayed: Boolean($json.replayed), errorCode: $json.errorCode ?? null }) }}",
+        "options": {
+          "responseCode": "={{ $json.httpStatus }}"
+        }
+      },
+      "id": "node-respond-ack",
+      "name": "Respond Durable Ack (202 / 409 / 422)",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [700, 180]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-should-dispatch",
+              "leftValue": "={{ $json.shouldDispatch }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "node-if-dispatch",
+      "name": "Should Dispatch New Attempt?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [700, 380]
+    },
+    {
+      "parameters": {
+        "jsCode": "const p = $input.first().json.payload;\nconst fromAddr = $env.EMAIL_FROM || 'onboarding@resend.dev';\nconst fromName = $env.EMAIL_FROM_NAME || 'DocuFlow AI';\nconst fromHeader = `${fromName} <${fromAddr}>`;\n\nlet subject = '';\nlet text = '';\n\nif (p.workflow === 'WF-01') {\n  subject = `[DocuFlow AI] Expediente ${p.expedientCode} — Observado`;\n  text = [\n    `Estimado(a) solicitante,`,\n    ``,\n    `Su expediente ${p.expedientCode} ha sido marcado como OBSERVADO.`,\n    `Motivo registrado: ${p.reason}`,\n    ``,\n    `Ingrese a DocuFlow AI para adjuntar o sustituir los documentos solicitados y reenviar su solicitud.`,\n    `Referencia de correlación: ${p.correlationId}`,\n  ].join('\\n');\n} else if (p.workflow === 'WF-02') {\n  subject = `[DocuFlow AI] Expediente ${p.expedientCode} — Rechazado`;\n  text = [\n    `Estimado(a) solicitante,`,\n    ``,\n    `Su expediente ${p.expedientCode} ha sido RECHAZADO.`,\n    `Motivo registrado: ${p.reason}`,\n    ``,\n    `Puede consultar el historial completo en DocuFlow AI.`,\n    `Referencia de correlación: ${p.correlationId}`,\n  ].join('\\n');\n} else {\n  subject = `[DocuFlow AI] Expediente ${p.expedientCode} — Registro Confirmado`;\n  text = [\n    `Estimado(a) solicitante,`,\n    ``,\n    `Su expediente ${p.expedientCode} ha sido REGISTRADO satisfactoriamente en el sistema destino.`,\n    `Código externo de registro: ${p.externalCode}`,\n    ``,\n    `Referencia de correlación: ${p.correlationId}`,\n  ].join('\\n');\n}\n\nreturn [{\n  json: {\n    ...p,\n    resendBody: {\n      from: fromHeader,\n      to: [p.recipient],\n      subject,\n      text,\n    },\n  },\n}];"
+      },
+      "id": "node-build-email",
+      "name": "Build Frozen Resend Payload (WF-01/02/03)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [940, 380]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.RESEND_API_BASE_URL || 'https://api.resend.com') + '/emails' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $json.providerIdempotencyKey }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.resendBody) }}",
+        "options": {
+          "timeout": 10000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "node-resend-http",
+      "name": "POST Resend Email API (D16)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1180, 380],
+      "continueOnFail": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "CONFIGURE_IN_N8N_RESEND_AUTH",
+          "name": "Resend Email API Auth (RESEND_API_KEY)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const req = $('Build Frozen Resend Payload (WF-01/02/03)').first().json;\nconst res = $input.first().json;\nconst statusCode = Number(res.statusCode ?? res.status ?? 0);\nconst body = typeof res.body === 'string' ? (() => { try { return JSON.parse(res.body); } catch { return {}; } })() : (res.body ?? res);\nconst providerMessageId = body && typeof body.id === 'string' && body.id.trim().length > 0 ? body.id.trim() : null;\n\nconst occurredAt = new Date().toISOString();\nlet callbackPayload;\n\nif (statusCode >= 200 && statusCode < 300 && providerMessageId) {\n  callbackPayload = {\n    eventId: req.eventId,\n    attemptId: req.attemptId,\n    occurredAt,\n    status: 'ACCEPTED',\n    providerMessageId,\n  };\n} else if (statusCode >= 400 && statusCode < 500 && statusCode !== 408 && statusCode !== 429) {\n  callbackPayload = {\n    eventId: req.eventId,\n    attemptId: req.attemptId,\n    occurredAt,\n    status: 'FAILED',\n    reasonCode: `RESEND_HTTP_${statusCode}`,\n  };\n} else {\n  callbackPayload = {\n    eventId: req.eventId,\n    attemptId: req.attemptId,\n    occurredAt,\n    status: 'UNCERTAIN',\n    reasonCode: statusCode > 0 ? `RESEND_AMBIGUOUS_${statusCode}` : 'RESEND_TRANSPORT_OR_TIMEOUT',\n  };\n}\n\nconst staticData = $getWorkflowStaticData('global');\nif (staticData.ledger && staticData.ledger[`${req.eventId}:${req.attemptId}`]) {\n  staticData.ledger[`${req.eventId}:${req.attemptId}`].status = callbackPayload.status;\n  staticData.ledger[`${req.eventId}:${req.attemptId}`].resolvedAt = occurredAt;\n}\n\nreturn [{\n  json: {\n    notificationId: req.notificationId,\n    correlationId: req.correlationId,\n    callbackPayload,\n  },\n}];"
+      },
+      "id": "node-classify-result",
+      "name": "Classify ACCEPTED / FAILED / UNCERTAIN",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1420, 380]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.DOCUFLOW_BACKEND_INTERNAL_URL || 'http://backend:8000') + '/api/v1/notifications/' + $json.notificationId + '/result' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Correlation-Id",
+              "value": "={{ $json.correlationId }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.callbackPayload) }}",
+        "options": {
+          "timeout": 10000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "node-backend-callback",
+      "name": "POST DocuFlow Notification Result Callback",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1660, 380],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "CONFIGURE_IN_N8N_CALLBACK_AUTH",
+          "name": "DocuFlow Backend Callback Auth (N8N_API_TOKEN)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook DocuFlow Ingest": {
+      "main": [
+        [
+          {
+            "node": "Validate Contract & Idempotency",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Contract & Idempotency": {
+      "main": [
+        [
+          {
+            "node": "Respond Durable Ack (202 / 409 / 422)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Should Dispatch New Attempt?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Should Dispatch New Attempt?": {
+      "main": [
+        [
+          {
+            "node": "Build Frozen Resend Payload (WF-01/02/03)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Build Frozen Resend Payload (WF-01/02/03)": {
+      "main": [
+        [
+          {
+            "node": "POST Resend Email API (D16)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST Resend Email API (D16)": {
+      "main": [
+        [
+          {
+            "node": "Classify ACCEPTED / FAILED / UNCERTAIN",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify ACCEPTED / FAILED / UNCERTAIN": {
+      "main": [
+        [
+          {
+            "node": "POST DocuFlow Notification Result Callback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveExecutionProgress": true,
+    "timezone": "America/Lima"
+  },
+  "versionId": "docuflow-wf-router-v1",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    { "name": "docuflow-ai" },
+    { "name": "d16-resend" },
+    { "name": "imp-025" }
+  ]
+}

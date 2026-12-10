@@ -8,12 +8,7 @@ import {
   Shield,
   UserCheck,
 } from "lucide-react";
-import {
-  MetricsOverviewChart,
-  PageHeader,
-  StatusBadge,
-  type DistributionDatum,
-} from "@/components/shared";
+import { PageHeader, StatusBadge } from "@/components/shared";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,17 +16,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Separator } from "@/components/ui/separator";
 import { getNavigationForRole } from "@/config/navigation";
 import { useAuth } from "@/features/identity/auth-context";
-import { MOCK_PROCEDURES } from "@/fixtures/mock-contracts";
 import { HUMAN_ROLE_LABELS, PUBLIC_STATES } from "@/types/contracts";
-
-const SYNTHETIC_CHART_DATA: DistributionDatum[] = [
-  { label: "Borrador", count: 1, fill: "#64748b" },
-  { label: "Proc. IA", count: 1, fill: "#4f46e5" },
-  { label: "Evaluación", count: 1, fill: "#d97706" },
-  { label: "Observado", count: 1, fill: "#ea580c" },
-  { label: "Error RPA", count: 1, fill: "#dc2626" },
-  { label: "Registrado", count: 1, fill: "#059669" },
-];
 
 export function OverviewPage() {
   const { actor } = useAuth();
@@ -108,14 +93,12 @@ export function OverviewPage() {
         <Card>
           <CardHeader className="pb-2">
             <CardDescription className="text-xs font-medium uppercase tracking-wider">
-              Trámites contemplados
+              Trámites habilitados
             </CardDescription>
-            <CardTitle className="text-xl tabular-nums">
-              {MOCK_PROCEDURES.length} tipos de trámite
-            </CardTitle>
+            <CardTitle className="text-xl">DF-01 y DF-02</CardTitle>
           </CardHeader>
           <CardContent className="text-xs text-ink-secondary">
-            Reembolsos y adquisiciones administrativas (vista de referencia).
+            Reembolso de gastos (3 documentos) y Solicitud de adquisición (2 documentos).
           </CardContent>
         </Card>
 
@@ -124,40 +107,17 @@ export function OverviewPage() {
             <CardDescription className="text-xs font-medium uppercase tracking-wider">
               Estado de módulos
             </CardDescription>
-            <CardTitle className="text-xl">Ingreso documental activo</CardTitle>
+            <CardTitle className="text-xl">Operación integral</CardTitle>
           </CardHeader>
           <CardContent className="text-xs text-ink-secondary">
-            Acceso, perfil, catálogo, expedientes y documentos conectados al servidor; evaluación y
-            reportes en desarrollo.
+            Ingreso, procesamiento IA, evaluación, automatización RPA, administración y dashboard
+            conectados a OpenAPI v1.0.0.
           </CardContent>
         </Card>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="lg:col-span-7 space-y-6">
-          <MetricsOverviewChart
-            title="Vista de muestra de estados de expedientes (simulado)"
-            description="Gráfico con datos de demostración en desarrollo. No refleja expedientes reales asociados a tu cuenta."
-            data={SYNTHETIC_CHART_DATA}
-            scopeLabel={role === "ADMINISTRADOR" ? "GLOBAL (MUESTRA)" : "ASIGNADOS (MUESTRA)"}
-          />
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Estados del ciclo de vida de un expediente</CardTitle>
-              <CardDescription>
-                Referencia visual de los estados operativos utilizados en la plataforma.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-wrap gap-2">
-              {PUBLIC_STATES.map((state) => (
-                <StatusBadge key={state} state={state} />
-              ))}
-            </CardContent>
-          </Card>
-        </div>
-
-        <div className="lg:col-span-5 space-y-6">
           <Card>
             <CardHeader>
               <CardTitle>Accesos disponibles para {HUMAN_ROLE_LABELS[role]}</CardTitle>
@@ -184,15 +144,9 @@ export function OverviewPage() {
                           <span className="text-sm font-semibold text-ink group-hover:text-brand-700">
                             {item.label}
                           </span>
-                          {item.isSimulatedFeature ? (
-                            <Badge variant="mock" className="text-[10px]">
-                              En desarrollo
-                            </Badge>
-                          ) : (
-                            <Badge variant="success" className="text-[10px]">
-                              Activo
-                            </Badge>
-                          )}
+                          <Badge variant="success" className="text-[10px]">
+                            Activo
+                          </Badge>
                         </div>
                         <p className="mt-0.5 text-xs text-ink-muted line-clamp-2">
                           {item.description}
@@ -206,6 +160,22 @@ export function OverviewPage() {
                   </Link>
                 );
               })}
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="lg:col-span-5 space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Estados del ciclo de vida de un expediente</CardTitle>
+              <CardDescription>
+                Referencia visual de los 11 estados públicos oficiales del contrato v1.0.0.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-wrap gap-2">
+              {PUBLIC_STATES.map((state) => (
+                <StatusBadge key={state} state={state} />
+              ))}
             </CardContent>
           </Card>
 
@@ -230,9 +200,8 @@ export function OverviewPage() {
 
       <Separator />
       <p className="text-xs text-ink-muted">
-        <strong>DocuFlow AI</strong> · Autenticación, perfil, catálogo de trámites, expedientes y
-        gestión documental conectados al servidor. Los módulos marcados como en desarrollo utilizan
-        temporalmente datos de muestra.
+        <strong>DocuFlow AI</strong> · Todos los módulos web conectados contra el contrato OpenAPI
+        v1.0.0 sin datos simulados en vistas operativas.
       </p>
     </div>
   );

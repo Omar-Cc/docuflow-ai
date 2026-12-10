@@ -1,0 +1,36 @@
+# ==============================================================================
+# DocuFlow AI — Optional Compose Override for Legacy Portal (IMP-021)
+# ==============================================================================
+# Coordinated hook so Jennifer can integrate `legacy-portal` without merge
+# conflicts on the root `compose.yaml`.
+#
+# Usage once `legacy-portal/Dockerfile` is delivered:
+#   docker compose -f compose.yaml -f deploy/docker/compose.legacy-portal.example.yaml --profile full up --build -d
+# ==============================================================================
+
+services:
+  legacy-portal:
+    build:
+      context: ./legacy-portal
+      dockerfile: Dockerfile
+    image: docuflow-ai/legacy-portal:local
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "127.0.0.1:${LEGACY_PORTAL_PORT:-8081}:8081"
+    networks:
+      - docuflow_internal
+    volumes:
+      - docuflow_legacy_data:/data
+    environment:
+      APP_TIMEZONE: "${APP_TIMEZONE:-America/Lima}"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+volumes:
+  docuflow_legacy_data:

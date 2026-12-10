@@ -1,0 +1,159 @@
+{
+  "name": "DocuFlow AI — WF-01 Observación (Resend REST · D16)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "docuflow-wf-01",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "wf01-webhook",
+      "name": "Webhook WF-01 Observación",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300],
+      "webhookId": "docuflow-wf-01",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "CONFIGURE_IN_N8N_WEBHOOK_AUTH",
+          "name": "DocuFlow Webhook Ingest Auth (N8N_WEBHOOK_TOKEN)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const p = $input.first().json.body ?? $input.first().json;\nif (p.workflow !== 'WF-01' || Number(p.schemaVersion) !== 1 || !p.eventId || !p.notificationId || !p.attemptId || !p.recipient || !p.expedientCode || !p.reason || !p.providerIdempotencyKey) {\n  return [{ json: { httpStatus: 422, shouldDispatch: false, errorCode: 'INVALID_WF01_PAYLOAD' } }];\n}\nconst staticData = $getWorkflowStaticData('global');\nif (!staticData.wf01Ledger) staticData.wf01Ledger = {};\nconst key = `${p.eventId}:${p.attemptId}`;\nconst fp = JSON.stringify({ eventId: p.eventId, recipient: p.recipient, expedientCode: p.expedientCode, reason: p.reason, providerIdempotencyKey: p.providerIdempotencyKey });\nif (staticData.wf01Ledger[key]) {\n  if (staticData.wf01Ledger[key].fp !== fp) {\n    return [{ json: { httpStatus: 409, shouldDispatch: false, errorCode: 'IDEMPOTENCY_CONFLICT' } }];\n  }\n  return [{ json: { httpStatus: 202, shouldDispatch: false, replayed: true } }];\n}\nstaticData.wf01Ledger[key] = { fp, receivedAt: new Date().toISOString() };\nconst fromHeader = `${$env.EMAIL_FROM_NAME || 'DocuFlow AI'} <${$env.EMAIL_FROM || 'onboarding@resend.dev'}>`;\nreturn [{\n  json: {\n    httpStatus: 202,\n    shouldDispatch: true,\n    replayed: false,\n    payload: p,\n    resendBody: {\n      from: fromHeader,\n      to: [p.recipient],\n      subject: `[DocuFlow AI] Expediente ${p.expedientCode} — Observado`,\n      text: `Estimado(a) solicitante,\\n\\nSu expediente ${p.expedientCode} ha sido observado.\\nMotivo: ${p.reason}\\n\\nIngrese a DocuFlow AI para subsanar y reenviar su expediente.\\nCorrelación: ${p.correlationId || ''}`,\n    },\n  },\n}];"
+      },
+      "id": "wf01-prepare",
+      "name": "Validate WF-01, Idempotency & Template",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ workflow: 'WF-01', accepted: $json.httpStatus === 202, replayed: Boolean($json.replayed), errorCode: $json.errorCode ?? null }) }}",
+        "options": {
+          "responseCode": "={{ $json.httpStatus }}"
+        }
+      },
+      "id": "wf01-ack",
+      "name": "Respond Ack WF-01",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [700, 180]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "conditions": [
+            {
+              "id": "wf01-dispatch-cond",
+              "leftValue": "={{ $json.shouldDispatch }}",
+              "rightValue": true,
+              "operator": { "type": "boolean", "operation": "equals" }
+            }
+          ]
+        }
+      },
+      "id": "wf01-if",
+      "name": "Dispatch WF-01?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [700, 380]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.RESEND_API_BASE_URL || 'https://api.resend.com') + '/emails' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Idempotency-Key", "value": "={{ $json.payload.providerIdempotencyKey }}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.resendBody) }}",
+        "options": {
+          "timeout": 10000,
+          "redirect": { "redirect": { "followRedirects": false } },
+          "response": { "response": { "fullResponse": true, "neverError": true } }
+        }
+      },
+      "id": "wf01-resend",
+      "name": "POST Resend Email API (WF-01)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [940, 380],
+      "continueOnFail": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "CONFIGURE_IN_N8N_RESEND_AUTH",
+          "name": "Resend Email API Auth (RESEND_API_KEY)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const p = $('Validate WF-01, Idempotency & Template').first().json.payload;\nconst res = $input.first().json;\nconst statusCode = Number(res.statusCode ?? res.status ?? 0);\nconst body = typeof res.body === 'string' ? (() => { try { return JSON.parse(res.body); } catch { return {}; } })() : (res.body ?? res);\nconst id = body && typeof body.id === 'string' && body.id.trim() ? body.id.trim() : null;\nconst occurredAt = new Date().toISOString();\nconst callbackPayload = (statusCode >= 200 && statusCode < 300 && id)\n  ? { eventId: p.eventId, attemptId: p.attemptId, occurredAt, status: 'ACCEPTED', providerMessageId: id }\n  : (statusCode >= 400 && statusCode < 500 && statusCode !== 408 && statusCode !== 429)\n    ? { eventId: p.eventId, attemptId: p.attemptId, occurredAt, status: 'FAILED', reasonCode: `RESEND_HTTP_${statusCode}` }\n    : { eventId: p.eventId, attemptId: p.attemptId, occurredAt, status: 'UNCERTAIN', reasonCode: statusCode > 0 ? `RESEND_AMBIGUOUS_${statusCode}` : 'RESEND_TIMEOUT_OR_NETWORK' };\nreturn [{ json: { notificationId: p.notificationId, correlationId: p.correlationId, callbackPayload } }];"
+      },
+      "id": "wf01-classify",
+      "name": "Classify WF-01 Outcome",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1180, 380]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.DOCUFLOW_BACKEND_INTERNAL_URL || 'http://backend:8000') + '/api/v1/notifications/' + $json.notificationId + '/result' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "X-Correlation-Id", "value": "={{ $json.correlationId }}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.callbackPayload) }}",
+        "options": {
+          "timeout": 10000,
+          "response": { "response": { "fullResponse": true, "neverError": true } }
+        }
+      },
+      "id": "wf01-callback",
+      "name": "Callback DocuFlow Backend (WF-01)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1420, 380],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "CONFIGURE_IN_N8N_CALLBACK_AUTH",
+          "name": "DocuFlow Backend Callback Auth (N8N_API_TOKEN)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook WF-01 Observación": { "main": [[{ "node": "Validate WF-01, Idempotency & Template", "type": "main", "index": 0 }]] },
+    "Validate WF-01, Idempotency & Template": { "main": [[{ "node": "Respond Ack WF-01", "type": "main", "index": 0 }, { "node": "Dispatch WF-01?", "type": "main", "index": 0 }]] },
+    "Dispatch WF-01?": { "main": [[{ "node": "POST Resend Email API (WF-01)", "type": "main", "index": 0 }], []] },
+    "POST Resend Email API (WF-01)": { "main": [[{ "node": "Classify WF-01 Outcome", "type": "main", "index": 0 }]] },
+    "Classify WF-01 Outcome": { "main": [[{ "node": "Callback DocuFlow Backend (WF-01)", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1", "timezone": "America/Lima" },
+  "versionId": "docuflow-wf-01-v1",
+  "meta": { "templateCredsSetupCompleted": false },
+  "tags": [{ "name": "docuflow-ai" }, { "name": "wf-01" }, { "name": "d16-resend" }]
+}

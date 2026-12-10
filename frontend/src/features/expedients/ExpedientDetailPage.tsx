@@ -1,23 +1,33 @@
 import * as React from "react";
 import { Link } from "@tanstack/react-router";
 import {
+  AlertCircle,
   AlertTriangle,
   ArrowLeft,
+  Bot,
   CheckCircle2,
   Clock,
   FileText,
   History,
   Info,
+  Loader2,
   RefreshCw,
   Save,
+  Send,
   ShieldAlert,
 } from "lucide-react";
 import { isApiError } from "@/api/errors";
-import { EmptyState, ErrorState, LoadingState, PageHeader, StatusBadge } from "@/components/shared";
+import {
+  ConfirmActionDialog,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  PageHeader,
+  StatusBadge,
+} from "@/components/shared";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/features/identity/auth-context";
 import {
@@ -27,13 +37,27 @@ import {
   DocumentUploadPanel,
   DocumentVersionsSection,
   ExpedientHistorySection,
+  generateClientIdempotencyKey,
   isEditableStateForApplicant,
   isValidUuid,
   mapIntakeApiError,
   useExpedientDetailQuery,
   useExpedientDocumentsQuery,
+  useExpedientHistoryQuery,
   useProceduresQuery,
 } from "@/features/intake";
+import {
+  ExpedientAutomationPanel,
+  ExtractionReviewPanel,
+  mapReviewApiError,
+  ProcessingStatusPanel,
+  ReviewDecisionPanel,
+  useExpedientExtractionsQuery,
+  useExpedientProcessingQuery,
+  useExpedientValidationsQuery,
+  useSubmitExpedientMutation,
+  ValidationFindingsPanel,
+} from "@/features/review";
 import { buildStrongEtag, formatLimaDateTime } from "@/lib/formatters";
 import type { DocumentItem, DocumentListItem, DocumentType } from "@/types/contracts";
 
@@ -52,6 +76,7 @@ export function ExpedientDetailPage({ expedientId }: ExpedientDetailPageProps) {
 
 function ExpedientDetailContent({ expedientId }: ExpedientDetailPageProps) {
   const { actor } = useAuth();
+  const role = actor?.role ?? "SOLICITANTE";
   const validUuid = isValidUuid(expedientId);
 
   const [createdNotice] = React.useState<{
@@ -62,6 +87,13 @@ function ExpedientDetailContent({ expedientId }: ExpedientDetailPageProps) {
   const [selectedDocType, setSelectedDocType] = React.useState<DocumentType | null>(null);
   const [versionsSlotFilter, setVersionsSlotFilter] = React.useState<DocumentType | "ALL">("ALL");
   const [inspectedDocument, setInspectedDocument] = React.useState<DocumentListItem | null>(null);
+  const [viewerTargetPage, setViewerTargetPage] = React.useState<number | undefined>(undefined);
+
+  // Submission / Resubmission state
+  const [submitDialogOpen, setSubmitDialogOpen] = React.useState(false);
+  const [submitNotice, setSubmitNotice] = React.useState<string | null>(null);
+  const [submitError, setSubmitError] = React.useState<string | null>(null);
+  const pendingSubmitKeyRef = React.useRef<{ version: number; key: string } | null>(null);
 
   const detailQuery = useExpedientDetailQuery(expedientId, validUuid);
   const proceduresQuery = useProceduresQuery(validUuid);
@@ -74,6 +106,66 @@ function ExpedientDetailContent({ expedientId }: ExpedientDetailPageProps) {
   const expedient = detailQuery.data?.data ?? null;
   const currentEtag =
     detailQuery.data?.etag ?? (expedient ? buildStrongEtag(expedient.version) : null);
+
+  const isPostDraft = expedient !== null && expedient.state !== "BORRADOR";
+  const isEvaluationTabActive = activeTab === "evaluation";
+  const shouldFetchReviewData =
+    validUuid &&
+    expedient !== null &&
+    (isEvaluationTabActive ||
+      expedient.state === "PRESENTADO" ||
+      expedient.state === "EN_PROCESAMIENTO_IA" ||
+      expedient.state === "EN_EVALUACION");
+
+  const processingQuery = useExpedientProcessingQuery(expedientId, {
+    revisionId: expedient?.revisionId ?? undefined,
+    enabled: shouldFetchReviewData && isPostDraft,
+    publicState: expedient?.state,
+  });
+
+  const extractionsQuery = useExpedientExtractionsQuery(
+    expedientId,
+    expedient?.revisionId ? { revisionId: expedient.revisionId, limit: 50 } : { limit: 50 },
+    validUuid && expedient !== null && isPostDraft && isEvaluationTabActive,
+  );
+
+  const validationsQuery = useExpedientValidationsQuery(
+    expedientId,
+    validUuid && expedient !== null && isPostDraft && isEvaluationTabActive,
+  );
+
+  // Fetch recent history when OBSERVADO so applicant immediately sees observation reason
+  const observationHistoryQuery = useExpedientHistoryQuery(
+    expedientId,
+    { limit: 10 },
+    validUuid && expedient?.state === "OBSERVADO",
+  );
+
+  const submitMutation = useSubmitExpedientMutation(expedientId);
+
+  // When polling detects a state/version transition, refresh expedient & analysis queries automatically
+  const lastObservedProcessingKeyRef = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    const pv = processingQuery.data?.data;
+    if (!pv || !expedient) {
+      return;
+    }
+    const key = `${pv.state}:${pv.status}:${pv.version}`;
+    if (lastObservedProcessingKeyRef.current === null) {
+      lastObservedProcessingKeyRef.current = key;
+      return;
+    }
+    if (lastObservedProcessingKeyRef.current !== key) {
+      lastObservedProcessingKeyRef.current = key;
+      if (pv.state !== expedient.state || pv.version !== expedient.version) {
+        void detailQuery.refetch();
+      }
+      if (pv.status === "SUCCEEDED" || pv.state === "EN_EVALUACION") {
+        void extractionsQuery.refetch();
+        void validationsQuery.refetch();
+      }
+    }
+  }, [detailQuery, expedient, extractionsQuery, processingQuery.data, validationsQuery]);
 
   const matchedProcedure = React.useMemo(() => {
     if (!expedient) {
@@ -92,11 +184,23 @@ function ExpedientDetailContent({ expedientId }: ExpedientDetailPageProps) {
     return [];
   }, [expedient, matchedProcedure]);
 
-  // Default selected upload slot to the first pending requirement (or first slot if all attached)
   const activeDocuments = React.useMemo(
     () => activeDocsQuery.data?.items ?? [],
     [activeDocsQuery.data?.items],
   );
+
+  const missingRequiredDocuments = React.useMemo(() => {
+    const attached = new Set(activeDocuments.filter((d) => d.active).map((d) => d.docType));
+    return requiredDocuments.filter((slot) => !attached.has(slot));
+  }, [activeDocuments, requiredDocuments]);
+
+  const latestObservationReason = React.useMemo(() => {
+    const items = observationHistoryQuery.data?.items ?? [];
+    const found = items.find(
+      (ev) => ev.toState === "OBSERVADO" && ev.reason && ev.reason.trim().length > 0,
+    );
+    return found?.reason ?? null;
+  }, [observationHistoryQuery.data?.items]);
 
   const effectiveUploadSlot: DocumentType | null = React.useMemo(() => {
     if (selectedDocType && requiredDocuments.includes(selectedDocType)) {
@@ -123,15 +227,29 @@ function ExpedientDetailContent({ expedientId }: ExpedientDetailPageProps) {
     return { ...inspectedDocument, active: stillActive };
   }, [activeDocuments, inspectedDocument]);
 
-  // Detect version drift between detail and document list responses
   const versionDriftDetected =
     expedient !== null &&
     activeDocsQuery.data !== undefined &&
     activeDocsQuery.data.expedientVersion !== expedient.version;
 
   const handleReloadAll = React.useCallback(async () => {
-    await Promise.all([detailQuery.refetch(), activeDocsQuery.refetch()]);
-  }, [activeDocsQuery, detailQuery]);
+    const tasks: Promise<unknown>[] = [detailQuery.refetch(), activeDocsQuery.refetch()];
+    if (isPostDraft) {
+      tasks.push(processingQuery.refetch());
+      if (isEvaluationTabActive) {
+        tasks.push(extractionsQuery.refetch(), validationsQuery.refetch());
+      }
+    }
+    await Promise.all(tasks);
+  }, [
+    activeDocsQuery,
+    detailQuery,
+    extractionsQuery,
+    isEvaluationTabActive,
+    isPostDraft,
+    processingQuery,
+    validationsQuery,
+  ]);
 
   const handleUploadConfirmed = React.useCallback(
     (_uploaded: DocumentItem, _newEtag: string | null) => {
@@ -141,7 +259,13 @@ function ExpedientDetailContent({ expedientId }: ExpedientDetailPageProps) {
   );
 
   const handleInspectDocument = React.useCallback((doc: DocumentListItem) => {
+    setViewerTargetPage(undefined);
     setInspectedDocument(doc);
+  }, []);
+
+  const handleInspectDocumentPage = React.useCallback((doc: DocumentListItem, page?: number) => {
+    setInspectedDocument(doc);
+    setViewerTargetPage(page);
   }, []);
 
   const handleInspectSlotVersions = React.useCallback((docType: DocumentType) => {
@@ -154,8 +278,44 @@ function ExpedientDetailContent({ expedientId }: ExpedientDetailPageProps) {
     setActiveTab("documents");
   }, []);
 
-  // Resolve IMP-007.2 / IMP-007.3 observation: non-UUID path params (e.g. public code)
-  // must show a clean uniform unavailable view rather than sending malformed IDs.
+  const handleConfirmSubmit = async () => {
+    if (!expedient) {
+      return;
+    }
+    setSubmitError(null);
+    setSubmitNotice(null);
+
+    const ifMatch = currentEtag ?? buildStrongEtag(expedient.version);
+    const idempotencyKey =
+      pendingSubmitKeyRef.current?.version === expedient.version
+        ? pendingSubmitKeyRef.current.key
+        : generateClientIdempotencyKey();
+    pendingSubmitKeyRef.current = { version: expedient.version, key: idempotencyKey };
+
+    try {
+      const response = await submitMutation.mutateAsync({ ifMatch, idempotencyKey });
+      pendingSubmitKeyRef.current = null;
+      setSubmitNotice(
+        `Expediente presentado correctamente (Revisión #${response.data.revisionNo} · Estado: Presentado · Versión v${response.data.version}). El procesamiento documental iniciará automáticamente.`,
+      );
+      setActiveTab("evaluation");
+      void handleReloadAll();
+    } catch (err) {
+      const mapped = mapReviewApiError(err, "submit");
+      if (!mapped.canSafeRetry) {
+        pendingSubmitKeyRef.current = null;
+      }
+      setSubmitError(
+        mapped.correlationId
+          ? `${mapped.title}: ${mapped.message} (Ref: ${mapped.correlationId})`
+          : `${mapped.title}: ${mapped.message}`,
+      );
+      if (mapped.requiresReload) {
+        void handleReloadAll();
+      }
+    }
+  };
+
   if (!validUuid) {
     return (
       <div className="space-y-4">
@@ -218,7 +378,9 @@ function ExpedientDetailContent({ expedientId }: ExpedientDetailPageProps) {
     );
   }
 
-  const canUpload = actor?.role === "SOLICITANTE" && isEditableStateForApplicant(expedient.state);
+  const canUpload = role === "SOLICITANTE" && isEditableStateForApplicant(expedient.state);
+  const canSubmit = role === "SOLICITANTE" && isEditableStateForApplicant(expedient.state);
+  const isResubmission = expedient.state === "OBSERVADO";
   const procedureName =
     matchedProcedure?.name ??
     (expedient.procedureCode === "DF-01" ? "Reembolso de gastos" : "Solicitud de adquisición");
@@ -243,7 +405,7 @@ function ExpedientDetailContent({ expedientId }: ExpedientDetailPageProps) {
           title={expedient.code}
           description={`Última actualización: ${formatLimaDateTime(expedient.updatedAt)} · Versión actual: v${expedient.version} · ${
             expedient.assigneeId ? "Evaluador asignado" : "Sin evaluador asignado"
-          }`}
+          }${expedient.rpaJob?.externalCode ? ` · Código externo: ${expedient.rpaJob.externalCode}` : ""}`}
           badge={<StatusBadge state={expedient.state} />}
           actions={
             <div className="flex flex-wrap items-center gap-2">
@@ -268,6 +430,24 @@ function ExpedientDetailContent({ expedientId }: ExpedientDetailPageProps) {
                   </Link>
                 </Button>
               ) : null}
+              {canSubmit ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={submitMutation.isPending}
+                  onClick={() => {
+                    setSubmitError(null);
+                    setSubmitDialogOpen(true);
+                  }}
+                >
+                  {submitMutation.isPending ? (
+                    <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Send className="size-3.5" aria-hidden="true" />
+                  )}
+                  {isResubmission ? "Subsanar y reenviar" : "Presentar expediente"}
+                </Button>
+              ) : null}
             </div>
           }
         />
@@ -279,8 +459,50 @@ function ExpedientDetailContent({ expedientId }: ExpedientDetailPageProps) {
           <AlertTitle>Borrador creado correctamente: {createdNotice.code}</AlertTitle>
           <AlertDescription className="text-xs">
             El expediente fue registrado en el servidor en estado <strong>Borrador</strong>. Ahora
-            puedes adjuntar los documentos requeridos o salir y retomar tu avance más adelante desde{" "}
-            <strong>Mis expedientes</strong>.
+            puedes adjuntar los documentos requeridos y luego presionar{" "}
+            <strong>Presentar expediente</strong>.
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
+      {submitNotice ? (
+        <Alert variant="success" role="status">
+          <CheckCircle2 className="size-4" aria-hidden="true" />
+          <AlertTitle>Presentación registrada en el servidor</AlertTitle>
+          <AlertDescription className="text-xs">{submitNotice}</AlertDescription>
+        </Alert>
+      ) : null}
+
+      {submitError ? (
+        <Alert variant="destructive" role="alert">
+          <AlertCircle className="size-4" aria-hidden="true" />
+          <AlertTitle>No se pudo presentar el expediente</AlertTitle>
+          <AlertDescription className="text-xs">{submitError}</AlertDescription>
+        </Alert>
+      ) : null}
+
+      {expedient.state === "OBSERVADO" ? (
+        <Alert variant="warning" role="status">
+          <AlertTriangle className="size-4" aria-hidden="true" />
+          <AlertTitle>Expediente observado — subsanación requerida (RN-014)</AlertTitle>
+          <AlertDescription className="text-xs space-y-1">
+            {latestObservationReason ? (
+              <p>
+                <strong>Motivo de observación:</strong> {latestObservationReason}
+              </p>
+            ) : (
+              <p>
+                Revisa la pestaña <strong>Historial</strong> o{" "}
+                <strong>Análisis y evaluación</strong> para consultar el detalle de las
+                observaciones emitidas.
+              </p>
+            )}
+            {role === "SOLICITANTE" ? (
+              <p>
+                Sustituye o adjunta las nuevas versiones de tus documentos (las versiones anteriores
+                se conservan por RN-006) y luego haz clic en <strong>Subsanar y reenviar</strong>.
+              </p>
+            ) : null}
           </AlertDescription>
         </Alert>
       ) : null}
@@ -318,13 +540,17 @@ function ExpedientDetailContent({ expedientId }: ExpedientDetailPageProps) {
             <History className="size-3.5" aria-hidden="true" />
             Versiones documentales
           </TabsTrigger>
-          <TabsTrigger value="history">
-            <Clock className="size-3.5" aria-hidden="true" />
-            Historial
-          </TabsTrigger>
           <TabsTrigger value="evaluation">
             <ShieldAlert className="size-3.5" aria-hidden="true" />
             Análisis y evaluación
+          </TabsTrigger>
+          <TabsTrigger value="automation">
+            <Bot className="size-3.5" aria-hidden="true" />
+            RPA y notificaciones
+          </TabsTrigger>
+          <TabsTrigger value="history">
+            <Clock className="size-3.5" aria-hidden="true" />
+            Historial
           </TabsTrigger>
         </TabsList>
 
@@ -368,7 +594,7 @@ function ExpedientDetailContent({ expedientId }: ExpedientDetailPageProps) {
                     <Info className="size-4" aria-hidden="true" />
                     <AlertTitle>Carga de documentos en modo solo lectura</AlertTitle>
                     <AlertDescription className="text-xs">
-                      {actor?.role !== "SOLICITANTE"
+                      {role !== "SOLICITANTE"
                         ? "Tu perfil puede consultar los documentos autorizados, pero solo el solicitante propietario puede adjuntar o sustituir archivos."
                         : "Este expediente no admite carga ni sustitución de documentos en su estado actual."}
                     </AlertDescription>
@@ -380,6 +606,7 @@ function ExpedientDetailContent({ expedientId }: ExpedientDetailPageProps) {
                 <div className="xl:sticky xl:top-20">
                   <AuthenticatedDocumentViewer
                     document={resolvedInspectedDocument}
+                    targetPage={viewerTargetPage}
                     onClose={inspectedDocument ? () => setInspectedDocument(null) : undefined}
                   />
                 </div>
@@ -404,6 +631,7 @@ function ExpedientDetailContent({ expedientId }: ExpedientDetailPageProps) {
               <div className="xl:sticky xl:top-20">
                 <AuthenticatedDocumentViewer
                   document={resolvedInspectedDocument}
+                  targetPage={viewerTargetPage}
                   onClose={inspectedDocument ? () => setInspectedDocument(null) : undefined}
                 />
               </div>
@@ -411,41 +639,113 @@ function ExpedientDetailContent({ expedientId }: ExpedientDetailPageProps) {
           </div>
         </TabsContent>
 
+        <TabsContent value="evaluation" className="space-y-6">
+          {!isPostDraft ? (
+            <Alert variant="info">
+              <Info className="size-4" aria-hidden="true" />
+              <AlertTitle>Expediente en borrador — pendiente de presentación</AlertTitle>
+              <AlertDescription className="text-xs">
+                Presenta el expediente para generar la primera revisión inmutable, ejecutar la
+                clasificación/extracción IA y habilitar las validaciones deterministas.
+              </AlertDescription>
+            </Alert>
+          ) : (
+            <>
+              <ProcessingStatusPanel
+                expedient={expedient}
+                currentEtag={currentEtag}
+                role={role}
+                processing={processingQuery.data?.data ?? null}
+                isLoading={processingQuery.isLoading}
+                isFetching={processingQuery.isFetching}
+                error={processingQuery.error}
+                onRefresh={() => void handleReloadAll()}
+              />
+
+              <div className="grid gap-6 xl:grid-cols-12">
+                <div className="min-w-0 xl:col-span-7 space-y-6">
+                  <ValidationFindingsPanel
+                    snapshot={validationsQuery.data?.data ?? null}
+                    isLoading={validationsQuery.isLoading}
+                    isFetching={validationsQuery.isFetching}
+                    error={validationsQuery.error}
+                    onRefresh={() => void validationsQuery.refetch()}
+                  />
+
+                  <ExtractionReviewPanel
+                    expedient={expedient}
+                    currentEtag={currentEtag}
+                    role={role}
+                    requiredDocuments={requiredDocuments}
+                    documents={activeDocuments}
+                    extractions={extractionsQuery.data?.items ?? []}
+                    isLoading={extractionsQuery.isLoading}
+                    error={extractionsQuery.error}
+                    onRefresh={() => void handleReloadAll()}
+                    onInspectDocumentPage={handleInspectDocumentPage}
+                  />
+
+                  <ReviewDecisionPanel
+                    expedient={expedient}
+                    currentEtag={currentEtag}
+                    role={role}
+                    validationSnapshot={validationsQuery.data?.data ?? null}
+                    onRefresh={() => void handleReloadAll()}
+                  />
+                </div>
+
+                <div className="min-w-0 xl:col-span-5">
+                  <div className="xl:sticky xl:top-20 space-y-3">
+                    {viewerTargetPage ? (
+                      <div className="flex items-center justify-between rounded-md border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs text-brand-900">
+                        <span>Evidencia enfocada en página {viewerTargetPage}</span>
+                        <Badge variant="default" className="font-mono text-[10px]">
+                          Pág. {viewerTargetPage}
+                        </Badge>
+                      </div>
+                    ) : null}
+                    <AuthenticatedDocumentViewer
+                      document={resolvedInspectedDocument}
+                      targetPage={viewerTargetPage}
+                      onClose={inspectedDocument ? () => setInspectedDocument(null) : undefined}
+                    />
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+        </TabsContent>
+
+        <TabsContent value="automation">
+          <ExpedientAutomationPanel
+            expedient={expedient}
+            role={role}
+            onRefreshExpedient={() => void handleReloadAll()}
+          />
+        </TabsContent>
+
         <TabsContent value="history">
           <ExpedientHistorySection expedientId={expedient.id} />
         </TabsContent>
-
-        <TabsContent value="evaluation">
-          <Card>
-            <CardHeader>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <CardTitle className="text-base">
-                  Presentación, extracción inteligente y evaluación
-                </CardTitle>
-                <Badge variant="mock">Próximamente</Badge>
-              </div>
-              <CardDescription>
-                Esta etapa se habilitará en las siguientes entregas de la plataforma.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3 text-sm text-ink-secondary">
-              <p>
-                Tu borrador y los documentos adjuntos ya se encuentran almacenados de forma segura
-                en el servidor. Actualmente no se ejecutan procesos de extracción automática,
-                validación de reglas de negocio, decisiones de evaluación ni notificaciones.
-              </p>
-              <div className="rounded-md border border-hairline-subtle bg-surface-subtle p-4 text-xs space-y-1.5">
-                <p className="font-semibold text-ink">Capacidades pendientes de habilitación:</p>
-                <ul className="list-disc pl-5 space-y-1">
-                  <li>Presentación formal del borrador para procesamiento documental.</li>
-                  <li>Extracción asistida de campos y validación automática de reglas.</li>
-                  <li>Revisión humana, observaciones, aprobación y registro automatizado.</li>
-                </ul>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
       </Tabs>
+
+      <ConfirmActionDialog
+        open={submitDialogOpen}
+        onOpenChange={setSubmitDialogOpen}
+        title={isResubmission ? "Confirmar subsanación y reenvío" : "Confirmar presentación"}
+        description={
+          missingRequiredDocuments.length > 0
+            ? `Faltan documentos obligatorios (${missingRequiredDocuments.join(", ")}). Conforme a RN-005, puedes presentar igualmente, pero los faltantes se registrarán como hallazgos bloqueantes en validación.`
+            : isResubmission
+              ? "Se creará una nueva revisión inmutable con las últimas versiones vigentes de tus documentos y se iniciará el procesamiento IA."
+              : "Se creará la revisión inmutable del expediente y pasará a estado Presentado para procesamiento IA."
+        }
+        confirmLabel={isResubmission ? "Subsanar y reenviar" : "Presentar expediente"}
+        metadataNote={`Expediente: ${expedient.code} · If-Match: ${currentEtag ?? buildStrongEtag(expedient.version)} · Adjuntos: ${activeDocuments.length}/${requiredDocuments.length}`}
+        onConfirm={() => {
+          void handleConfirmSubmit();
+        }}
+      />
     </div>
   );
 }

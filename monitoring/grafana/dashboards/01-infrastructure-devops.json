@@ -1,0 +1,136 @@
+{
+  "uid": "docuflow-infra-devops",
+  "title": "01 · DocuFlow AI — Infraestructura y DevOps",
+  "tags": ["docuflow-ai", "infrastructure", "devops"],
+  "timezone": "America/Lima",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Targets UP (Total)",
+      "gridPos": { "h": 5, "w": 6, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "docuflow-prometheus" },
+      "targets": [
+        { "expr": "count(up == 1)", "legendFormat": "UP", "refId": "A" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "yellow", "value": 1 },
+              { "color": "green", "value": 2 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Prometheus TSDB Series Activas",
+      "gridPos": { "h": 5, "w": 6, "x": 6, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "docuflow-prometheus" },
+      "targets": [
+        { "expr": "prometheus_tsdb_head_series", "legendFormat": "Series", "refId": "A" }
+      ],
+      "fieldConfig": { "defaults": { "noValue": "Sin datos" } }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Memoria Go Prometheus (Alloc)",
+      "gridPos": { "h": 5, "w": 6, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "docuflow-prometheus" },
+      "targets": [
+        { "expr": "go_memstats_alloc_bytes{job=\"prometheus\"}", "legendFormat": "Alloc", "refId": "A" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "bytes", "noValue": "Sin datos" } }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Latencia HTTP Backend p95 (5m)",
+      "gridPos": { "h": 5, "w": 6, "x": 18, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "docuflow-prometheus" },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(docuflow_http_request_duration_seconds_bucket[5m])) by (le))",
+          "legendFormat": "p95",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "Sin tráfico / pendiente /metrics"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Duración de Scrape por Job (s)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "docuflow-prometheus" },
+      "targets": [
+        {
+          "expr": "scrape_duration_seconds",
+          "legendFormat": "{{job}} ({{instance}})",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "s" } }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Muestras Recolectadas por Scrape",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "docuflow-prometheus" },
+      "targets": [
+        {
+          "expr": "scrape_samples_scraped",
+          "legendFormat": "{{job}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Tasa de Solicitudes HTTP Backend por Clase de Estado (req/s)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 13 },
+      "datasource": { "type": "prometheus", "uid": "docuflow-prometheus" },
+      "targets": [
+        {
+          "expr": "sum(rate(docuflow_http_requests_total[5m])) by (status_class)",
+          "legendFormat": "{{status_class}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "reqps", "noValue": "Sin datos" } }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Transacciones SQLite Backend por Resultado (tx/s)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 13 },
+      "datasource": { "type": "prometheus", "uid": "docuflow-prometheus" },
+      "targets": [
+        {
+          "expr": "sum(rate(docuflow_db_transactions_total[5m])) by (outcome)",
+          "legendFormat": "{{outcome}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "ops", "noValue": "Sin datos" } }
+    }
+  ]
+}

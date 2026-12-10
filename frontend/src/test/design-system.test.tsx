@@ -11,7 +11,7 @@ import {
   PdfPreviewFrame,
   StatusBadge,
 } from "@/components/shared";
-import { ReviewCenterPage } from "@/features/review/ReviewCenterPage";
+import { DecisionContractValidator } from "@/features/review/ReviewDecisionPanel";
 import { renderWithAuthenticatedProvider } from "@/test/auth-test-utils";
 import { PUBLIC_STATES, PUBLIC_STATE_LABELS } from "@/types/contracts";
 
@@ -96,9 +96,9 @@ describe("Design System components & accessibility", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it("validates RN-013 on ReviewCenterPage form using React Hook Form + Zod", async () => {
+  it("validates RN-013 on decision contract form using React Hook Form + Zod", async () => {
     const user = userEvent.setup();
-    renderWithAuthenticatedProvider(<ReviewCenterPage />, "EVALUADOR");
+    renderWithAuthenticatedProvider(<DecisionContractValidator />, "EVALUADOR");
 
     await user.click(await screen.findByRole("button", { name: /validar esquema zod/i }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/RN-013/i);
@@ -107,7 +107,7 @@ describe("Design System components & accessibility", () => {
     await user.type(reasonInput, "Falta sello legible en DOC-R02");
     await user.click(screen.getByRole("button", { name: /validar esquema zod/i }));
 
-    expect(await screen.findByText(/validación local completada/i)).toBeInTheDocument();
+    expect(await screen.findByText(/validación zod ok/i)).toBeInTheDocument();
   });
 
   it("provides accessible page and zoom controls in PdfPreviewFrame", async () => {

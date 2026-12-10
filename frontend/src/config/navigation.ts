@@ -35,7 +35,7 @@ export const APP_NAVIGATION: readonly NavItem[] = [
     icon: LayoutDashboard,
     section: "OPERACION",
     allowedRoles: ["SOLICITANTE", "EVALUADOR", "ADMINISTRADOR"],
-    isSimulatedFeature: true,
+    isSimulatedFeature: false,
     description: "Resumen de tu espacio de trabajo y accesos autorizados",
   },
   {
@@ -55,7 +55,7 @@ export const APP_NAVIGATION: readonly NavItem[] = [
     icon: ClipboardCheck,
     section: "OPERACION",
     allowedRoles: ["EVALUADOR", "ADMINISTRADOR"],
-    isSimulatedFeature: true,
+    isSimulatedFeature: false,
     description: "Revisión de extracciones, validaciones y decisión de expedientes asignados",
   },
   {
@@ -65,7 +65,7 @@ export const APP_NAVIGATION: readonly NavItem[] = [
     icon: BarChart3,
     section: "OPERACION",
     allowedRoles: ["EVALUADOR", "ADMINISTRADOR"],
-    isSimulatedFeature: true,
+    isSimulatedFeature: false,
     description: "Indicadores agregados según el alcance autorizado para tu rol",
   },
   {
@@ -75,7 +75,7 @@ export const APP_NAVIGATION: readonly NavItem[] = [
     icon: Bot,
     section: "ADMINISTRACION",
     allowedRoles: ["ADMINISTRADOR"],
-    isSimulatedFeature: true,
+    isSimulatedFeature: false,
     description: "Supervisión de cola de registro automatizado y notificaciones",
   },
   {
@@ -85,8 +85,8 @@ export const APP_NAVIGATION: readonly NavItem[] = [
     icon: UserCog,
     section: "ADMINISTRACION",
     allowedRoles: ["ADMINISTRADOR"],
-    isSimulatedFeature: true,
-    description: "Cola operativa de expedientes sin evaluador asignado",
+    isSimulatedFeature: false,
+    description: "Cola operativa de expedientes sin evaluador asignado y reasignaciones",
   },
   {
     id: "users",
@@ -95,8 +95,8 @@ export const APP_NAVIGATION: readonly NavItem[] = [
     icon: Users,
     section: "ADMINISTRACION",
     allowedRoles: ["ADMINISTRADOR"],
-    isSimulatedFeature: true,
-    description: "Consulta de cuentas registradas en la plataforma",
+    isSimulatedFeature: false,
+    description: "Gestión administrativa de cuentas registradas en la plataforma",
   },
   {
     id: "audit",
@@ -105,7 +105,7 @@ export const APP_NAVIGATION: readonly NavItem[] = [
     icon: ScrollText,
     section: "ADMINISTRACION",
     allowedRoles: ["ADMINISTRADOR"],
-    isSimulatedFeature: true,
+    isSimulatedFeature: false,
     description: "Trazabilidad administrativa de operaciones y eventos del sistema",
   },
   {
@@ -151,16 +151,7 @@ export function canRoleAccessPath(role: HumanRole, pathname: string): boolean {
   return true;
 }
 
-const LIVE_FEATURE_PATHS = new Set<string>(["/profile", "/login", "/expedients"]);
-
 export function isSimulatedFeaturePath(pathname: string): boolean {
   const normalized = pathname.trim() || "/";
-  if (
-    LIVE_FEATURE_PATHS.has(normalized) ||
-    normalized.startsWith("/expedients/") ||
-    normalized === "/design-system"
-  ) {
-    return false;
-  }
-  return true;
+  return normalized === "/design-system";
 }

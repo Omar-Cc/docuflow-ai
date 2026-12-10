@@ -22,18 +22,22 @@ export interface MetricsOverviewChartProps {
   description: string;
   data: DistributionDatum[];
   scopeLabel: string;
+  isSynthetic?: boolean;
 }
 
 /**
- * Recharts foundation visualization clearly labeled as synthetic development preview.
- * Real aggregated counts will come from GET /api/v1/dashboard/summary in IMP-028.
+ * Recharts bar distribution visualization for real aggregated counts from
+ * GET /api/v1/dashboard/summary (IMP-028) or explicit design-system demos.
  */
 export function MetricsOverviewChart({
   title,
   description,
   data,
   scopeLabel,
+  isSynthetic = false,
 }: MetricsOverviewChartProps) {
+  const totalCount = data.reduce((acc, item) => acc + item.count, 0);
+
   return (
     <Card>
       <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
@@ -45,48 +49,59 @@ export function MetricsOverviewChart({
           <Badge variant="secondary" className="font-mono text-[11px]">
             scope={scopeLabel}
           </Badge>
-          <Badge variant="mock">DATO SINTÉTICO</Badge>
+          {isSynthetic ? <Badge variant="mock">DATO SINTÉTICO</Badge> : null}
         </div>
       </CardHeader>
       <CardContent>
-        <div
-          className="h-64 w-full"
-          role="img"
-          aria-label={`${title}: ${data.map((d) => `${d.label} ${d.count}`).join(", ")}`}
-        >
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data} margin={{ top: 8, right: 16, left: -12, bottom: 4 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-              <XAxis
-                dataKey="label"
-                tick={{ fill: "#3d5066", fontSize: 12 }}
-                axisLine={{ stroke: "#dce2ea" }}
-                tickLine={false}
-              />
-              <YAxis
-                allowDecimals={false}
-                tick={{ fill: "#5a6d82", fontSize: 12 }}
-                axisLine={false}
-                tickLine={false}
-              />
-              <RechartsTooltip
-                cursor={{ fill: "#edf6fa" }}
-                contentStyle={{
-                  backgroundColor: "#ffffff",
-                  border: "1px solid #dce2ea",
-                  borderRadius: "8px",
-                  fontSize: "12px",
-                  color: "#102033",
-                }}
-              />
-              <Bar dataKey="count" name="Expedientes (mock)" radius={[4, 4, 0, 0]} maxBarSize={44}>
-                {data.map((entry) => (
-                  <Cell key={entry.label} fill={entry.fill} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
+        {data.length === 0 || totalCount === 0 ? (
+          <div className="flex h-52 items-center justify-center rounded-md border border-dashed border-hairline bg-surface-subtle p-6 text-center text-xs text-ink-muted">
+            Sin expedientes registrados para mostrar distribución en el alcance seleccionado.
+          </div>
+        ) : (
+          <div
+            className="h-64 w-full"
+            role="img"
+            aria-label={`${title}: ${data.map((d) => `${d.label} ${d.count}`).join(", ")}`}
+          >
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={data} margin={{ top: 8, right: 16, left: -12, bottom: 4 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                <XAxis
+                  dataKey="label"
+                  tick={{ fill: "#3d5066", fontSize: 12 }}
+                  axisLine={{ stroke: "#dce2ea" }}
+                  tickLine={false}
+                />
+                <YAxis
+                  allowDecimals={false}
+                  tick={{ fill: "#5a6d82", fontSize: 12 }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <RechartsTooltip
+                  cursor={{ fill: "#edf6fa" }}
+                  contentStyle={{
+                    backgroundColor: "#ffffff",
+                    border: "1px solid #dce2ea",
+                    borderRadius: "8px",
+                    fontSize: "12px",
+                    color: "#102033",
+                  }}
+                />
+                <Bar
+                  dataKey="count"
+                  name={isSynthetic ? "Expedientes (mock)" : "Expedientes"}
+                  radius={[4, 4, 0, 0]}
+                  maxBarSize={44}
+                >
+                  {data.map((entry) => (
+                    <Cell key={entry.label} fill={entry.fill} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

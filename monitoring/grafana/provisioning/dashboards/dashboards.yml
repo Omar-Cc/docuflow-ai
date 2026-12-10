@@ -1,0 +1,14 @@
+apiVersion: 1
+
+providers:
+  - name: DocuFlow AI Dashboards
+    orgId: 1
+    folder: DocuFlow AI
+    folderUid: docuflow-ai-folder
+    type: file
+    disableDeletion: false
+    editable: false
+    updateIntervalSeconds: 30
+    options:
+      path: /var/lib/grafana/dashboards
+      foldersFromFilesStructure: false
