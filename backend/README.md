@@ -1,6 +1,6 @@
 # Backend — DocuFlow AI (`AGY-01 — Backend & Architecture`)
 
-- **Estado:** Fundamentos ejecutables implementados en `IMP-005` (`feat/imp-005-backend-foundation`): FastAPI, Uvicorn, Pydantic Settings, SQLAlchemy 2, Alembic (migración inicial de las 22 tablas congeladas `v1.0.0`), auditoría transaccional (`RN-020`), aritmética monetaria exacta (`D06`/`A06`), `GET /health` fuera de `/api/v1`, hooks de métricas Prometheus para `IMP-029`, `uv.lock` verificado y suite Pytest + Ruff.
+- **Estado:** Fundamentos (`IMP-005`) y módulo `DocuIdentity` (`IMP-008`, `feat/imp-008-backend-auth`) implementados: FastAPI, Uvicorn, Pydantic Settings, SQLAlchemy 2, Alembic (22 tablas congeladas `v1.0.0`), auditoría transaccional (`RN-020`), aritmética monetaria exacta (`D06`/`A06`), `GET /health`, `POST /api/v1/auth/login`, `GET /api/v1/auth/me`, Argon2id (`argon2-cffi`), JWT HS256 de 15 min (`PyJWT`), RBAC/ownership (`authorization-matrix.md`), identidades técnicas aisladas (`UiPathBearer`, `N8nBearer`), inicialización idempotente de las tres cuentas ficticias, `uv.lock` verificado y suite Pytest + Ruff.
 - **Contratos obligatorios:** [manifest-v1.0.0.json](../docs/contracts/manifest-v1.0.0.json), [openapi.yaml](../docs/contracts/openapi.yaml), [data-model.md](../docs/domain/data-model.md) (22 tablas), [state-machine.md](../docs/domain/state-machine.md), [business-rules.md](../docs/domain/business-rules.md), [authorization-matrix.md](../docs/domain/authorization-matrix.md).
 - **Licencia PyMuPDF (D10):** `pymupdf==2.2` fijado en `uv.lock`; textos literales conservados en [licenses/PYMUPDF-COPYING.txt](licenses/PYMUPDF-COPYING.txt) y [licenses/GNU_AFFERO_GPL_3.0.txt](licenses/GNU_AFFERO_GPL_3.0.txt), documentados en [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
 
@@ -14,12 +14,15 @@ uv sync --locked
 uv run alembic upgrade head
 uv run alembic check
 
-# 3. Ejecutar pruebas automatizadas, lint y formato
+# 3. Inicializar de forma idempotente las 3 cuentas ficticias (modo interactivo seguro)
+uv run python -m app.modules.identity.seed --prompt
+
+# 4. Ejecutar pruebas automatizadas, lint y formato
 uv run pytest -v
 uv run ruff check .
 uv run ruff format --check .
 
-# 4. Levantar servidor local Uvicorn (un proceso, D08)
+# 5. Levantar servidor local Uvicorn (un proceso, D08)
 uv run uvicorn app.main:get_asgi_app --factory --host 127.0.0.1 --port 8000
 ```
 

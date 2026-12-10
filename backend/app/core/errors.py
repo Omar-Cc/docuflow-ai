@@ -62,12 +62,75 @@ class AppError(Exception):
         code: str,
         message: str,
         fields: list[FieldIssue] | None = None,
+        headers: dict[str, str] | None = None,
     ) -> None:
         super().__init__(message)
         self.status_code = status_code
         self.code = code
         self.message = message
         self.fields = fields
+        self.headers = headers
+
+
+class UnauthenticatedError(AppError):
+    """Raised when credentials or JWT are missing, invalid, expired, or inactive (401)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Identidad ausente, inválida o inactiva",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            code="UNAUTHENTICATED",
+            message=message,
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+
+class ForbiddenError(AppError):
+    """Raised when a principal lacks role/capability or uses the wrong principal type (403)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Operación fuera del permiso",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_403_FORBIDDEN,
+            code="FORBIDDEN",
+            message=message,
+        )
+
+
+class NotFoundError(AppError):
+    """Raised when a resource is missing or outside the actor's non-disclosure scope (404)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Recurso no disponible",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_404_NOT_FOUND,
+            code="NOT_FOUND",
+            message=message,
+        )
+
+
+class RateLimitedError(AppError):
+    """Raised when temporary attempt limits are exceeded (429)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Límite temporal de solicitudes",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            code="RATE_LIMITED",
+            message=message,
+        )
 
 
 class MonetaryOverflowError(AppError):
@@ -146,7 +209,11 @@ def register_exception_handlers(app: FastAPI) -> None:
             correlation_id=correlation_id,
             fields=exc.fields,
         )
-        return JSONResponse(status_code=exc.status_code, content=payload)
+        return JSONResponse(
+            status_code=exc.status_code,
+            content=payload,
+            headers=exc.headers,
+        )
 
     @app.exception_handler(RequestValidationError)
     async def handle_validation_error(
@@ -183,7 +250,11 @@ def register_exception_handlers(app: FastAPI) -> None:
             message=default_message,
             correlation_id=correlation_id,
         )
-        return JSONResponse(status_code=exc.status_code, content=payload)
+        return JSONResponse(
+            status_code=exc.status_code,
+            content=payload,
+            headers=exc.headers,
+        )
 
     @app.exception_handler(Exception)
     async def handle_unhandled_exception(_request: Request, exc: Exception) -> JSONResponse:
