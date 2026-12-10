@@ -165,6 +165,36 @@ class StaleVersionError(AppError):
         )
 
 
+class FileTooLargeError(AppError):
+    """Raised when an uploaded file or multipart payload exceeds the ratified byte cap (413)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Archivo supera el máximo",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            code="FILE_TOO_LARGE",
+            message=message,
+        )
+
+
+class UnsupportedMediaError(AppError):
+    """Raised when the real or declared media type/extension is not admissible (415)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Tipo de archivo no admisible",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            code="UNSUPPORTED_MEDIA",
+            message=message,
+        )
+
+
 class VersionRequiredError(AppError):
     """Raised when a versioned mutation omits the required If-Match precondition (428)."""
 

@@ -1,4 +1,4 @@
-"""FastAPI application entrypoint for DocuFlow AI backend (IMP-005+ / IMP-008 / IMP-010)."""
+"""FastAPI application entrypoint for DocuFlow AI backend (IMP-005+ / IMP-008 / IMP-010 / 011)."""
 
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
@@ -15,6 +15,9 @@ from app.core.logging import configure_logging, get_logger
 from app.core.metrics import BackendMetricHooks
 from app.core.pagination import CursorCodec
 from app.db.session import DatabaseManager
+from app.modules.documents.routes import router as documents_router
+from app.modules.documents.service import DocumentCustodyService
+from app.modules.documents.storage import DocumentStorage
 from app.modules.expedients.routes import router as expedients_router
 from app.modules.expedients.service import ExpedientService
 from app.modules.identity.jwt_service import JwtService
@@ -62,9 +65,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             db_manager=db_manager,
             cursor_codec=cursor_codec,
         )
+        document_storage = DocumentStorage(resolved_settings.document_storage_path)
+        document_service = DocumentCustodyService(
+            settings=resolved_settings,
+            db_manager=db_manager,
+            storage=document_storage,
+            cursor_codec=cursor_codec,
+        )
 
         # Idempotently ensure the frozen DF-01 / DF-02 procedure catalog exists once migrated.
         seed_catalog_if_migrated(db_manager)
+        # Ensure custody storage directories and safely reconcile any crash-leftover orphans.
+        document_storage.ensure_directories()
+        document_service.reconcile_orphans(min_age_seconds=0.0)
 
         application.state.db = db_manager
         application.state.password_service = password_service
@@ -75,6 +88,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         application.state.auth_service = auth_service
         application.state.procedure_service = procedure_service
         application.state.expedient_service = expedient_service
+        application.state.document_storage = document_storage
+        application.state.document_service = document_service
         logger.info(
             "DocuFlow AI backend started",
             extra={
@@ -91,6 +106,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             application.state.auth_service = None
             application.state.procedure_service = None
             application.state.expedient_service = None
+            application.state.document_service = None
+            application.state.document_storage = None
             application.state.cursor_codec = None
             application.state.password_service = None
             application.state.jwt_service = None
@@ -115,6 +132,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.state.auth_service = None
     application.state.procedure_service = None
     application.state.expedient_service = None
+    application.state.document_storage = None
+    application.state.document_service = None
 
     application.add_middleware(
         CORSMiddleware,
@@ -131,6 +150,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         expose_headers=[
             "ETag",
             "X-Correlation-Id",
+            "Content-Disposition",
         ],
     )
     application.add_middleware(RequestContextMiddleware, metrics=metrics)
@@ -140,6 +160,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(auth_router)
     application.include_router(procedures_router)
     application.include_router(expedients_router)
+    application.include_router(documents_router)
     return application
 
 
