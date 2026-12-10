@@ -128,8 +128,8 @@ Write-Output "HEALTH_STATUS=$($h.StatusCode) BODY=$($h.Content) ACAO=$($h.Header
 (Invoke-WebRequest -Uri "http://127.0.0.1:3000/nginx-health" -UseBasicParsing).Content
 (Invoke-WebRequest -Uri "http://127.0.0.1:3000/config.js" -UseBasicParsing).Content
 
-# 3. Rutas SPA de producción (esperado: 200 en todas)
-foreach ($route in @("/", "/expedients", "/design-system", "/expedients/EXP-SINT-0002")) {
+# 3. Rutas SPA de producción (esperado: 200 en todas; detalle del fixture EXP-SINT-0002 resuelto por UUID)
+foreach ($route in @("/", "/expedients", "/design-system", "/expedients/00000000-0000-4000-8000-000000000102")) {
     $r = Invoke-WebRequest -Uri "http://127.0.0.1:3000$route" -UseBasicParsing
     Write-Output "SPA $route -> HTTP $($r.StatusCode)"
 }
@@ -139,7 +139,7 @@ foreach ($route in @("/", "/expedients", "/design-system", "/expedients/EXP-SINT
 
 1. Abrir Google Chrome en `http://127.0.0.1:3000`.
 2. Abrir DevTools (`F12` → pestaña **Console** y pestaña **Network**).
-3. Navegar por `/`, `/expedients`, `/expedients/EXP-SINT-0002` y `/design-system` y verificar:
+3. Navegar por `/`, `/expedients`, `/expedients/00000000-0000-4000-8000-000000000102` (fixture de `EXP-SINT-0002`; notar que un identificador no UUID como `/expedients/EXP-SINT-0002` retorna fallback SPA HTTP `200` y renderiza el 404 uniforme contractual de aplicación) y `/design-system` y verificar:
    - Renderizado correcto del Design System *Archival Precision* (notar que las vistas de negocio muestran el banner `MOCK / DESARROLLO` propio de PH-01).
    - **0 errores de consola** y **0 errores de carga del PDF worker local** (`pdf.worker.min-*.mjs`).
 4. En la consola de DevTools ejecutar una llamada real hacia FastAPI para comprobar CORS desde el navegador:

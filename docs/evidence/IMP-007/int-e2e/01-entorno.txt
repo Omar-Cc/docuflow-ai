@@ -1,0 +1,52 @@
+﻿====================================================================
+DocuFlow AI — IMP-007.2 Evidencia 01: Entorno INT/E2E (Sanitizado)
+Fecha/Hora local: 2026-12-09 19:06:42 -05:00
+====================================================================
+
+--- Sistema Operativo y PowerShell ---
+Caption: Microsoft Windows 11 Home Single Language
+Version: 10.0.26200
+BuildNumber: 26200
+OSArchitecture: 64 bits
+PowerShell: 5.1.26100.9818 (Desktop)
+
+--- Recursos observados (solo lectura, sin modificaciones) ---
+TotalRAM_GB: 15.63
+FreeRAM_GB (al iniciar): 0.9
+Disk C: Size_GB=952.22 | Free_GB=438.35
+
+--- Git ---
+git version 2.47.0.windows.1
+
+--- WSL ---
+[wsl --version] (ExitCode=0):
+Versión de WSL: 2.6.1.0
+Versión de kernel: 6.6.87.2-1
+Versión de WSLg: 1.0.66
+Versión de MSRDC: 1.2.6353
+Versión de Direct3D: 1.611.1-81528511
+Versión de DXCore: 10.0.26100.1-240331-1435.ge-release
+Versión de Windows: 10.0.26200.9974
+
+[wsl --status] (ExitCode=0):
+Distribución predeterminada: Debian
+Versión predeterminada: 2
+
+[wsl --list --verbose] (ExitCode=0):
+  NAME              STATE           VERSION
+* Debian            Running         2
+  docker-desktop    Running         2
+
+--- Docker Desktop / Engine / Compose ---
+Docker version 28.5.1, build e180ab8
+Docker Compose version v2.40.2-desktop.1
+docker info: ServerVersion=28.5.1 | OSType=linux | OperatingSystem=Docker Desktop | Arch=x86_64 | CPUs=20 | MemTotalBytes=8129773568
+Procesos Docker activos: com.docker.backend, com.docker.build, Docker Desktop
+
+--- Puertos 3000 y 8000 ---
+Ports 3000 and 8000: FREE (no active listeners)
+
+--- Herramientas preexistentes en host (sin instalaciones adicionales) ---
+Python host: Python 3.13.14
+Google Chrome instalado: True
+Microsoft Edge instalado: True

@@ -21,11 +21,21 @@
 
 ### Obligaciones obligatorias antes de distribuir código o imágenes que incorporen PyMuPDF (GATE-01 / IMP-005 / IMP-007 / IMP-033)
 
-1. **Inspección del artefacto efectivo (`IMP-005` — completada en `DEV`):** versión exacta (`2.2`), wheels `cp311-abi3`, SHA-256, `METADATA` y textos íntegros (`PYMUPDF-COPYING.txt` y `GNU_AFFERO_GPL_3.0.txt`) verificados y conservados en el repositorio.
-2. **Conservación de avisos en contenedores (`IMP-007` — implementado en `deploy/docker/backend.Dockerfile`; verificación en imagen Linux vía CI y `INT/E2E`):** `deploy/docker/backend.Dockerfile` copia explícitamente `THIRD_PARTY_NOTICES.md` (`/app/THIRD_PARTY_NOTICES.md`) y `backend/licenses/` (`/app/backend/licenses/`), con allow-list explícito en `deploy/docker/backend.Dockerfile.dockerignore`. **No se publican ni distribuyen imágenes en GHCR durante `IMP-007`** (publicación diferida a `IMP-033` tras verificación integral de obligaciones D10).
+1. **Inspección del artefacto efectivo (`IMP-005` en Windows `DEV` e `IMP-007` en Linux CI / contenedor `INT/E2E` — completada):** versión exacta (`2.2`), wheels `cp311-abi3` (`win_amd64` y `manylinux_2_28_x86_64`), SHA-256, `METADATA` y textos íntegros (`PYMUPDF-COPYING.txt` y `GNU_AFFERO_GPL_3.0.txt`) verificados y conservados en el repositorio.
+2. **Conservación de avisos en contenedores (`IMP-007` — verificado en CI Linux e `INT/E2E`):** `deploy/docker/backend.Dockerfile` copia explícitamente `THIRD_PARTY_NOTICES.md` (`/app/THIRD_PARTY_NOTICES.md`) y `backend/licenses/` (`/app/backend/licenses/`), con allow-list explícito en `deploy/docker/backend.Dockerfile.dockerignore`. **No se publican ni distribuyen imágenes en GHCR durante `IMP-007`** (publicación diferida a `IMP-033` tras verificación integral de obligaciones D10).
 3. **Acceso al código fuente correspondiente (AGPL v3 §§4–6):** toda entrega al equipo o docente (repositorio privado o imagen privada en GHCR) debe garantizar acceso al código fuente completo correspondiente y a los avisos exigidos por GNU AGPL v3. No distribuir imágenes mientras existan obligaciones abiertas.
 4. **Uso por red (AGPL v3 §13):** mantener el uso estrictamente local/académico y revisar §13 antes de habilitar cualquier acceso remoto por red sobre una versión modificada.
 5. **Escalamiento:** si se detecta cualquier incompatibilidad antes de distribuir código o imágenes, detener la distribución y elevar al responsable; no sustituir PyMuPDF silenciosamente.
+
+### Aprobación humana expresa de D10 (`IMP-007.3` — 2026-12-09)
+
+Declaración literal del responsable del proyecto registrada para `GATE-01` (sin modificar el ADR histórico [D10](docs/architecture/adr/d10-licencia-pymupdf.md)):
+
+> "Apruebo la revisión técnica de D10 correspondiente a PyMuPDF 2.2 bajo GNU AGPL v3.
+>
+> Acepto mantener el proyecto bajo las condiciones académicas definidas, conservar los avisos y textos de licencia, garantizar el acceso al código fuente correspondiente y cumplir las obligaciones aplicables antes de distribuir el software o sus imágenes.
+>
+> Esta aceptación no constituye una certificación jurídica definitiva ni elimina las obligaciones pendientes de GATE-07, IMP-033 e IMP-035."
 
 ## 2. Otras dependencias del stack autorizado (D15 / D16)
 

@@ -1,0 +1,96 @@
+﻿====================================================================
+DocuFlow AI — IMP-007.2 Evidencia 07: Persistencia tras Reinicio Backend
+Fecha/Hora local: 2026-12-09 19:11:19 -05:00
+====================================================================
+
+--- 1. Reinicio controlado ---
+Comando: docker compose restart backend
+ExitCode: 0
+Salida:  Container docuflow-ai-backend-1  Restarting
+ Container docuflow-ai-backend-1  Started
+Tiempo hasta healthy: 7.4s (healthy=True)
+
+--- 2. Estado de contenedores tras reinicio ---
+[docker compose ps]
+NAME                     IMAGE                        COMMAND                  SERVICE    CREATED         STATUS                   PORTS
+docuflow-ai-backend-1    docuflow-ai/backend:local    "/usr/local/bin/back…"   backend    3 minutes ago   Up 6 seconds (healthy)   127.0.0.1:8000->8000/tcp
+docuflow-ai-frontend-1   docuflow-ai/frontend:local   "/usr/local/bin/fron…"   frontend   3 minutes ago   Up 3 minutes (healthy)   127.0.0.1:3000->8080/tcp
+
+[docker inspect docuflow-ai-backend-1]
+Antes del reinicio:   Status=running | Health=healthy | RestartCount=0 | StartedAt=2026-12-10T00:07:56.707407959Z
+Despues del reinicio: Status=running | Health=healthy | RestartCount=0 | StartedAt=2026-12-10T00:11:12.458062404Z
+
+--- 3. Healthcheck HTTP tras reinicio ---
+GET http://127.0.0.1:8000/health -> HTTP 200 | Body: {"status":"ok"}
+
+--- 4. Consulta SQLite (solo lectura) tras reinicio ---
+ExitCode: 0
+Resultado:
+{
+  "database_path": "/data/db/docuflow.db",
+  "exists": true,
+  "size_bytes": 417792,
+  "inode": 615101,
+  "mtime": 1796861278.441878,
+  "journal_mode": "delete",
+  "alembic_versions": [
+    "0001_initial_schema"
+  ],
+  "domain_table_count": 22,
+  "domain_tables": [
+    "audit_logs",
+    "automation_attempts",
+    "automation_jobs",
+    "document_revisions",
+    "documents",
+    "expedients",
+    "extraction_corrections",
+    "extraction_results",
+    "idempotency_requests",
+    "notification_attempts",
+    "notifications",
+    "outbox",
+    "procedure_requirements",
+    "procedure_types",
+    "processing_attempts",
+    "processing_jobs",
+    "reviews",
+    "revision_documents",
+    "users",
+    "validation_results",
+    "validation_runs",
+    "workflow_events"
+  ],
+  "total_domain_rows": 0
+}
+
+--- 5. Logs recientes de backend (ultimas 25 lineas) ---
+backend-1  | {"timestamp":"2026-12-10T00:10:35Z","level":"INFO","logger":"docuflow.app.api.middleware","message":"HTTP request completed","correlation_id":"d68c6043-f83d-4b9a-b9df-53f63e3ce6ce","event":"http_request","method":"GET","path":"/health","route":"/health","status_code":200,"duration_ms":1.22}
+backend-1  | INFO:     127.0.0.1:44706 - "GET /health HTTP/1.1" 200 OK
+backend-1  | {"timestamp":"2026-12-10T00:10:50Z","level":"INFO","logger":"docuflow.app.api.middleware","message":"HTTP request completed","correlation_id":"5d57c316-23ff-4abf-af47-a077465e4c7d","event":"http_request","method":"GET","path":"/health","route":"/health","status_code":200,"duration_ms":1.01}
+backend-1  | INFO:     127.0.0.1:46932 - "GET /health HTTP/1.1" 200 OK
+backend-1  | {"timestamp":"2026-12-10T00:11:05Z","level":"INFO","logger":"docuflow.app.api.middleware","message":"HTTP request completed","correlation_id":"7c9b403b-2e2b-46ad-be01-d0d5d4ca726d","event":"http_request","method":"GET","path":"/health","route":"/health","status_code":200,"duration_ms":1.18}
+backend-1  | INFO:     192.168.80.1:33542 - "GET /health HTTP/1.1" 200 OK
+backend-1  | {"timestamp":"2026-12-10T00:11:11Z","level":"INFO","logger":"docuflow.app.api.middleware","message":"HTTP request completed","correlation_id":"6f82b08c-bf69-4320-acdd-a9893bf48200","event":"http_request","method":"GET","path":"/health","route":"/health","status_code":200,"duration_ms":1.46}
+backend-1  | INFO:     Shutting down
+backend-1  | INFO:     Waiting for application shutdown.
+backend-1  | {"timestamp":"2026-12-10T00:11:11Z","level":"INFO","logger":"docuflow.app.main","message":"DocuFlow AI backend stopped","correlation_id":"9ee62f98-1e08-45b6-a795-739bd7e4c184","event":"app_shutdown"}
+backend-1  | INFO:     Application shutdown complete.
+backend-1  | INFO:     Finished server process [1]
+backend-1  | [docuflow-backend] Applying Alembic migrations (upgrade head)...
+backend-1  | INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+backend-1  | INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+backend-1  | [docuflow-backend] Starting Uvicorn single-process ASGI server (D08) on 0.0.0.0:8000...
+backend-1  | INFO:     Started server process [1]
+backend-1  | INFO:     Waiting for application startup.
+backend-1  | {"timestamp":"2026-12-10T00:11:14Z","level":"INFO","logger":"docuflow.app.main","message":"DocuFlow AI backend started","correlation_id":"da52fb0a-4657-4865-88d0-6ba56ce97d73","event":"app_startup","app_env":"local","contract_version":"1.0.0"}
+backend-1  | INFO:     Application startup complete.
+backend-1  | INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+backend-1  | INFO:     127.0.0.1:37466 - "GET /health HTTP/1.1" 200 OK
+backend-1  | {"timestamp":"2026-12-10T00:11:17Z","level":"INFO","logger":"docuflow.app.api.middleware","message":"HTTP request completed","correlation_id":"e94339f3-0a46-4d73-93a1-17a506493b2e","event":"http_request","method":"GET","path":"/health","route":"/health","status_code":200,"duration_ms":11.05}
+backend-1  | INFO:     192.168.80.1:50890 - "GET /health HTTP/1.1" 200 OK
+backend-1  | {"timestamp":"2026-12-10T00:11:19Z","level":"INFO","logger":"docuflow.app.api.middleware","message":"HTTP request completed","correlation_id":"5e96c38d-e8dc-4fd2-b855-3305442c1181","event":"http_request","method":"GET","path":"/health","route":"/health","status_code":200,"duration_ms":1.1}
+
+--- 6. Diferenciacion tecnica (Seccion 11) ---
+- Persistencia de archivo SQLite, esquema (22 tablas de dominio) y revision Alembic (0001_initial_schema) en volumen persistente docuflow-ai_docuflow_sqlite_data: VERIFICADA en ejecucion real tras docker compose restart backend (mismo inode/archivo conservado, sin recrear migracion inicial).
+- Persistencia efectiva de registros sinteticos de negocio/auditoria: NO EJERCITADA en esta validacion INT/E2E, dado que deploy/int-e2e-guide.md define exclusivamente consulta solo lectura del esquema/Alembic en PH-01 y los endpoints de negocio se implementan a partir de PH-02 (IMP-008+). No se insertaron filas ficticias fuera de los contratos.

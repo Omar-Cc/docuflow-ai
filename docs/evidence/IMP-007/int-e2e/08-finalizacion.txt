@@ -1,0 +1,65 @@
+﻿====================================================================
+DocuFlow AI — IMP-007.2 Evidencia 08: Finalizacion Segura y Estado Git
+Fecha/Hora local: 2026-12-09 19:12:35 -05:00
+====================================================================
+
+--- 1. Detencion segura del stack (sin -v, sin prune) ---
+Comando: docker compose down
+ExitCode: 0
+Salida:
+ Container docuflow-ai-frontend-1  Stopping
+ Container docuflow-ai-frontend-1  Stopped
+ Container docuflow-ai-frontend-1  Removing
+ Container docuflow-ai-frontend-1  Removed
+ Container docuflow-ai-backend-1  Stopping
+ Container docuflow-ai-backend-1  Stopped
+ Container docuflow-ai-backend-1  Removing
+ Container docuflow-ai-backend-1  Removed
+ Network docuflow-ai_docuflow_internal  Removing
+ Network docuflow-ai_docuflow_internal  Removed
+
+--- 2. Estado final de contenedores [docker compose ps -a] ---
+NAME      IMAGE     COMMAND   SERVICE   CREATED   STATUS    PORTS
+
+--- 3. Volumenes persistentes conservados ---
+VOLUME NAME                           DRIVER
+docuflow-ai_docuflow_documents_data   local
+docuflow-ai_docuflow_sqlite_data      local
+
+--- 4. Imagenes locales conservadas ---
+REPOSITORY             TAG       SIZE
+docuflow-ai/frontend   local     98.4MB
+docuflow-ai/backend    local     682MB
+
+--- 5. Puertos 3000 y 8000 tras detencion ---
+
+LocalAddress LocalPort    State
+------------ ---------    -----
+127.0.0.1         8000 TimeWait
+
+
+
+
+--- 6. Estado final de Git (C:\Proyectos\docuflow-ai) ---
+[git rev-parse HEAD]
+19b725e024c92a071206ba62869f28967bb4a15b
+
+[git status -sb]
+## feat/imp-007-compose-ci...origin/feat/imp-007-compose-ci
+
+[git status --ignored -s]
+!! .env
+
+[git diff --stat]
+(sin cambios rastreados)
+
+--- 7. Comprobaciones de cierre (AGENTS.md) ---
+[python scripts/verify_roadmap.py] (ExitCode=0)
+OK: 58 fragmentos; 35 fichas; reconstrucción byte a byte idéntica; Word íntegro.
+SHA-256 roadmap: c079f417fb4d4c11d33c0da9fb118b9d4dfa9403aa11f986a4e9d6a586d11de9
+
+[python scripts/verify_contracts.py] (ExitCode=0)
+OK: manifest v1.0.0 — 18/18 artefactos congelados verificados por SHA-256.
+
+[python scripts/check_secrets_guard.py --tracked] (ExitCode=0)
+OK: guard de secretos (--tracked) superado sobre 320 archivos; .env ignorado.

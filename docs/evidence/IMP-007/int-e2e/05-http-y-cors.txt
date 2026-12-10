@@ -1,0 +1,91 @@
+﻿====================================================================
+DocuFlow AI — IMP-007.2 Evidencia 05: Pruebas HTTP, CORS, SPA y Worker
+Fecha/Hora local: 2026-12-09 19:08:40 -05:00
+====================================================================
+
+--- 1. Verificador oficial [scripts/verify_integration_smoke.py] ---
+Comando: python scripts/verify_integration_smoke.py --backend-url http://127.0.0.1:8000 --frontend-url http://127.0.0.1:3000 --allowed-origin http://127.0.0.1:3000 --expect-nginx
+ExitCode: 0
+Salida:
+[PASS] Backend GET /health -> 200 ok + X-Correlation-Id + CORS (http://127.0.0.1:3000)
+[PASS] Backend CORS preflight OPTIONS (http://127.0.0.1:3000) -> 200
+[PASS] Backend CORS rejects unauthorized origin
+[PASS] Backend contractual 404 NOT_FOUND sanitized response
+[PASS] Backend contractual 405 BAD_REQUEST sanitized response
+[PASS] Frontend GET /nginx-health -> 200 ok
+[PASS] Frontend GET / -> 200 HTML shell rendered
+[PASS] Frontend GET /config.js -> 200 public config (http://127.0.0.1:8000)
+[PASS] Frontend SPA fallback routes (/expedients, /design-system, /expedients/EXP-SINT-0002) -> 200
+[PASS] Frontend local PDF worker (pdf.worker.min-CIqJB0yW.mjs) -> 200 application/javascript
+OK: All DocuFlow AI HTTP integration smoke checks passed.
+
+--- 2. Observaciones HTTP detalladas (Esperado vs Observado) ---
+[Backend GET /health con Origin permitido y X-Correlation-Id]
+URL: http://127.0.0.1:8000/health
+HTTP Status: 200 (esperado: 200)
+Body: {"status":"ok"} (esperado: {"status":"ok"})
+X-Correlation-Id enviado:  00000000-0000-4000-8000-000000000707
+X-Correlation-Id devuelto: 00000000-0000-4000-8000-000000000707
+Access-Control-Allow-Origin: http://127.0.0.1:3000 (esperado: http://127.0.0.1:3000)
+
+[Backend OPTIONS /health (Preflight CORS)]
+HTTP Status: 200 (esperado: 200)
+Access-Control-Allow-Origin: http://127.0.0.1:3000
+Access-Control-Allow-Methods: GET, POST, PATCH, OPTIONS
+
+[Backend GET /health con Origin no autorizado (http://unauthorized.example)]
+HTTP Status: 200 (esperado: 200)
+Access-Control-Allow-Origin: (ausente - correcto)
+
+[Frontend GET /nginx-health]
+HTTP Status: 200 (esperado: 200)
+Body: ok (esperado: ok)
+
+[Frontend GET /config.js]
+HTTP Status: 200 (esperado: 200)
+Content-Type: application/javascript
+Body:
+window.__DOCUFLOW_CONFIG__ = {
+  apiPublicBaseUrl: "http://127.0.0.1:8000"
+};
+
+[Frontend Rutas SPA]
+GET / -> HTTP 200 | Content-Type=text/html | has_root=True | has_config_js=True
+GET /expedients -> HTTP 200 | Content-Type=text/html | has_root=True | has_config_js=True
+GET /expedients/EXP-SINT-0002 -> HTTP 200 | Content-Type=text/html | has_root=True | has_config_js=True
+GET /design-system -> HTTP 200 | Content-Type=text/html | has_root=True | has_config_js=True
+
+[Frontend PDF Worker Local]
+GET /assets/pdf.worker.min-CIqJB0yW.mjs -> HTTP 200 | Content-Type=application/javascript | Content-Length=1271915 bytes
+
+
+--- 3. Validacion real en navegador (Google Chrome Headless CDP) ---
+Navegador: Chrome/158.0.8127.108
+Config runtime en ventana (window.__DOCUFLOW_CONFIG__): {"apiPublicBaseUrl":"http://127.0.0.1:8000"}
+
+[Fetch real desde origen frontend hacia backend GET /health]
+Origin: http://127.0.0.1:3000
+URL: http://127.0.0.1:8000/health
+HTTP Status: 200 (ok=true)
+Body: {"status":"ok"}
+
+[Resumen de errores en consola y red]
+Console errors:   0
+Console warnings: 0
+JS exceptions:    0
+Failed requests:  0
+HTTP >= 400:      0
+
+
+
+
+
+[Rutas SPA renderizadas y capturas reales en screenshots/]
+- / | screenshot=01-home.png | title="DocuFlow AI — Gestión Documental y Automatización Administrativa" | rootChildren=1 | textChars=3170 | headings=["Espacio operativo de DocuFlow AI"] | errors=0/0
+- /expedients | screenshot=02-expedients.png | title="DocuFlow AI — Gestión Documental y Automatización Administrativa" | rootChildren=1 | textChars=1834 | headings=["Expedientes administrativos"] | errors=0/0
+- /expedients/EXP-SINT-0002 | screenshot=03-expedient-detail.png | title="DocuFlow AI — Gestión Documental y Automatización Administrativa" | rootChildren=1 | textChars=846 | headings=[] | errors=0/0
+- /design-system | screenshot=04-design-system.png | title="DocuFlow AI — Gestión Documental y Automatización Administrativa" | rootChildren=1 | textChars=1593 | headings=["Design System de DocuFlow AI"] | errors=0/0
+
+[Comprobacion adicional de detalle por UUID de EXP-SINT-0002]
+- /expedients/00000000-0000-4000-8000-000000000102 | screenshot=05-expedient-detail-uuid.png | headings=["EXP-SINT-0002"] | consoleErrors=0 | exceptions=0
+  Nota: /expedients/EXP-SINT-0002 (indicado en guia/prompt) confirma el fallback SPA HTTP 200 y renderiza la vista contractual "Expediente no disponible (HTTP 404 uniforme)" porque el router resuelve el detalle por UUID del fixture (00000000-0000-4000-8000-000000000102), no por codigo humano.
