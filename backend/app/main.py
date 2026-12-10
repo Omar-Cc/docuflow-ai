@@ -9,12 +9,17 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.middleware import RequestContextMiddleware
 from app.api.routes.health import router as health_router
 from app.core.config import Settings, load_settings
-from app.core.constants import CONTRACT_VERSION
+from app.core.constants import CONTRACT_VERSION, AppEnvironment
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging, get_logger
 from app.core.metrics import BackendMetricHooks
 from app.core.pagination import CursorCodec
 from app.db.session import DatabaseManager
+from app.modules.ai.gemini_adapter import GeminiDocumentAiAdapter
+from app.modules.ai.ports import DocumentAiPort
+from app.modules.ai.routes import router as ai_router
+from app.modules.ai.service import AiWorkflowService
+from app.modules.ai.worker import AiProcessingWorker
 from app.modules.documents.routes import router as documents_router
 from app.modules.documents.service import DocumentCustodyService
 from app.modules.documents.storage import DocumentStorage
@@ -33,7 +38,11 @@ from app.modules.procedures.service import ProcedureService
 logger = get_logger(__name__)
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    *,
+    ai_port: DocumentAiPort | None = None,
+) -> FastAPI:
     """Build and configure the modular monolith FastAPI application."""
     resolved_settings = settings or load_settings()
     configure_logging(debug=resolved_settings.app_debug)
@@ -72,12 +81,30 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             storage=document_storage,
             cursor_codec=cursor_codec,
         )
+        resolved_ai_port: DocumentAiPort = ai_port or GeminiDocumentAiAdapter(resolved_settings)
+        ai_worker = AiProcessingWorker(
+            settings=resolved_settings,
+            db_manager=db_manager,
+            storage=document_storage,
+            ai_port=resolved_ai_port,
+            metrics=metrics,
+        )
+        ai_workflow_service = AiWorkflowService(
+            settings=resolved_settings,
+            db_manager=db_manager,
+            cursor_codec=cursor_codec,
+            worker=ai_worker,
+        )
 
         # Idempotently ensure the frozen DF-01 / DF-02 procedure catalog exists once migrated.
         seed_catalog_if_migrated(db_manager)
         # Ensure custody storage directories and safely reconcile any crash-leftover orphans.
         document_storage.ensure_directories()
         document_service.reconcile_orphans(min_age_seconds=0.0)
+        # Recover any expired AI leases left open after an abrupt restart (D01 / A07).
+        ai_worker.recover_expired_leases()
+        if resolved_settings.app_env != AppEnvironment.TEST:
+            ai_worker.start()
 
         application.state.db = db_manager
         application.state.password_service = password_service
@@ -90,6 +117,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         application.state.expedient_service = expedient_service
         application.state.document_storage = document_storage
         application.state.document_service = document_service
+        application.state.ai_worker = ai_worker
+        application.state.ai_workflow_service = ai_workflow_service
         logger.info(
             "DocuFlow AI backend started",
             extra={
@@ -101,6 +130,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         try:
             yield
         finally:
+            await ai_worker.stop()
             db_manager.dispose()
             application.state.db = None
             application.state.auth_service = None
@@ -108,6 +138,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             application.state.expedient_service = None
             application.state.document_service = None
             application.state.document_storage = None
+            application.state.ai_worker = None
+            application.state.ai_workflow_service = None
             application.state.cursor_codec = None
             application.state.password_service = None
             application.state.jwt_service = None
@@ -134,6 +166,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.state.expedient_service = None
     application.state.document_storage = None
     application.state.document_service = None
+    application.state.ai_worker = None
+    application.state.ai_workflow_service = None
 
     application.add_middleware(
         CORSMiddleware,
@@ -161,6 +195,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(procedures_router)
     application.include_router(expedients_router)
     application.include_router(documents_router)
+    application.include_router(ai_router)
     return application
 
 

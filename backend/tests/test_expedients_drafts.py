@@ -493,13 +493,11 @@ def test_deferred_e01_e08_and_out_of_scope_routes_remain_unexposed(
         assert r_e08.status_code == 404
         assert r_e08.json()["code"] == "NOT_FOUND"
 
-        # Submit/process (IMP-013) and validations/review (IMP-017/019) remain 404
-        for method, path in (
-            ("POST", f"/api/v1/expedients/{exp_id}/submit"),
-            ("POST", f"/api/v1/expedients/{exp_id}/process"),
-            ("GET", f"/api/v1/expedients/{exp_id}/validations"),
-            ("POST", f"/api/v1/expedients/{exp_id}/review"),
-        ):
-            r_future = client.request(method, path, headers=sol_headers)
-            assert r_future.status_code == 404
-            assert r_future.json()["code"] == "NOT_FOUND"
+        # Review (IMP-019) remains 404 until Block B
+        r_future = client.request(
+            "POST",
+            f"/api/v1/expedients/{exp_id}/review",
+            headers=sol_headers,
+        )
+        assert r_future.status_code == 404
+        assert r_future.json()["code"] == "NOT_FOUND"
