@@ -493,11 +493,5 @@ def test_deferred_e01_e08_and_out_of_scope_routes_remain_unexposed(
         assert r_e08.status_code == 404
         assert r_e08.json()["code"] == "NOT_FOUND"
 
-        # Review (IMP-019) remains 404 until Block B
-        r_future = client.request(
-            "POST",
-            f"/api/v1/expedients/{exp_id}/review",
-            headers=sol_headers,
-        )
-        assert r_future.status_code == 404
-        assert r_future.json()["code"] == "NOT_FOUND"
+        # E01 (PATCH /api/v1/expedients/{id}) remains permanently deferred per manifest v1.0.0.
+        assert r_e01.status_code == 405
