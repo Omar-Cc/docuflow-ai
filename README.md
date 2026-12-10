@@ -2,7 +2,7 @@
 
 Repositorio privado académico del MVP 1.0 de **DocuFlow AI** (`https://github.com/Omar-Cc/docuflow-ai`), orientado a la recepción, clasificación/extracción multimodal con IA, validación determinista, revisión humana y automatización administrativa (UiPath Attended + n8n/Resend) de trámites **DF-01 (Reembolsos)** y **DF-02 (Adquisiciones)**.
 
-> **Estado actual:** `PH-00` conserva contratos `v1.0.0` congelados (`18/18` SHA-256) y `GATE-00` en **avance condicionado autorizado** (ítems `PH-01` resueltos; pendientes `UP-05`/`UP-08`, `PF-24` GHCR, distribución y excepciones documentales trasladados a `PH-05`/`PH-07`/`PH-08`). `PH-01` (`IMP-004`–`IMP-007`) está integrado en `main` (PR #1 `755e68c`) con **`GATE-01` cerrado formalmente (`PASS`)**. En `PH-02`, **`IMP-008` (PR #3 `83b9641`), `IMP-010` (PR #4 `df96407`), `IMP-009` (PR #5 `a3027d4`) e `IMP-011` (PR #6 `1239f11`) están integradas y verificadas en `main`** (CI `4/4 PASS` en `run 48462084027`), dejando **`IMP-012` (`AGY-02`) lista** en `feat/imp-012-document-intake` (**`GATE-02` permanece pendiente**). Ver [estado de implementación](docs/roadmap/implementation-status.md).
+> **Estado actual:** `PH-00` conserva contratos `v1.0.0` congelados (`18/18` SHA-256) y `GATE-00` en **avance condicionado autorizado** (ítems `PH-01` resueltos; pendientes `UP-05`/`UP-08`, `PF-24` GHCR, distribución y excepciones documentales trasladados a `PH-05`/`PH-07`/`PH-08`). `PH-01` (`IMP-004`–`IMP-007`) está integrado en `main` (PR #1 `755e68c`) con **`GATE-01` cerrado formalmente (`PASS`)**. **`PH-02` (`IMP-008`–`IMP-012`) está completada e integrada en `main`** (`PR #3`–`PR #7`, último merge `72168ca`, CI `4/4 PASS` en `run 48472718589`) con **`GATE-02` cerrado formalmente (`PASS`)** ([registro GATE-02](docs/evidence/GATE-02/README.md)). **`PH-03` preparada** con **`IMP-013` (`AGY-01`) lista** en `feat/imp-013-ai-workflow` (aún sin iniciar implementación; `GATE-03` pendiente). Ver [estado de implementación](docs/roadmap/implementation-status.md).
 
 ---
 
@@ -111,8 +111,8 @@ Consultar [deploy/README.md](deploy/README.md) y la [guía ejecutable INT/E2E](d
 ## Desarrollo paralelo mediante Git Worktrees
 
 - **Directorio de integración (`main`):** `docuflow-ai` (reservado a integración controlada).
-- **AGY-01 — Backend (sobre `main` integrado; `IMP-013` aún no iniciada):** directorio hermano `../docuflow-ai-backend`.
-- **AGY-02 — Frontend (`IMP-012` lista):** rama `feat/imp-012-document-intake` en directorio hermano `../docuflow-ai-frontend`.
+- **AGY-01 — Backend (`IMP-013` lista; aún sin iniciar):** rama `feat/imp-013-ai-workflow` en directorio hermano `../docuflow-ai-backend`.
+- **AGY-02 — Frontend (sobre `main` integrado; `IMP-018` aún no iniciada):** directorio hermano `../docuflow-ai-frontend` (conservando `feat/imp-012-document-intake` y ramas históricas).
 
 Consultar [AGENTS.md](AGENTS.md), [docs/quality/coding-standards.md](docs/quality/coding-standards.md) y [docs/handoffs/IMP-004.md](docs/handoffs/IMP-004.md) antes de iniciar trabajo en cualquiera de las ramas.
 
