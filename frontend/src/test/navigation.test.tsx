@@ -36,9 +36,36 @@ describe("TanStack Router navigation & RBAC matrix (Authenticated)", () => {
   });
 
   it("allows EVALUADOR to access Dashboard (ASSIGNED) while blocking Admin-only routes", async () => {
-    renderAuthenticatedApp("/dashboard", "EVALUADOR");
+    renderAuthenticatedApp("/dashboard", "EVALUADOR", {
+      customFetch: async (input) => {
+        const url = new URL(String(input));
+        if (url.pathname === "/api/v1/auth/me") {
+          return jsonResponse(MOCK_ACTORS.EVALUADOR);
+        }
+        if (url.pathname === "/api/v1/dashboard/summary") {
+          return jsonResponse({
+            total: 4,
+            registered: 1,
+            observed: 1,
+            pending: 2,
+            scope: "ASSIGNED",
+          });
+        }
+        if (url.pathname === "/api/v1/expedients") {
+          return jsonResponse({ items: [], nextCursor: null });
+        }
+        return jsonResponse(
+          {
+            code: "NOT_FOUND",
+            message: "No encontrado",
+            correlationId: "00000000-0000-4000-8000-000000000404",
+          },
+          { status: 404 },
+        );
+      },
+    });
 
-    expect(await screen.findByText(/resumen agregado sintético \(assigned\)/i)).toBeInTheDocument();
+    expect(await screen.findByText(/resumen agregado real \(assigned\)/i)).toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: /automatización y notificaciones/i }),
     ).not.toBeInTheDocument();
