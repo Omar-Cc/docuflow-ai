@@ -118,6 +118,68 @@ class NotFoundError(AppError):
         )
 
 
+class BadRequestError(AppError):
+    """Raised when a request is structurally malformed or invalid (400)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Solicitud malformada",
+        fields: list[FieldIssue] | None = None,
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            code="BAD_REQUEST",
+            message=message,
+            fields=fields,
+        )
+
+
+class ConflictError(AppError):
+    """Raised on state, attempt, or idempotency payload conflict (409)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Conflicto de estado, intento o idempotencia",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_409_CONFLICT,
+            code="CONFLICT",
+            message=message,
+        )
+
+
+class StaleVersionError(AppError):
+    """Raised when If-Match version does not match current resource version (412)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Versión obsoleta",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_412_PRECONDITION_FAILED,
+            code="STALE_VERSION",
+            message=message,
+        )
+
+
+class VersionRequiredError(AppError):
+    """Raised when a versioned mutation omits the required If-Match precondition (428)."""
+
+    def __init__(
+        self,
+        *,
+        message: str = "Precondición If-Match requerida",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_428_PRECONDITION_REQUIRED,
+            code="VERSION_REQUIRED",
+            message=message,
+        )
+
+
 class RateLimitedError(AppError):
     """Raised when temporary attempt limits are exceeded (429)."""
 

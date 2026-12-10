@@ -1,4 +1,4 @@
-"""FastAPI application entrypoint for DocuFlow AI backend (IMP-005+ & DocuIdentity IMP-008)."""
+"""FastAPI application entrypoint for DocuFlow AI backend (IMP-005+ / IMP-008 / IMP-010)."""
 
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
@@ -13,13 +13,19 @@ from app.core.constants import CONTRACT_VERSION
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging, get_logger
 from app.core.metrics import BackendMetricHooks
+from app.core.pagination import CursorCodec
 from app.db.session import DatabaseManager
+from app.modules.expedients.routes import router as expedients_router
+from app.modules.expedients.service import ExpedientService
 from app.modules.identity.jwt_service import JwtService
 from app.modules.identity.passwords import PasswordService
 from app.modules.identity.rate_limit import LoginRateLimiter
 from app.modules.identity.routes import router as auth_router
 from app.modules.identity.service import AuthService
 from app.modules.identity.technical import TechnicalAuthenticator
+from app.modules.procedures.routes import router as procedures_router
+from app.modules.procedures.seed import seed_catalog_if_migrated
+from app.modules.procedures.service import ProcedureService
 
 logger = get_logger(__name__)
 
@@ -41,6 +47,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         jwt_service = JwtService(resolved_settings)
         technical_authenticator = TechnicalAuthenticator(resolved_settings, jwt_service)
         rate_limiter = LoginRateLimiter()
+        cursor_codec = CursorCodec(resolved_settings)
         auth_service = AuthService(
             settings=resolved_settings,
             db_manager=db_manager,
@@ -49,12 +56,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             technical_authenticator=technical_authenticator,
             rate_limiter=rate_limiter,
         )
+        procedure_service = ProcedureService(db_manager=db_manager)
+        expedient_service = ExpedientService(
+            settings=resolved_settings,
+            db_manager=db_manager,
+            cursor_codec=cursor_codec,
+        )
+
+        # Idempotently ensure the frozen DF-01 / DF-02 procedure catalog exists once migrated.
+        seed_catalog_if_migrated(db_manager)
+
         application.state.db = db_manager
         application.state.password_service = password_service
         application.state.jwt_service = jwt_service
         application.state.technical_authenticator = technical_authenticator
         application.state.rate_limiter = rate_limiter
+        application.state.cursor_codec = cursor_codec
         application.state.auth_service = auth_service
+        application.state.procedure_service = procedure_service
+        application.state.expedient_service = expedient_service
         logger.info(
             "DocuFlow AI backend started",
             extra={
@@ -69,6 +89,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             db_manager.dispose()
             application.state.db = None
             application.state.auth_service = None
+            application.state.procedure_service = None
+            application.state.expedient_service = None
+            application.state.cursor_codec = None
             application.state.password_service = None
             application.state.jwt_service = None
             application.state.technical_authenticator = None
@@ -90,6 +113,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.state.metrics = metrics
     application.state.db = None
     application.state.auth_service = None
+    application.state.procedure_service = None
+    application.state.expedient_service = None
 
     application.add_middleware(
         CORSMiddleware,
@@ -103,12 +128,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "Idempotency-Key",
             "X-Correlation-Id",
         ],
+        expose_headers=[
+            "ETag",
+            "X-Correlation-Id",
+        ],
     )
     application.add_middleware(RequestContextMiddleware, metrics=metrics)
 
     register_exception_handlers(application)
     application.include_router(health_router)
     application.include_router(auth_router)
+    application.include_router(procedures_router)
+    application.include_router(expedients_router)
     return application
 
 
