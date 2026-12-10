@@ -2,7 +2,7 @@
 
 Repositorio privado académico del MVP 1.0 de **DocuFlow AI** (`https://github.com/Omar-Cc/docuflow-ai`), orientado a la recepción, clasificación/extracción multimodal con IA, validación determinista, revisión humana y automatización administrativa (UiPath Attended + n8n/Resend) de trámites **DF-01 (Reembolsos)** y **DF-02 (Adquisiciones)**.
 
-> **Estado actual:** `PH-00` conserva contratos `v1.0.0` congelados (`18/18` SHA-256) y `GATE-00` en **avance condicionado autorizado** (ítems `PH-01` resueltos; pendientes `UP-05`/`UP-08`, `PF-24` GHCR, distribución y excepciones documentales trasladados a `PH-05`/`PH-07`/`PH-08`). **`PH-01` (`IMP-004`–`IMP-007`) está integrado en `main` (PR #1 `755e68c`) y `GATE-01` cerrado formalmente (`PASS`)**, habilitando el inicio de `PH-02` (`IMP-008`). Ver [estado de implementación](docs/roadmap/implementation-status.md).
+> **Estado actual:** `PH-00` conserva contratos `v1.0.0` congelados (`18/18` SHA-256) y `GATE-00` en **avance condicionado autorizado** (ítems `PH-01` resueltos; pendientes `UP-05`/`UP-08`, `PF-24` GHCR, distribución y excepciones documentales trasladados a `PH-05`/`PH-07`/`PH-08`). `PH-01` (`IMP-004`–`IMP-007`) está integrado en `main` (PR #1 `755e68c`) con **`GATE-01` cerrado formalmente (`PASS`)**. En `PH-02`, **`IMP-008` (`DocuIdentity`) está integrada y verificada en `main` (PR #3 `83b9641`)**, desbloqueando `IMP-009` (`AGY-02`) e `IMP-010` (`AGY-01`) en paralelo (`GATE-02` permanece pendiente). Ver [estado de implementación](docs/roadmap/implementation-status.md).
 
 ---
 
