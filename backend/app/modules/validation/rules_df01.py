@@ -510,8 +510,7 @@ def evaluate_df01_rules(
                 outcome=ValidationOutcome.PENDING,
                 severity=ValidationSeverity.BLOCK,
                 message=(
-                    "Fechas pendientes de verificación para RN-R04: "
-                    f"{', '.join(missing_dates)}."
+                    f"Fechas pendientes de verificación para RN-R04: {', '.join(missing_dates)}."
                 ),
                 evidence={
                     "submissionLocalDate": submission_local_date.isoformat(),
