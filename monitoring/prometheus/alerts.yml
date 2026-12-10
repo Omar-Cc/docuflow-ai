@@ -1,0 +1,50 @@
+groups:
+  - name: docuflow-infrastructure
+    rules:
+      - alert: DocuFlowBackendDown
+        expr: up{job="docuflow-backend"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          component: backend
+        annotations:
+          summary: "DocuFlow AI backend unreachable on /metrics"
+          description: "Prometheus cannot scrape backend:8000/metrics for more than 1 minute."
+
+      - alert: DocuFlowN8nDown
+        expr: up{job="docuflow-n8n"} == 0
+        for: 2m
+        labels:
+          severity: warning
+          component: n8n
+        annotations:
+          summary: "DocuFlow AI n8n metrics endpoint unreachable"
+          description: "Prometheus cannot scrape n8n:5678/metrics for more than 2 minutes (verify automation profile)."
+
+      - alert: DocuFlowHighHttp5xxRate
+        expr: >
+          sum(rate(docuflow_http_requests_total{status_class="5xx"}[5m]))
+          /
+          clamp_min(sum(rate(docuflow_http_requests_total[5m])), 1e-9)
+          > 0.05
+        for: 5m
+        labels:
+          severity: critical
+          component: backend
+        annotations:
+          summary: "High HTTP 5xx ratio in DocuFlow AI backend"
+          description: "More than 5% of HTTP requests returned 5xx over the last 5 minutes."
+
+      - alert: DocuFlowHighHttpLatencyP95
+        expr: >
+          histogram_quantile(
+            0.95,
+            sum(rate(docuflow_http_request_duration_seconds_bucket[5m])) by (le)
+          ) > 2
+        for: 5m
+        labels:
+          severity: warning
+          component: backend
+        annotations:
+          summary: "Backend p95 HTTP latency above 2 seconds"
+          description: "Observed p95 HTTP request latency exceeded 2s over the last 5 minutes."
