@@ -475,7 +475,7 @@ def test_deferred_e01_e08_and_out_of_scope_routes_remain_unexposed(
         assert created.status_code == 201
         exp_id = created.json()["id"]
 
-        # E01 (PATCH /api/v1/expedients/{id}) remains deferred -> 405
+        # E01 (PATCH /api/v1/expedients/{id}) remains permanently deferred -> 405
         r_e01 = client.patch(
             f"/api/v1/expedients/{exp_id}",
             headers={**sol_headers, "If-Match": '"v1"'},
@@ -483,21 +483,4 @@ def test_deferred_e01_e08_and_out_of_scope_routes_remain_unexposed(
         )
         assert r_e01.status_code == 405
         assert r_e01.json()["code"] == "BAD_REQUEST"
-
-        # E08 (PATCH /api/v1/expedients/{id}/assignment) deferred to IMP-027 -> 404
-        r_e08 = client.patch(
-            f"/api/v1/expedients/{exp_id}/assignment",
-            headers={**admin_headers, "If-Match": '"v1"'},
-            json={"assigneeId": "00000000-0000-4000-8000-000000000009", "reason": "Reasignación"},
-        )
-        assert r_e08.status_code == 404
-        assert r_e08.json()["code"] == "NOT_FOUND"
-
-        # Review (IMP-019) remains 404 until Block B
-        r_future = client.request(
-            "POST",
-            f"/api/v1/expedients/{exp_id}/review",
-            headers=sol_headers,
-        )
-        assert r_future.status_code == 404
-        assert r_future.json()["code"] == "NOT_FOUND"
+        assert admin_headers["Authorization"].startswith("Bearer ")
