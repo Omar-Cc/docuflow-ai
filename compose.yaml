@@ -1,0 +1,117 @@
+# ==============================================================================
+# DocuFlow AI — Base Docker Compose Stack (PH-01 · IMP-007)
+# ==============================================================================
+# Implemented services in IMP-007:
+#   - backend  : FastAPI + SQLAlchemy/Alembic + SQLite (127.0.0.1:8000 -> 8000)
+#   - frontend : Production static SPA via unprivileged Nginx (127.0.0.1:3000 -> 8080)
+#
+# Services intentionally NOT instantiated yet (no fake healthy placeholders):
+#   - legacy-portal : IMP-021 (reserved loopback 127.0.0.1:8081, own volume)
+#   - n8n           : IMP-025 (reserved loopback 127.0.0.1:5678, own volume;
+#                     exclusive runtime consumer of RESEND_API_KEY per ADR D16)
+#   - prometheus    : IMP-029 (reserved loopback 127.0.0.1:9090, profile observability)
+#   - grafana       : IMP-030 (reserved loopback 127.0.0.1:3001, profile observability)
+#   - UiPath Robot  : Host-native Windows Attended Robot ONLY (never containerized;
+#                     connects to host loopback 127.0.0.1:8000 and 127.0.0.1:8081)
+#
+# Safe validation command (never prints real secrets from .env):
+#   docker compose --env-file .env.example config
+# ==============================================================================
+
+name: docuflow-ai
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: deploy/docker/backend.Dockerfile
+    image: docuflow-ai/backend:local
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
+    networks:
+      - docuflow_internal
+    volumes:
+      - docuflow_sqlite_data:/data/db
+      - docuflow_documents_data:/data/documents
+    environment:
+      # Scoped strictly to backend variables in docs/contracts/environment-contract.md.
+      # NEVER inject RESEND_API_KEY, EMAIL_*, N8N_ENCRYPTION_KEY, GF_* or GITHUB_*/GHCR_*.
+      APP_NAME: "${APP_NAME:-DocuFlow AI}"
+      APP_ENV: "${APP_ENV:-local}"
+      APP_DEBUG: "${APP_DEBUG:-false}"
+      APP_TIMEZONE: "${APP_TIMEZONE:-America/Lima}"
+      DATABASE_PATH: "/data/db/docuflow.db"
+      DOCUMENT_STORAGE_PATH: "/data/documents"
+      API_ALLOWED_ORIGINS: "${API_ALLOWED_ORIGINS:-http://127.0.0.1:3000,http://localhost:3000,http://127.0.0.1:5173,http://localhost:5173}"
+      JWT_SECRET_KEY: "${JWT_SECRET_KEY:-}"
+      JWT_ALGORITHM: "${JWT_ALGORITHM:-HS256}"
+      JWT_EXPIRE_MINUTES: "${JWT_EXPIRE_MINUTES:-15}"
+      GEMINI_API_KEY: "${GEMINI_API_KEY:-}"
+      GEMINI_MODEL: "${GEMINI_MODEL:-gemini-3.1-flash-lite}"
+      GEMINI_TIMEOUT_SECONDS: "${GEMINI_TIMEOUT_SECONDS:-45}"
+      IA_ATTEMPT_SECONDS: "${IA_ATTEMPT_SECONDS:-120}"
+      IA_LEASE_SECONDS: "${IA_LEASE_SECONDS:-150}"
+      IA_MAX_AUTO_RETRIES: "${IA_MAX_AUTO_RETRIES:-2}"
+      UIPATH_API_TOKEN: "${UIPATH_API_TOKEN:-}"
+      RPA_ACTION_TIMEOUT_SECONDS: "${RPA_ACTION_TIMEOUT_SECONDS:-30}"
+      RPA_ATTEMPT_SECONDS: "${RPA_ATTEMPT_SECONDS:-120}"
+      RPA_LEASE_SECONDS: "${RPA_LEASE_SECONDS:-180}"
+      RPA_RESULT_TIMEOUT_SECONDS: "${RPA_RESULT_TIMEOUT_SECONDS:-10}"
+      # Container-to-container internal DNS address for future n8n service (IMP-025)
+      N8N_WEBHOOK_URL: "http://n8n:5678/webhook/docuflow-notifications"
+      N8N_WEBHOOK_TOKEN: "${N8N_WEBHOOK_TOKEN:-}"
+      N8N_API_TOKEN: "${N8N_API_TOKEN:-}"
+      N8N_HTTP_TIMEOUT_SECONDS: "${N8N_HTTP_TIMEOUT_SECONDS:-10}"
+      OUTBOX_LEASE_SECONDS: "${OUTBOX_LEASE_SECONDS:-30}"
+      NOTIFICATION_RESULT_WAIT_SECONDS: "${NOTIFICATION_RESULT_WAIT_SECONDS:-120}"
+      NOTIFICATION_MAX_DISPATCHES: "${NOTIFICATION_MAX_DISPATCHES:-3}"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import sys, urllib.request; resp = urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3); sys.exit(0 if resp.status == 200 else 1)",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  frontend:
+    build:
+      context: .
+      dockerfile: deploy/docker/frontend.Dockerfile
+      args:
+        API_PUBLIC_BASE_URL: "${API_PUBLIC_BASE_URL:-http://127.0.0.1:8000}"
+    image: docuflow-ai/frontend:local
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:8080"
+    networks:
+      - docuflow_internal
+    environment:
+      # Public-only browser-accessible URL (NEVER container DNS like http://backend:8000; NEVER secrets)
+      API_PUBLIC_BASE_URL: "${API_PUBLIC_BASE_URL:-http://127.0.0.1:8000}"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/nginx-health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+networks:
+  docuflow_internal:
+    driver: bridge
+
+volumes:
+  docuflow_sqlite_data:
+  docuflow_documents_data:

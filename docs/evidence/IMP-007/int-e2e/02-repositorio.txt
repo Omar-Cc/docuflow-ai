@@ -1,0 +1,42 @@
+﻿====================================================================
+DocuFlow AI — IMP-007.2 Evidencia 02: Repositorio e Integridad
+Fecha/Hora local: 2026-12-09 19:06:45 -05:00
+Directorio validado: C:\Proyectos\docuflow-ai
+====================================================================
+
+--- Identidad remota y rama ---
+[git remote -v]
+origin	https://github.com/Omar-Cc/docuflow-ai.git (fetch)
+origin	https://github.com/Omar-Cc/docuflow-ai.git (push)
+
+[git ls-remote origin refs/heads/feat/imp-007-compose-ci] (ExitCode=0)
+19b725e024c92a071206ba62869f28967bb4a15b	refs/heads/feat/imp-007-compose-ci
+
+[git branch -a]
+* feat/imp-007-compose-ci
+  main
+  remotes/origin/HEAD -> origin/main
+  remotes/origin/feat/imp-007-compose-ci
+  remotes/origin/main
+
+[git status -sb]
+## feat/imp-007-compose-ci...origin/feat/imp-007-compose-ci
+
+[git rev-parse HEAD]
+19b725e024c92a071206ba62869f28967bb4a15b
+Commit esperado: 19b725e024c92a071206ba62869f28967bb4a15b
+Coincidencia exacta: True
+
+[git log -1]
+19b725e024c92a071206ba62869f28967bb4a15b 2026-12-09 18:15:52 -0500 docs(imp-007): registrar decision operativa de refinamiento UX/UI y cierre de preparacion PR
+
+--- Verificaciones obligatorias de integridad (AGENTS.md) ---
+[python scripts/verify_roadmap.py] (ExitCode=0)
+OK: 58 fragmentos; 35 fichas; reconstrucción byte a byte idéntica; Word íntegro.
+SHA-256 roadmap: c079f417fb4d4c11d33c0da9fb118b9d4dfa9403aa11f986a4e9d6a586d11de9
+
+[python scripts/verify_contracts.py] (ExitCode=0)
+OK: manifest v1.0.0 — 18/18 artefactos congelados verificados por SHA-256.
+
+[python scripts/check_secrets_guard.py --tracked] (ExitCode=0)
+OK: guard de secretos (--tracked) superado sobre 320 archivos; .env ignorado.

@@ -1,0 +1,59 @@
+﻿====================================================================
+DocuFlow AI — IMP-007.2 Evidencia 06: Migraciones SQLite (Solo Lectura)
+Fecha/Hora local: 2026-12-09 19:11:11 -05:00
+====================================================================
+
+--- Consulta SQLite en modo solo lectura dentro del contenedor backend ---
+Modo de conexion: sqlite3.connect("file:/data/db/docuflow.db?mode=ro", uri=True)
+ExitCode: 0
+Resultado:
+{
+  "database_path": "/data/db/docuflow.db",
+  "exists": true,
+  "size_bytes": 417792,
+  "inode": 615101,
+  "mtime": 1796861278.441878,
+  "journal_mode": "delete",
+  "alembic_versions": [
+    "0001_initial_schema"
+  ],
+  "domain_table_count": 22,
+  "domain_tables": [
+    "audit_logs",
+    "automation_attempts",
+    "automation_jobs",
+    "document_revisions",
+    "documents",
+    "expedients",
+    "extraction_corrections",
+    "extraction_results",
+    "idempotency_requests",
+    "notification_attempts",
+    "notifications",
+    "outbox",
+    "procedure_requirements",
+    "procedure_types",
+    "processing_attempts",
+    "processing_jobs",
+    "reviews",
+    "revision_documents",
+    "users",
+    "validation_results",
+    "validation_runs",
+    "workflow_events"
+  ],
+  "total_domain_rows": 0
+}
+
+--- Estado de salud previo al reinicio ---
+GET http://127.0.0.1:8000/health -> HTTP 200 | Body: {"status":"ok"}
+Backend inspect: Status=running | Health=healthy | RestartCount=0 | StartedAt=2026-12-10T00:07:56.707407959Z
+
+--- Volumenes Docker persistentes ---
+docuflow-ai_docuflow_sqlite_data | Driver=local | Mountpoint=/var/lib/docker/volumes/docuflow-ai_docuflow_sqlite_data/_data
+docuflow-ai_docuflow_documents_data | Driver=local | Mountpoint=/var/lib/docker/volumes/docuflow-ai_docuflow_documents_data/_data
+
+--- Estado docker compose ps ---
+NAME                     IMAGE                        COMMAND                  SERVICE    CREATED         STATUS                   PORTS
+docuflow-ai-backend-1    docuflow-ai/backend:local    "/usr/local/bin/back…"   backend    3 minutes ago   Up 3 minutes (healthy)   127.0.0.1:8000->8000/tcp
+docuflow-ai-frontend-1   docuflow-ai/frontend:local   "/usr/local/bin/fron…"   frontend   3 minutes ago   Up 3 minutes (healthy)   127.0.0.1:3000->8080/tcp

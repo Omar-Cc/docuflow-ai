@@ -23,7 +23,7 @@ ALLOWED_PATHS = {
 
 SECRET_CONTENT_PATTERNS = [
     ("google_api_key", re.compile(r"AIza[0-9A-Za-z\-_]{35}")),
-    ("resend_api_key", re.compile(r"re_[0-9A-Za-z_]{20,}")),
+    ("resend_api_key", re.compile(r"(?<![0-9A-Za-z_])re_[0-9A-Za-z_]{20,}")),
     ("github_pat", re.compile(r"(ghp|gho|ghu|ghs|ghr)_[0-9A-Za-z]{30,}|github_pat_[0-9A-Za-z_]{20,}")),
     ("private_key_block", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
 ]

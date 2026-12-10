@@ -1,0 +1,327 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  integrity-and-secrets:
+    name: Integrity, Contracts v1.0.0 & Secrets Guard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Verify preserved roadmap & Word integrity
+        run: python scripts/verify_roadmap.py
+
+      - name: Verify 18/18 frozen contracts v1.0.0 (SHA-256)
+        run: python scripts/verify_contracts.py
+
+      - name: Run secrets & forbidden files guard (--tracked)
+        run: python scripts/check_secrets_guard.py --tracked
+
+      - name: Verify D10 notices & PyMuPDF license files present
+        run: |
+          test -s THIRD_PARTY_NOTICES.md
+          test -s backend/licenses/PYMUPDF-COPYING.txt
+          test -s backend/licenses/GNU_AFFERO_GPL_3.0.txt
+          echo "OK: D10 license notices present."
+
+  backend:
+    name: Backend (uv, Ruff, Pytest, Alembic & Linux PyMuPDF D10)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Set up uv (pinned 0.13.7)
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.13.7"
+          enable-cache: true
+          cache-dependency-glob: "backend/uv.lock"
+
+      - name: Install locked dependencies (uv sync --locked)
+        run: uv sync --locked
+
+      - name: Lint with Ruff
+        run: uv run ruff check .
+
+      - name: Check formatting with Ruff
+        run: uv run ruff format --check .
+
+      - name: Run Pytest suite (synthetic local SQLite, zero external calls)
+        run: uv run pytest -v
+
+      - name: Verify Alembic migrations from scratch (upgrade, check, downgrade, upgrade)
+        run: |
+          TMP_DB="${RUNNER_TEMP}/docuflow_ci_migrations.db"
+          rm -f "$TMP_DB"
+          uv run alembic -x "db_path=${TMP_DB}" upgrade head
+          uv run alembic -x "db_path=${TMP_DB}" check
+          uv run alembic -x "db_path=${TMP_DB}" downgrade base
+          uv run alembic -x "db_path=${TMP_DB}" upgrade head
+          rm -f "$TMP_DB"
+
+      - name: Inspect installed Linux PyMuPDF artifact & D10 notices
+        run: |
+          uv run python - <<'PY'
+          import importlib.metadata as md
+          from pathlib import Path
+          import pymupdf
+
+          dist = md.distribution("pymupdf")
+          version = dist.version
+          license_field = dist.metadata.get("License")
+          print(f"Linux PyMuPDF version: {version}")
+          print(f"PyMuPDF runtime string: {pymupdf.__doc__[:80]!r}")
+          print(f"METADATA License: {license_field}")
+          assert version == "2.2", f"Unexpected pymupdf version: {version}"
+          assert license_field and "GNU AFFERO GPL 3.0" in license_field, "Unexpected METADATA License"
+
+          copying_in_pkg = Path(dist._path) / "COPYING"
+          agpl_in_pkg = Path(dist._path) / "licenses" / "GNU_AFFERO_GPL_3.0.txt"
+          assert copying_in_pkg.is_file(), "COPYING missing in Linux wheel dist-info"
+          assert agpl_in_pkg.is_file(), "GNU_AFFERO_GPL_3.0.txt missing in Linux wheel dist-info"
+
+          repo_copying = Path("licenses/PYMUPDF-COPYING.txt").read_bytes()
+          repo_agpl = Path("licenses/GNU_AFFERO_GPL_3.0.txt").read_bytes()
+          assert copying_in_pkg.read_bytes().replace(b"\r\n", b"\n") == repo_copying.replace(b"\r\n", b"\n"), "COPYING mismatch"
+          assert agpl_in_pkg.read_bytes().replace(b"\r\n", b"\n") == repo_agpl.replace(b"\r\n", b"\n"), "AGPL text mismatch"
+          print("OK: Linux PyMuPDF 2.2 wheel matches stored COPYING and GNU_AFFERO_GPL_3.0.txt.")
+          PY
+
+  frontend:
+    name: Frontend (pnpm, Format, Typecheck, Lint, Vitest & Build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      API_PUBLIC_BASE_URL: http://127.0.0.1:8000
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up pnpm (pinned 12.21.0)
+        uses: pnpm/action-setup@v6.1.1
+        with:
+          version: "12.21.0"
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: "24"
+          cache: "pnpm"
+          cache-dependency-path: "frontend/pnpm-lock.yaml"
+
+      - name: Install locked dependencies (pnpm install --frozen-lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Check formatting (Prettier)
+        run: pnpm format:check
+
+      - name: Typecheck (TypeScript strict)
+        run: pnpm typecheck
+
+      - name: Lint (ESLint)
+        run: pnpm lint
+
+      - name: Run unit & UI tests (Vitest)
+        run: pnpm test
+
+      - name: Production build (tsc -b && vite build)
+        run: pnpm build
+
+      - name: Verify local PDF worker asset & absence of secrets in dist/
+        run: |
+          ls -la dist/assets/pdf.worker.min-*.mjs
+          if grep -R -P "AIza[0-9A-Za-z\-_]{35}|(?<![0-9A-Za-z_])re_[0-9A-Za-z_]{20,}|(ghp|gho|ghu|ghs|ghr)_[0-9A-Za-z]{30,}|github_pat_[0-9A-Za-z_]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|VITE_[A-Z0-9_]*(SECRET|TOKEN|KEY|PASSWORD)" dist/; then
+            echo "ERROR: Secret value or forbidden VITE_* secret reference found in frontend dist/" >&2
+            exit 1
+          fi
+          echo "OK: Local PDF worker present and zero secret values or VITE_* secrets in dist/."
+
+  docker-compose-smoke:
+    name: Docker Compose Build, Health, CORS, D10 & Persistence Smoke
+    runs-on: ubuntu-latest
+    needs:
+      - integrity-and-secrets
+      - backend
+      - frontend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Validate Compose configuration without secrets
+        run: |
+          docker compose --env-file .env.example config > /tmp/resolved-compose.yaml
+          if grep -q "RESEND_API_KEY" /tmp/resolved-compose.yaml; then
+            echo "ERROR: RESEND_API_KEY must never be injected into backend or frontend services" >&2
+            exit 1
+          fi
+          grep -q "host_ip: 127.0.0.1" /tmp/resolved-compose.yaml
+          echo "OK: Compose config valid, loopback-only, and RESEND_API_KEY absent."
+
+      - name: Build and start backend + frontend containers (synthetic CI config)
+        env:
+          APP_ENV: ci
+          APP_DEBUG: "false"
+          API_PUBLIC_BASE_URL: http://127.0.0.1:8000
+          API_ALLOWED_ORIGINS: http://127.0.0.1:3000,http://localhost:3000,http://127.0.0.1:5173,http://localhost:5173
+        run: |
+          docker compose --env-file .env.example up --build -d --wait --wait-timeout 180
+          docker compose ps
+
+      - name: Verify non-root users, env isolation, D10 notices & Linux PyMuPDF inside containers
+        run: |
+          BACKEND_UID="$(docker compose exec -T backend id -u)"
+          FRONTEND_UID="$(docker compose exec -T frontend id -u)"
+          echo "Backend UID=${BACKEND_UID}, Frontend UID=${FRONTEND_UID}"
+          test "${BACKEND_UID}" = "10001"
+          test "${FRONTEND_UID}" = "101"
+
+          docker compose exec -T backend test -s /app/THIRD_PARTY_NOTICES.md
+          docker compose exec -T backend test -s /app/backend/licenses/PYMUPDF-COPYING.txt
+          docker compose exec -T backend test -s /app/backend/licenses/GNU_AFFERO_GPL_3.0.txt
+
+          if docker compose exec -T backend env | grep -q "^RESEND_API_KEY="; then
+            echo "ERROR: RESEND_API_KEY present in backend container" >&2
+            exit 1
+          fi
+          if docker compose exec -T frontend env | grep -q "^RESEND_API_KEY="; then
+            echo "ERROR: RESEND_API_KEY present in frontend container" >&2
+            exit 1
+          fi
+
+          docker compose exec -T backend python - <<'PY'
+          import importlib.metadata as md
+          import pymupdf
+          dist = md.distribution("pymupdf")
+          print("Container PyMuPDF:", dist.version, "| License:", dist.metadata.get("License"))
+          assert dist.version == "2.2"
+          assert "GNU AFFERO GPL 3.0" in (dist.metadata.get("License") or "")
+          PY
+
+      - name: Run HTTP integration, CORS, SPA routes & local PDF worker smoke checks
+        run: |
+          python scripts/verify_integration_smoke.py \
+            --backend-url http://127.0.0.1:8000 \
+            --frontend-url http://127.0.0.1:3000 \
+            --allowed-origin http://127.0.0.1:3000 \
+            --expect-nginx
+
+      - name: Verify SQLite schema (22 tables) & persistence across controlled backend restart
+        run: |
+          docker compose exec -T backend python - <<'PY'
+          import sqlite3
+          from pathlib import Path
+          from app.audit.service import record_audit_event
+          from app.core.constants import AuditActorKind
+          from app.db.session import DatabaseManager
+
+          db_path = Path("/data/db/docuflow.db")
+          conn = sqlite3.connect(db_path)
+          tables = {
+              row[0]
+              for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
+              if not row[0].startswith("sqlite_") and row[0] != "alembic_version"
+          }
+          rev = conn.execute("SELECT version_num FROM alembic_version").fetchone()[0]
+          conn.close()
+          print(f"Tables={len(tables)}, Alembic revision={rev}")
+          assert len(tables) == 22, f"Expected 22 tables, got {len(tables)}"
+          assert rev == "0001_initial_schema", f"Unexpected revision: {rev}"
+
+          db = DatabaseManager(db_path)
+          try:
+              with db.transaction_scope() as session:
+                  entry = record_audit_event(
+                      session,
+                      actor_kind=AuditActorKind.INTERNAL,
+                      service_principal="ci-smoke",
+                      action="CI_PERSISTENCE_SMOKE",
+                      outcome="OK",
+                      subject_id="IMP-007",
+                      correlation_id="00000000-0000-4000-8000-000000009007",
+                      details={"smoke": "imp-007"},
+                  )
+                  print(f"Inserted synthetic audit row id={entry.id}")
+          finally:
+              db.dispose()
+          print("OK: Synthetic persistence marker committed via RN-020 transaction_scope.")
+          PY
+
+          docker compose restart backend
+
+          for i in $(seq 1 30); do
+            STATUS="$(docker inspect --format '{{.State.Health.Status}}' "$(docker compose ps -q backend)")"
+            if [ "${STATUS}" = "healthy" ]; then
+              break
+            fi
+            sleep 2
+          done
+          test "${STATUS}" = "healthy"
+
+          docker compose exec -T backend python - <<'PY'
+          import sqlite3
+
+          conn = sqlite3.connect("/data/db/docuflow.db")
+          row = conn.execute(
+              "SELECT action, subject_id, service_principal FROM audit_logs WHERE correlation_id = ?",
+              ("00000000-0000-4000-8000-000000009007",),
+          ).fetchone()
+          assert row == ("CI_PERSISTENCE_SMOKE", "IMP-007", "ci-smoke"), f"Persistence check failed: {row!r}"
+          conn.execute(
+              "DELETE FROM audit_logs WHERE correlation_id = ?",
+              ("00000000-0000-4000-8000-000000009007",),
+          )
+          conn.commit()
+          conn.close()
+          print("OK: SQLite data persisted across controlled container restart.")
+          PY
+
+          python scripts/verify_integration_smoke.py \
+            --backend-url http://127.0.0.1:8000 \
+            --frontend-url http://127.0.0.1:3000 \
+            --allowed-origin http://127.0.0.1:3000 \
+            --expect-nginx
+
+      - name: Capture container logs on failure & stop stack
+        if: always()
+        run: |
+          if [ "${{ job.status }}" != "success" ]; then
+            docker compose logs --no-color
+          fi
+          docker compose down

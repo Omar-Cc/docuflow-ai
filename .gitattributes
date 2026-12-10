@@ -4,4 +4,35 @@ docs/contracts/** text eol=lf
 docs/domain/** text eol=lf
 docs/evidence/IMP-002/** text eol=lf
 docs/source/*.docx binary
+
+# Conservar LF en código fuente, configuración, infraestructura y scripts (alineado con .editorconfig, Ruff y Prettier).
+*.py text eol=lf
+*.ts text eol=lf
+*.tsx text eol=lf
+*.js text eol=lf
+*.jsx text eol=lf
+*.mjs text eol=lf
+*.cjs text eol=lf
+*.json text eol=lf
+*.css text eol=lf
+*.html text eol=lf
+*.svg text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.toml text eol=lf
+*.ini text eol=lf
+*.mako text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+*.conf text eol=lf
 *.sh text eol=lf
+Dockerfile text eol=lf
+*.Dockerfile text eol=lf
+.dockerignore text eol=lf
+*.dockerignore text eol=lf
+.gitignore text eol=lf
+.gitattributes text eol=lf
+.editorconfig text eol=lf
+.env.example text eol=lf
+*.png binary
+*.pdf binary

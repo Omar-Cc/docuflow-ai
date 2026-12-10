@@ -2,7 +2,7 @@
 
 Repositorio privado académico del MVP 1.0 de **DocuFlow AI** (`https://github.com/Omar-Cc/docuflow-ai`), orientado a la recepción, clasificación/extracción multimodal con IA, validación determinista, revisión humana y automatización administrativa (UiPath Attended + n8n/Resend) de trámites **DF-01 (Reembolsos)** y **DF-02 (Adquisiciones)**.
 
-> **Estado actual:** `PH-00` cuenta con `IMP-001` cerrada internamente y contratos `v1.0.0` congelados (`IMP-002`, 18/18 artefactos SHA-256). `IMP-004` se ejecuta bajo **excepción operativa controlada autorizada por el responsable** para habilitar el desarrollo aislado de `IMP-005` (backend) e `IMP-006` (frontend). **`IMP-003` (`INT/E2E`) y `GATE-00` permanecen abiertos.** Ver [estado de implementación](docs/roadmap/implementation-status.md).
+> **Estado actual:** `PH-00` cuenta con `IMP-001` cerrada internamente, contratos `v1.0.0` congelados (`IMP-002`, 18/18 artefactos SHA-256) y `IMP-003` / `GATE-00` con **avance condicionado autorizado** (no `PASS` incondicional). En `PH-01`, `IMP-004` está integrada en `main`; `IMP-005` (backend), `IMP-006` (frontend) e `IMP-007` (Dockerfiles, Compose base y CI en GitHub Actions) se integran en la rama `feat/imp-007-compose-ci` para revisión por Pull Request. **`GATE-00` y `GATE-01` permanecen pendientes de cierre formal.** Ver [estado de implementación](docs/roadmap/implementation-status.md).
 
 ---
 
@@ -55,7 +55,7 @@ docuflow-ai/
 
 ---
 
-## Comandos de verificación disponibles (IMP-004)
+## Comandos de verificación disponibles (`IMP-004`–`IMP-007`)
 
 Ejecutar desde la raíz del repositorio o worktree:
 
@@ -69,9 +69,30 @@ python scripts/verify_contracts.py
 # Protección de secretos y exclusión de .env (archivos rastreados o en staging)
 python scripts/check_secrets_guard.py --tracked
 python scripts/check_secrets_guard.py --staged
+
+# Validación segura de Docker Compose sin imprimir secretos de .env
+docker compose --env-file .env.example config
 ```
 
-> Los comandos de lint, typecheck, build y test de aplicación (`ruff`, `pytest`, `pnpm lint`, `pnpm test`, `docker compose config`) se activan y verifican en `IMP-005`, `IMP-006` e `IMP-007` al inicializar sus respectivos lockfiles.
+Verificación de aplicaciones (`backend/` y `frontend/`):
+
+```powershell
+# Backend (desde backend/)
+uv sync --locked
+uv run ruff check .
+uv run ruff format --check .
+uv run pytest -v
+
+# Frontend (desde frontend/)
+pnpm install --frozen-lockfile
+pnpm format:check
+pnpm typecheck
+pnpm lint
+pnpm test
+pnpm build
+```
+
+Consultar [deploy/README.md](deploy/README.md) y la [guía ejecutable INT/E2E](deploy/int-e2e-guide.md) para construir y levantar el stack con Docker Compose.
 
 ---
 

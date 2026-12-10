@@ -1,0 +1,27 @@
+# Strictly allow-list only files required by frontend.Dockerfile
+*
+!frontend/package.json
+!frontend/pnpm-lock.yaml
+!frontend/pnpm-workspace.yaml
+!frontend/index.html
+!frontend/vite.config.ts
+!frontend/tsconfig.json
+!frontend/tsconfig.app.json
+!frontend/tsconfig.node.json
+!frontend/components.json
+!frontend/public/
+!frontend/public/**
+!frontend/src/
+!frontend/src/**
+!deploy/docker/frontend-nginx.conf
+!deploy/docker/frontend-entrypoint.sh
+
+# Explicitly block secrets, node_modules, build artifacts and tests
+**/.env
+**/.env.*
+**/*.env
+**/node_modules/
+**/dist/
+**/.vite/
+**/coverage/
+frontend/src/test/
