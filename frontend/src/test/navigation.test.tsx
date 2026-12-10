@@ -1,51 +1,45 @@
-import { QueryClient } from "@tanstack/react-query";
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
-import { AppProviders } from "@/providers/AppProviders";
-import { createAppRouter } from "@/routes/router";
-import type { HumanRole } from "@/types/contracts";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { sessionTokenStore } from "@/api";
+import { renderAuthenticatedApp } from "@/test/auth-test-utils";
 
-function renderAppAt(initialPath: string, initialRole: HumanRole = "ADMINISTRADOR") {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
+describe("TanStack Router navigation & RBAC matrix (Authenticated)", () => {
+  beforeEach(() => {
+    sessionTokenStore.clear();
+    window.localStorage.clear();
+    window.sessionStorage.clear();
   });
-  const history = createMemoryHistory({ initialEntries: [initialPath] });
-  const router = createAppRouter(history);
 
-  const utils = render(
-    <AppProviders initialRole={initialRole} queryClient={queryClient}>
-      <RouterProvider router={router} />
-    </AppProviders>,
-  );
+  afterEach(() => {
+    sessionTokenStore.clear();
+  });
 
-  return { ...utils, router, queryClient };
-}
-
-describe("TanStack Router navigation & RBAC matrix (MOCK)", () => {
-  it("renders sidebar links according to SOLICITANTE role and blocks restricted routes with simulated 403", async () => {
-    renderAppAt("/review", "SOLICITANTE");
+  it("renders sidebar links according to SOLICITANTE role and blocks restricted routes", async () => {
+    renderAuthenticatedApp("/review", "SOLICITANTE");
 
     expect(
-      await screen.findByText(/acceso no permitido para el rol simulado \(solicitante\)/i),
+      await screen.findByText(/acceso no autorizado para tu rol \(solicitante\)/i),
     ).toBeInTheDocument();
-    expect(screen.getByText(/http 403 simulado/i)).toBeInTheDocument();
+    expect(screen.getByText(/permiso insuficiente/i)).toBeInTheDocument();
     // Admin-only links must not appear in sidebar for SOLICITANTE
-    expect(screen.queryByRole("link", { name: /usuarios \(e07\)/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /auditoría \(e09\)/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^usuarios$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^auditoría$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /cambiar rol simulado/i })).not.toBeInTheDocument();
   });
 
   it("allows EVALUADOR to access Dashboard (ASSIGNED) while blocking Admin-only routes", async () => {
-    renderAppAt("/dashboard", "EVALUADOR");
+    renderAuthenticatedApp("/dashboard", "EVALUADOR");
 
     expect(await screen.findByText(/resumen agregado sintético \(assigned\)/i)).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /rpa y notificaciones/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /automatización y notificaciones/i }),
+    ).not.toBeInTheDocument();
   });
 
   it("navigates from Expedients list to Expedient Detail and switches simulated UI states", async () => {
     const user = userEvent.setup();
-    renderAppAt("/expedients", "ADMINISTRADOR");
+    renderAuthenticatedApp("/expedients", "ADMINISTRADOR");
 
     expect(await screen.findByText("EXP-SINT-0001")).toBeInTheDocument();
 
@@ -70,24 +64,28 @@ describe("TanStack Router navigation & RBAC matrix (MOCK)", () => {
     expect(screen.getByRole("tab", { name: /validaciones rn/i })).toBeInTheDocument();
   });
 
-  it("renders a graceful 404 NotFound view for unknown routes", async () => {
-    renderAppAt("/modulo-inexistente", "ADMINISTRADOR");
+  it("renders a graceful 404 NotFound view for unknown routes when authenticated", async () => {
+    renderAuthenticatedApp("/modulo-inexistente", "ADMINISTRADOR");
     expect(await screen.findByText(/ruta no encontrada \(404\)/i)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /volver al inicio operativo/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /volver al inicio/i })).toBeInTheDocument();
   });
 
-  it("clears QueryClient cache on role switch per D03 and keeps localStorage untouched", async () => {
+  it("clears QueryClient cache on logout per D03 and keeps localStorage untouched", async () => {
     const user = userEvent.setup();
-    const { queryClient } = renderAppAt("/", "ADMINISTRADOR");
+    const { queryClient } = renderAuthenticatedApp("/", "ADMINISTRADOR");
+
+    expect(await screen.findByText(/bienvenido, administrador sintético/i)).toBeInTheDocument();
+
     queryClient.setQueryData(["demo-sensitive-cache"], { secret: "should-clear" });
     expect(queryClient.getQueryData(["demo-sensitive-cache"])).toBeDefined();
 
-    await user.click(await screen.findByRole("button", { name: /cambiar rol simulado/i }));
-    await user.click(await screen.findByRole("menuitemradio", { name: /^solicitante$/i }));
+    await user.click(screen.getByRole("button", { name: /^cerrar sesión$/i }));
 
     await waitFor(() => {
       expect(queryClient.getQueryData(["demo-sensitive-cache"])).toBeUndefined();
     });
+    expect(sessionTokenStore.getAccessToken()).toBeNull();
     expect(window.localStorage.length).toBe(0);
+    expect(window.sessionStorage.length).toBe(0);
   });
 });

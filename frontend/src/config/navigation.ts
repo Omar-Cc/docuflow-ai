@@ -4,10 +4,9 @@ import {
   Bot,
   ClipboardCheck,
   FileStack,
-  KeyRound,
   LayoutDashboard,
-  Palette,
   ScrollText,
+  UserCheck,
   UserCog,
   Users,
 } from "lucide-react";
@@ -18,26 +17,26 @@ export interface NavItem {
   label: string;
   to: string;
   icon: LucideIcon;
-  section: "OPERACION" | "ADMINISTRACION" | "FUNDACION";
+  section: "OPERACION" | "ADMINISTRACION" | "CUENTA";
   allowedRoles: readonly HumanRole[];
-  targetUnit: string;
+  isSimulatedFeature: boolean;
   description: string;
 }
 
 /**
  * Navigation strictly aligned to docs/domain/authorization-matrix.md (v1.0.0)
- * and approved MVP modules MOD-01..MOD-12. No invented modules.
+ * and approved MVP modules. Uses clear business language without internal IDs.
  */
 export const APP_NAVIGATION: readonly NavItem[] = [
   {
     id: "overview",
-    label: "Inicio operativo",
+    label: "Inicio",
     to: "/",
     icon: LayoutDashboard,
     section: "OPERACION",
     allowedRoles: ["SOLICITANTE", "EVALUADOR", "ADMINISTRADOR"],
-    targetUnit: "IMP-006",
-    description: "Resumen de estado contractual, roles y acceso rápido",
+    isSimulatedFeature: true,
+    description: "Resumen de tu espacio de trabajo y accesos autorizados",
   },
   {
     id: "expedients",
@@ -46,8 +45,8 @@ export const APP_NAVIGATION: readonly NavItem[] = [
     icon: FileStack,
     section: "OPERACION",
     allowedRoles: ["SOLICITANTE", "EVALUADOR", "ADMINISTRADOR"],
-    targetUnit: "IMP-012",
-    description: "Ingreso DF-01/DF-02, recuperación de borrador RF-005 (E02) y seguimiento",
+    isSimulatedFeature: true,
+    description: "Consulta y gestión documental de trámites administrativos",
   },
   {
     id: "review",
@@ -56,8 +55,8 @@ export const APP_NAVIGATION: readonly NavItem[] = [
     icon: ClipboardCheck,
     section: "OPERACION",
     allowedRoles: ["EVALUADOR", "ADMINISTRADOR"],
-    targetUnit: "IMP-018 / IMP-020",
-    description: "Extracciones IA (E04), validaciones RN, correcciones y decisión humana",
+    isSimulatedFeature: true,
+    description: "Revisión de extracciones, validaciones y decisión de expedientes asignados",
   },
   {
     id: "dashboard",
@@ -66,68 +65,58 @@ export const APP_NAVIGATION: readonly NavItem[] = [
     icon: BarChart3,
     section: "OPERACION",
     allowedRoles: ["EVALUADOR", "ADMINISTRADOR"],
-    targetUnit: "IMP-028",
-    description: "Agregados por alcance ASSIGNED o GLOBAL",
+    isSimulatedFeature: true,
+    description: "Indicadores agregados según el alcance autorizado para tu rol",
   },
   {
     id: "automation",
-    label: "RPA y Notificaciones",
+    label: "Automatización y notificaciones",
     to: "/automation",
     icon: Bot,
     section: "ADMINISTRACION",
     allowedRoles: ["ADMINISTRADOR"],
-    targetUnit: "IMP-026",
-    description: "Cola UiPath Attended (E06), conciliación y notificaciones Resend/n8n (E05)",
+    isSimulatedFeature: true,
+    description: "Supervisión de cola de registro automatizado y notificaciones",
   },
   {
     id: "assignments",
-    label: "Sin asignar (E08)",
+    label: "Asignaciones pendientes",
     to: "/admin/assignments",
     icon: UserCog,
     section: "ADMINISTRACION",
     allowedRoles: ["ADMINISTRADOR"],
-    targetUnit: "IMP-027",
-    description: "Vista mínima assignmentState=UNASSIGNED y reasignación auditada",
+    isSimulatedFeature: true,
+    description: "Cola operativa de expedientes sin evaluador asignado",
   },
   {
     id: "users",
-    label: "Usuarios (E07)",
+    label: "Usuarios",
     to: "/admin/users",
     icon: Users,
     section: "ADMINISTRACION",
     allowedRoles: ["ADMINISTRADOR"],
-    targetUnit: "IMP-027",
-    description: "Alta, consulta y gestión de cuentas humanas sin exponer credenciales",
+    isSimulatedFeature: true,
+    description: "Consulta de cuentas registradas en la plataforma",
   },
   {
     id: "audit",
-    label: "Auditoría (E09)",
+    label: "Auditoría",
     to: "/admin/audit",
     icon: ScrollText,
     section: "ADMINISTRACION",
     allowedRoles: ["ADMINISTRADOR"],
-    targetUnit: "IMP-027",
-    description: "Trazabilidad transaccional RN-020 y correlación de operaciones",
+    isSimulatedFeature: true,
+    description: "Trazabilidad administrativa de operaciones y eventos del sistema",
   },
   {
-    id: "auth-preview",
-    label: "Acceso y sesión",
-    to: "/login",
-    icon: KeyRound,
-    section: "FUNDACION",
+    id: "profile",
+    label: "Mi perfil",
+    to: "/profile",
+    icon: UserCheck,
+    section: "CUENTA",
     allowedRoles: ["SOLICITANTE", "EVALUADOR", "ADMINISTRADOR"],
-    targetUnit: "IMP-009",
-    description: "Base UI de autenticación JWT en memoria (D03, 15 min, sin refresh)",
-  },
-  {
-    id: "design-system",
-    label: "Design System",
-    to: "/design-system",
-    icon: Palette,
-    section: "FUNDACION",
-    allowedRoles: ["SOLICITANTE", "EVALUADOR", "ADMINISTRADOR"],
-    targetUnit: "IMP-006",
-    description: "Tokens, 15 primitivos shadcn/ui, 11 estados y estados de interfaz",
+    isSimulatedFeature: false,
+    description: "Información de tu cuenta autenticada y estado de sesión",
   },
 ];
 
@@ -138,5 +127,35 @@ export function getNavigationForRole(role: HumanRole): NavItem[] {
 export const NAV_SECTION_LABELS: Record<NavItem["section"], string> = {
   OPERACION: "Operación documental",
   ADMINISTRACION: "Administración y control",
-  FUNDACION: "Fundación IMP-006",
+  CUENTA: "Cuenta y sesión",
 };
+
+const ROUTE_ROLE_RULES: readonly { prefix: string; allowedRoles: readonly HumanRole[] }[] = [
+  { prefix: "/review", allowedRoles: ["EVALUADOR", "ADMINISTRADOR"] },
+  { prefix: "/dashboard", allowedRoles: ["EVALUADOR", "ADMINISTRADOR"] },
+  { prefix: "/automation", allowedRoles: ["ADMINISTRADOR"] },
+  { prefix: "/admin", allowedRoles: ["ADMINISTRADOR"] },
+];
+
+export function canRoleAccessPath(role: HumanRole, pathname: string): boolean {
+  const normalized = pathname.trim() || "/";
+  if (normalized === "/login") {
+    return false;
+  }
+  for (const rule of ROUTE_ROLE_RULES) {
+    if (normalized === rule.prefix || normalized.startsWith(`${rule.prefix}/`)) {
+      return rule.allowedRoles.includes(role);
+    }
+  }
+  return true;
+}
+
+const LIVE_FEATURE_PATHS = new Set<string>(["/profile", "/login"]);
+
+export function isSimulatedFeaturePath(pathname: string): boolean {
+  const normalized = pathname.trim() || "/";
+  if (LIVE_FEATURE_PATHS.has(normalized) || normalized === "/design-system") {
+    return false;
+  }
+  return true;
+}

@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
-import { ApiError } from "@/api/errors";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError, sessionTokenStore } from "@/api";
 import {
   ConfirmActionDialog,
   DataTable,
@@ -12,10 +12,13 @@ import {
   StatusBadge,
 } from "@/components/shared";
 import { ReviewCenterPage } from "@/features/review/ReviewCenterPage";
-import { AppProviders } from "@/providers/AppProviders";
+import { renderWithAuthenticatedProvider } from "@/test/auth-test-utils";
 import { PUBLIC_STATES, PUBLIC_STATE_LABELS } from "@/types/contracts";
 
 describe("Design System components & accessibility", () => {
+  beforeEach(() => {
+    sessionTokenStore.clear();
+  });
   it("renders all 11 official public states with exact normative labels and icons", () => {
     render(
       <div>
@@ -95,13 +98,9 @@ describe("Design System components & accessibility", () => {
 
   it("validates RN-013 on ReviewCenterPage form using React Hook Form + Zod", async () => {
     const user = userEvent.setup();
-    render(
-      <AppProviders initialRole="EVALUADOR">
-        <ReviewCenterPage />
-      </AppProviders>,
-    );
+    renderWithAuthenticatedProvider(<ReviewCenterPage />, "EVALUADOR");
 
-    await user.click(screen.getByRole("button", { name: /validar esquema zod/i }));
+    await user.click(await screen.findByRole("button", { name: /validar esquema zod/i }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/RN-013/i);
 
     const reasonInput = screen.getByLabelText(/razón humana/i);

@@ -30,12 +30,25 @@ class MemoryTokenStore {
     return this.get()?.accessToken ?? null;
   }
 
+  getRemainingMs(): number {
+    const token = this.get();
+    if (!token) {
+      return 0;
+    }
+    return Math.max(0, token.expiresAtMs - Date.now());
+  }
+
+  hasValidToken(): boolean {
+    return this.get() !== null;
+  }
+
   set(accessToken: string, expiresInSeconds = 900): InMemorySessionToken {
     const issuedAtMs = Date.now();
+    const safeTtlSeconds = Math.max(1, expiresInSeconds);
     this.current = {
       accessToken,
       issuedAtMs,
-      expiresAtMs: issuedAtMs + expiresInSeconds * 1000,
+      expiresAtMs: issuedAtMs + safeTtlSeconds * 1000,
     };
     return this.current;
   }

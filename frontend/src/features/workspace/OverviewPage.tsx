@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, CheckCircle2, FileStack, Lock, Palette, Shield } from "lucide-react";
+import { ArrowRight, CheckCircle2, FileStack, Lock, Shield, UserCheck } from "lucide-react";
 import {
   MetricsOverviewChart,
   PageHeader,
@@ -12,8 +12,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { getNavigationForRole } from "@/config/navigation";
-import { MOCK_EXPEDIENTS, MOCK_PROCEDURES } from "@/fixtures/mock-contracts";
-import { useSimulatedSession } from "@/providers/SimulatedSessionContext";
+import { useAuth } from "@/features/identity/auth-context";
+import { MOCK_PROCEDURES } from "@/fixtures/mock-contracts";
 import { HUMAN_ROLE_LABELS, PUBLIC_STATES } from "@/types/contracts";
 
 const SYNTHETIC_CHART_DATA: DistributionDatum[] = [
@@ -26,107 +26,111 @@ const SYNTHETIC_CHART_DATA: DistributionDatum[] = [
 ];
 
 export function OverviewPage() {
-  const { actor, role } = useSimulatedSession();
+  const { actor } = useAuth();
+  if (!actor) {
+    return null;
+  }
+
+  const role = actor.role;
   const visibleNav = getNavigationForRole(role).filter((item) => item.to !== "/");
 
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="PH-01 · IMP-006 · Fundación Frontend"
-        title="Espacio operativo de DocuFlow AI"
-        description="Aplicación base ejecutable con Design System, navegación adaptable por rol contractual (D03/D04) y cliente HTTP tipado sobre OpenAPI v1.0.0."
-        badge={<Badge variant="mock">MODO MOCK / DESARROLLO</Badge>}
+        eyebrow="Espacio de trabajo"
+        title={`Bienvenido, ${actor.displayName}`}
+        description={`Has iniciado sesión con el rol ${HUMAN_ROLE_LABELS[role]}. Desde aquí puedes acceder a los módulos autorizados para tu perfil.`}
+        badge={
+          <Badge variant="success" className="gap-1">
+            <UserCheck className="size-3" aria-hidden="true" />
+            Sesión autenticada
+          </Badge>
+        }
         actions={
           <>
             <Button variant="outline" asChild>
-              <Link to="/design-system">
-                <Palette className="size-4" aria-hidden="true" />
-                Design System
+              <Link to="/profile">
+                <UserCheck className="size-4" aria-hidden="true" />
+                Mi perfil
               </Link>
             </Button>
             <Button asChild>
               <Link to="/expedients">
                 <FileStack className="size-4" aria-hidden="true" />
-                Explorar expedientes
+                Ir a expedientes
               </Link>
             </Button>
           </>
         }
       />
 
-      {/* Key Architectural Summary Strip (not generic fake KPIs) */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription className="font-mono text-[11px] uppercase tracking-wider">
-              Rol simulado activo
+            <CardDescription className="text-xs font-medium uppercase tracking-wider">
+              Rol autenticado
             </CardDescription>
             <CardTitle className="text-xl">{HUMAN_ROLE_LABELS[role]}</CardTitle>
           </CardHeader>
           <CardContent className="text-xs text-ink-secondary">
-            Actor: <span className="font-medium text-ink">{actor.displayName}</span> · Matriz RBAC
-            v1.0.0.
+            Cuenta verificada: <span className="font-medium text-ink">{actor.displayName}</span>.
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription className="font-mono text-[11px] uppercase tracking-wider">
-              Contrato congelado
+            <CardDescription className="text-xs font-medium uppercase tracking-wider">
+              Módulos habilitados
             </CardDescription>
-            <CardTitle className="text-xl font-mono tabular-nums">OpenAPI v1.0.0</CardTitle>
+            <CardTitle className="text-xl tabular-nums">{visibleNav.length} secciones</CardTitle>
           </CardHeader>
           <CardContent className="text-xs text-ink-secondary">
-            31 operaciones totales · <span className="font-mono">E02–E09</span> activas ·{" "}
-            <span className="font-mono">E01</span> diferida.
+            Navegación adaptada a tu rol y verificada por el servidor en cada solicitud.
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription className="font-mono text-[11px] uppercase tracking-wider">
-              Catálogo normativo
+            <CardDescription className="text-xs font-medium uppercase tracking-wider">
+              Trámites contemplados
             </CardDescription>
             <CardTitle className="text-xl tabular-nums">
-              {MOCK_PROCEDURES.length} trámites
+              {MOCK_PROCEDURES.length} tipos de trámite
             </CardTitle>
           </CardHeader>
           <CardContent className="text-xs text-ink-secondary">
-            DF-01 Reembolso (3 docs) y DF-02 Adquisición (2 docs).
+            Reembolsos y adquisiciones administrativas (vista de referencia).
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription className="font-mono text-[11px] uppercase tracking-wider">
-              Fixtures sintéticos
+            <CardDescription className="text-xs font-medium uppercase tracking-wider">
+              Estado de módulos
             </CardDescription>
-            <CardTitle className="text-xl tabular-nums">
-              {MOCK_EXPEDIENTS.length} expedientes mock
-            </CardTitle>
+            <CardTitle className="text-xl">Autenticación activa</CardTitle>
           </CardHeader>
           <CardContent className="text-xs text-ink-secondary">
-            Cero PII real · Sin llamadas a FastAPI, Gemini, Resend ni UiPath.
+            Acceso y perfil reales; módulos de expedientes y reportes en desarrollo con datos de
+            muestra.
           </CardContent>
         </Card>
       </div>
 
-      {/* Main Asymmetric Split */}
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="lg:col-span-7 space-y-6">
           <MetricsOverviewChart
-            title="Distribución de fixtures sintéticos por estado"
-            description="Componente Recharts inicializado para validación visual (IMP-006). Los agregados reales se integrarán en IMP-028."
+            title="Vista de muestra de estados de expedientes (simulado)"
+            description="Gráfico con datos de demostración en desarrollo. No refleja expedientes reales asociados a tu cuenta."
             data={SYNTHETIC_CHART_DATA}
-            scopeLabel={role === "ADMINISTRADOR" ? "GLOBAL" : "ASSIGNED"}
+            scopeLabel={role === "ADMINISTRADOR" ? "GLOBAL (MUESTRA)" : "ASIGNADOS (MUESTRA)"}
           />
 
           <Card>
             <CardHeader>
-              <CardTitle>Máquina de estados pública aprobada (11 estados)</CardTitle>
+              <CardTitle>Estados del ciclo de vida de un expediente</CardTitle>
               <CardDescription>
-                Etiquetas oficiales de <code className="font-mono text-xs">state-machine.md</code>{" "}
-                con ícono semántico + contraste accesible (nunca dependiente solo del color).
+                Referencia visual de los estados operativos utilizados en la plataforma.
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-wrap gap-2">
@@ -140,10 +144,10 @@ export function OverviewPage() {
         <div className="lg:col-span-5 space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Módulos visibles para {HUMAN_ROLE_LABELS[role]}</CardTitle>
+              <CardTitle>Accesos disponibles para {HUMAN_ROLE_LABELS[role]}</CardTitle>
               <CardDescription>
-                Rutas preparadas en TanStack Router conforme a{" "}
-                <code className="font-mono text-xs">authorization-matrix.md</code>.
+                Módulos visibles según tu perfil actual. Los permisos definitivos siempre son
+                validados por el servidor.
               </CardDescription>
             </CardHeader>
             <CardContent className="divide-y divide-hairline-subtle">
@@ -160,13 +164,19 @@ export function OverviewPage() {
                         <Icon className="size-4" aria-hidden="true" />
                       </span>
                       <div className="min-w-0">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className="text-sm font-semibold text-ink group-hover:text-brand-700">
                             {item.label}
                           </span>
-                          <Badge variant="secondary" className="font-mono text-[10px]">
-                            {item.targetUnit}
-                          </Badge>
+                          {item.isSimulatedFeature ? (
+                            <Badge variant="mock" className="text-[10px]">
+                              En desarrollo
+                            </Badge>
+                          ) : (
+                            <Badge variant="success" className="text-[10px]">
+                              Activo
+                            </Badge>
+                          )}
                         </div>
                         <p className="mt-0.5 text-xs text-ink-muted line-clamp-2">
                           {item.description}
@@ -185,16 +195,17 @@ export function OverviewPage() {
 
           <Alert variant="info">
             <Shield className="size-4" aria-hidden="true" />
-            <AlertTitle>Reglas de seguridad y sesión vigentes (D03 / D16)</AlertTitle>
+            <AlertTitle>Seguridad de tu sesión</AlertTitle>
             <AlertDescription className="space-y-1.5 text-xs">
               <p className="flex items-center gap-1.5">
                 <Lock className="size-3.5 shrink-0" aria-hidden="true" />
-                JWT humano en memoria (15 min, sin refresh, nunca en localStorage).
+                Tu sesión tiene una vigencia máxima de 15 minutos y se conserva únicamente en esta
+                pestaña.
               </p>
               <p className="flex items-center gap-1.5">
                 <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
-                Solo configuración pública (<code className="font-mono">API_PUBLIC_BASE_URL</code>),
-                cero secretos <code className="font-mono">VITE_*</code>.
+                Al cerrar sesión se eliminan tu credencial activa y los datos en caché del
+                navegador.
               </p>
             </AlertDescription>
           </Alert>
@@ -203,9 +214,8 @@ export function OverviewPage() {
 
       <Separator />
       <p className="text-xs text-ink-muted">
-        Identidad tipográfica provisional <strong>DocuFlow AI</strong> · Fundación PH-01 (IMP-006).
-        Las unidades funcionales posteriores se integrarán progresivamente contra el backend FastAPI
-        sin alterar el contrato congelado v1.0.0.
+        <strong>DocuFlow AI</strong> · Autenticación y perfil conectados al servidor. Los módulos de
+        operación documental marcados como en desarrollo utilizan temporalmente datos de muestra.
       </p>
     </div>
   );

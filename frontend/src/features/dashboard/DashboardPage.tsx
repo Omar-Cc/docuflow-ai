@@ -7,10 +7,11 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { MOCK_DASHBOARD_SUMMARY } from "@/fixtures/mock-contracts";
-import { useSimulatedSession } from "@/providers/SimulatedSessionContext";
+import { useAuth } from "@/features/identity/auth-context";
 
 export function DashboardPage() {
-  const { role } = useSimulatedSession();
+  const { actor } = useAuth();
+  const role = actor?.role;
   const scope = role === "ADMINISTRADOR" ? "GLOBAL" : "ASSIGNED";
   const summary = MOCK_DASHBOARD_SUMMARY[scope];
 

@@ -1,8 +1,9 @@
 import * as React from "react";
-import { ShieldAlert } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { ArrowLeft, ShieldAlert, UserCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { useSimulatedSession } from "@/providers/SimulatedSessionContext";
+import { useAuth } from "@/features/identity/auth-context";
 import { HUMAN_ROLE_LABELS, type HumanRole } from "@/types/contracts";
 
 export interface RoleGuardProps {
@@ -12,17 +13,19 @@ export interface RoleGuardProps {
 }
 
 /**
- * Visual RBAC guard reflecting docs/domain/authorization-matrix.md.
- * Explicitly states that backend authorization is always authoritative (RN-003 / D03).
+ * Visual RBAC guard aligned with docs/domain/authorization-matrix.md.
+ * Server-side authorization in FastAPI always remains authoritative on every request.
  */
 export function RoleGuard({ allowedRoles, resourceLabel, children }: RoleGuardProps) {
-  const { role, switchRole } = useSimulatedSession();
+  const { actor } = useAuth();
 
-  if (allowedRoles.includes(role)) {
-    return <>{children}</>;
+  if (!actor) {
+    return null;
   }
 
-  const suggestedRole = allowedRoles[0];
+  if (allowedRoles.includes(actor.role)) {
+    return <>{children}</>;
+  }
 
   return (
     <Card className="border-amber-300 bg-amber-50/50" role="alert">
@@ -33,31 +36,35 @@ export function RoleGuard({ allowedRoles, resourceLabel, children }: RoleGuardPr
           </span>
           <div>
             <CardTitle className="text-amber-950">
-              Acceso no permitido para el rol simulado ({HUMAN_ROLE_LABELS[role]})
+              Acceso no autorizado para tu rol ({HUMAN_ROLE_LABELS[actor.role]})
             </CardTitle>
             <CardDescription className="text-amber-900/90">
-              HTTP 403 simulado · Matriz de autorización v1.0.0 — {resourceLabel}
+              Permiso insuficiente — {resourceLabel}
             </CardDescription>
           </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
         <p className="text-sm text-amber-950/90 leading-relaxed">
-          Esta vista está restringida a los roles{" "}
-          <strong>{allowedRoles.map((r) => HUMAN_ROLE_LABELS[r]).join(" / ")}</strong> según{" "}
-          <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-xs">
-            docs/domain/authorization-matrix.md
-          </code>
-          . Este control visual de interfaz nunca sustituye la verificación autoritativa del backend
-          FastAPI en cada solicitud.
+          Esta sección está habilitada únicamente para los roles{" "}
+          <strong>{allowedRoles.map((r) => HUMAN_ROLE_LABELS[r]).join(" o ")}</strong>. El control
+          de acceso mostrado en pantalla complementa la verificación obligatoria que aplica el
+          servidor en cada solicitud.
         </p>
-        {suggestedRole ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <Button size="sm" onClick={() => switchRole(suggestedRole)}>
-              Cambiar simulación a {HUMAN_ROLE_LABELS[suggestedRole]}
-            </Button>
-          </div>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" asChild>
+            <Link to="/">
+              <ArrowLeft className="size-4" aria-hidden="true" />
+              Volver al inicio
+            </Link>
+          </Button>
+          <Button size="sm" variant="outline" asChild>
+            <Link to="/profile">
+              <UserCheck className="size-4" aria-hidden="true" />
+              Ver mi perfil
+            </Link>
+          </Button>
+        </div>
       </CardContent>
     </Card>
   );
