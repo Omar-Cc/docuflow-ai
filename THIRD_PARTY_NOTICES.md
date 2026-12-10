@@ -39,7 +39,7 @@ Declaración literal del responsable del proyecto registrada para `GATE-01` (sin
 
 ## 2. Otras dependencias del stack autorizado (D15 / D16)
 
-### 2.1 Backend (`backend/uv.lock` — verificado en `IMP-005` / `IMP-008`, Python 3.13.14)
+### 2.1 Backend (`backend/uv.lock` — verificado en `IMP-005` / `IMP-008` / `IMP-011`, Python 3.13.14)
 
 | Paquete | Versión | Licencia declarada en `METADATA` | Rol |
 |---|---:|---|---|
@@ -54,6 +54,8 @@ Declaración literal del responsable del proyecto registrada para `GATE-01` (sin
 | `httpx` | `0.29.0` | BSD-3-Clause | Cliente HTTP y `TestClient` (directa) |
 | `prometheus-client` | `0.26.0` | Apache-2.0 AND BSD-2-Clause | Hooks de métricas (directa) |
 | `pymupdf` | `2.2` | Dual Licensed - GNU AFFERO GPL 3.0 or Artifex Commercial License | Procesamiento PDF bajo D10 (directa) |
+| `pillow` | `13.0.0` | MIT-CMU | Validación de imágenes JPEG/PNG bajo D15 (directa, `IMP-011`) |
+| `python-multipart` | `0.0.34` | Apache-2.0 | Parser streaming `multipart/form-data` requerido por FastAPI (directa, `IMP-011`) |
 | `tzdata` | `2026.6` | Apache-2.0 | Base IANA para `zoneinfo` en Windows (directa condicional `win32`) |
 | `pytest` | `9.2.0` | MIT | Suite de pruebas (dev) |
 | `ruff` | `0.17.6` | MIT | Linter y formateador (dev) |
