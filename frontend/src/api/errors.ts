@@ -131,6 +131,12 @@ export function getUserFriendlyErrorMessage(error: unknown): string {
   if (error.isMonetaryOverflow) {
     return "Importe fuera del rango monetario permitido (MONETARY_OVERFLOW, HTTP 422).";
   }
+  if (error.isPayloadTooLarge) {
+    return "El archivo supera el límite máximo permitido de 10,000,000 bytes (HTTP 413).";
+  }
+  if (error.isUnsupportedMediaType) {
+    return "El formato del archivo no está admitido. Usa PDF, JPG/JPEG o PNG válidos (HTTP 415).";
+  }
   if (error.isConflict) {
     return error.message || "Conflicto de estado o idempotencia en el servidor (HTTP 409).";
   }

@@ -2,7 +2,14 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { sessionTokenStore } from "@/api";
-import { renderAuthenticatedApp } from "@/test/auth-test-utils";
+import {
+  MOCK_ACTORS,
+  MOCK_DOCUMENTS_E02,
+  MOCK_EXPEDIENTS,
+  MOCK_HISTORY,
+  MOCK_PROCEDURES,
+} from "@/fixtures/mock-contracts";
+import { jsonResponse, renderAuthenticatedApp } from "@/test/auth-test-utils";
 
 describe("TanStack Router navigation & RBAC matrix (Authenticated)", () => {
   beforeEach(() => {
@@ -37,31 +44,70 @@ describe("TanStack Router navigation & RBAC matrix (Authenticated)", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("navigates from Expedients list to Expedient Detail and switches simulated UI states", async () => {
+  it("navigates from real API-backed Expedients list to Expedient Detail by UUID", async () => {
     const user = userEvent.setup();
-    renderAuthenticatedApp("/expedients", "ADMINISTRADOR");
+    const targetExpedient = MOCK_EXPEDIENTS[1]!;
+
+    const { router } = renderAuthenticatedApp("/expedients", "ADMINISTRADOR", {
+      customFetch: async (input) => {
+        const url = new URL(String(input));
+        if (url.pathname === "/api/v1/auth/me") {
+          return jsonResponse(MOCK_ACTORS.ADMINISTRADOR);
+        }
+        if (url.pathname === "/api/v1/procedures") {
+          return jsonResponse(MOCK_PROCEDURES);
+        }
+        if (url.pathname === "/api/v1/expedients") {
+          const q = url.searchParams.get("q");
+          const filtered = q
+            ? MOCK_EXPEDIENTS.filter((item) => item.code.includes(q))
+            : MOCK_EXPEDIENTS;
+          return jsonResponse({ items: filtered, nextCursor: null });
+        }
+        if (url.pathname === `/api/v1/expedients/${targetExpedient.id}`) {
+          return jsonResponse(targetExpedient, {
+            headers: { ETag: `"v${targetExpedient.version}"` },
+          });
+        }
+        if (url.pathname === `/api/v1/expedients/${targetExpedient.id}/documents`) {
+          return jsonResponse({
+            items: MOCK_DOCUMENTS_E02,
+            nextCursor: null,
+            expedientVersion: targetExpedient.version,
+          });
+        }
+        if (url.pathname === `/api/v1/expedients/${targetExpedient.id}/history`) {
+          return jsonResponse({ items: MOCK_HISTORY, nextCursor: null });
+        }
+        return jsonResponse(
+          {
+            code: "NOT_FOUND",
+            message: "No encontrado",
+            correlationId: "00000000-0000-4000-8000-000000000404",
+          },
+          { status: 404 },
+        );
+      },
+    });
 
     expect(await screen.findByText("EXP-SINT-0001")).toBeInTheDocument();
 
-    // Switch to Error 412 state
-    await user.click(screen.getByRole("button", { name: /etag 412/i }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/http 412/i);
-
-    // Switch to Empty state
-    await user.click(screen.getByRole("button", { name: /vacío/i }));
-    expect(
-      await screen.findByText(/no se encontraron expedientes en esta vista/i),
-    ).toBeInTheDocument();
-
-    // Restore Data and open EXP-SINT-0002 detail
-    await user.click(screen.getByRole("button", { name: /datos disponibles/i }));
     await user.type(screen.getByPlaceholderText(/buscar por código/i), "EXP-SINT-0002");
+    await user.click(screen.getByRole("button", { name: /^buscar$/i }));
+
+    await waitFor(() => {
+      expect(screen.queryByText("EXP-SINT-0001")).not.toBeInTheDocument();
+    });
     expect(screen.getByText("EXP-SINT-0002")).toBeInTheDocument();
-    expect(screen.queryByText("EXP-SINT-0001")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /abrir detalle/i }));
-    expect(await screen.findByRole("tab", { name: /documentos \(e02\)/i })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /validaciones rn/i })).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(`/expedients/${targetExpedient.id}`);
+    });
+    expect(await screen.findByRole("tab", { name: /documentos y checklist/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /versiones documentales/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /historial/i })).toBeInTheDocument();
   });
 
   it("renders a graceful 404 NotFound view for unknown routes when authenticated", async () => {

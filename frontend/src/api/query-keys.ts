@@ -26,7 +26,10 @@ export const queryKeys = {
     extractions: (id: string, params?: ListExtractionsParams) =>
       ["expedients", "detail", id, "extractions", params ?? {}] as const,
     validations: (id: string) => ["expedients", "detail", id, "validations"] as const,
-    history: (id: string) => ["expedients", "detail", id, "history"] as const,
+    history: (id: string, params?: { cursor?: string; limit?: number }) =>
+      params
+        ? (["expedients", "detail", id, "history", params] as const)
+        : (["expedients", "detail", id, "history"] as const),
     notifications: (id: string, params?: ListNotificationsParams) =>
       ["expedients", "detail", id, "notifications", params ?? {}] as const,
   },

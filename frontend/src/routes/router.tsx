@@ -19,6 +19,7 @@ import { ExpedientsPage } from "@/features/expedients/ExpedientsPage";
 import { LoginPage } from "@/features/identity/LoginPage";
 import { ProfilePage } from "@/features/identity/ProfilePage";
 import { ProtectedRoute } from "@/features/identity/ProtectedRoute";
+import { NewExpedientPage } from "@/features/intake/NewExpedientPage";
 import { ReviewCenterPage } from "@/features/review/ReviewCenterPage";
 import { OverviewPage } from "@/features/workspace/OverviewPage";
 import { AppShell } from "@/layouts/AppShell";
@@ -103,6 +104,12 @@ const expedientsRoute = createRoute({
   component: ExpedientsPage,
 });
 
+const newExpedientRoute = createRoute({
+  getParentRoute: () => authenticatedLayoutRoute,
+  path: "/expedients/new",
+  component: NewExpedientPage,
+});
+
 const expedientDetailRoute = createRoute({
   getParentRoute: () => authenticatedLayoutRoute,
   path: "/expedients/$expedientId",
@@ -160,6 +167,7 @@ export const routeTree = rootRoute.addChildren([
     indexRoute,
     profileRoute,
     expedientsRoute,
+    newExpedientRoute,
     expedientDetailRoute,
     reviewRoute,
     dashboardRoute,
