@@ -1,0 +1,125 @@
+{
+  "uid": "docuflow-containers-services",
+  "title": "02 · DocuFlow AI — Contenedores y Servicios",
+  "tags": ["docuflow-ai", "containers", "services"],
+  "timezone": "America/Lima",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Estado Servicio Backend (/metrics)",
+      "gridPos": { "h": 5, "w": 8, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "docuflow-prometheus" },
+      "targets": [
+        { "expr": "up{job=\"docuflow-backend\"}", "legendFormat": "backend", "refId": "A" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "DOWN / pendiente IMP-029",
+          "mappings": [
+            { "type": "value", "options": { "0": { "text": "DOWN", "color": "red" }, "1": { "text": "UP", "color": "green" } } }
+          ]
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Estado Servicio n8n (/metrics)",
+      "gridPos": { "h": 5, "w": 8, "x": 8, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "docuflow-prometheus" },
+      "targets": [
+        { "expr": "up{job=\"docuflow-n8n\"}", "legendFormat": "n8n", "refId": "A" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "DOWN / perfil automation inactivo",
+          "mappings": [
+            { "type": "value", "options": { "0": { "text": "DOWN", "color": "red" }, "1": { "text": "UP", "color": "green" } } }
+          ]
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Estado Servicio Prometheus",
+      "gridPos": { "h": 5, "w": 8, "x": 16, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "docuflow-prometheus" },
+      "targets": [
+        { "expr": "up{job=\"prometheus\"}", "legendFormat": "prometheus", "refId": "A" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            { "type": "value", "options": { "0": { "text": "DOWN", "color": "red" }, "1": { "text": "UP", "color": "green" } } }
+          ]
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Tráfico HTTP Backend por Ruta y Método",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "docuflow-prometheus" },
+      "targets": [
+        {
+          "expr": "sum(rate(docuflow_http_requests_total[5m])) by (method, route)",
+          "legendFormat": "{{method}} {{route}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "reqps" } }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Latencia p95 por Ruta Backend",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "docuflow-prometheus" },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(docuflow_http_request_duration_seconds_bucket[5m])) by (le, route))",
+          "legendFormat": "{{route}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "s" } }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Memoria Residente Proceso n8n (RSS)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 13 },
+      "datasource": { "type": "prometheus", "uid": "docuflow-prometheus" },
+      "targets": [
+        {
+          "expr": "process_resident_memory_bytes{job=\"docuflow-n8n\"}",
+          "legendFormat": "n8n RSS",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "bytes" } }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Event Loop Lag n8n (Node.js)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 13 },
+      "datasource": { "type": "prometheus", "uid": "docuflow-prometheus" },
+      "targets": [
+        {
+          "expr": "nodejs_eventloop_lag_seconds{job=\"docuflow-n8n\"}",
+          "legendFormat": "eventloop lag",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "s" } }
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    service_stack: docuflow-ai
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["127.0.0.1:9090"]
+        labels:
+          component: prometheus
+
+  - job_name: docuflow-backend
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["backend:8000"]
+        labels:
+          component: backend
+
+  - job_name: docuflow-n8n
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["n8n:5678"]
+        labels:
+          component: n8n

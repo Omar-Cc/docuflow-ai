@@ -1,0 +1,102 @@
+{
+  "uid": "docuflow-app-ai-automation",
+  "title": "03 · DocuFlow AI — Aplicación, IA y Automatizaciones",
+  "tags": ["docuflow-ai", "application", "ai", "automation"],
+  "timezone": "America/Lima",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "time": { "from": "now-6h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Eventos de Auditoría Transaccional por Actor y Resultado (RN-020)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "docuflow-prometheus" },
+      "targets": [
+        {
+          "expr": "sum(increase(docuflow_audit_events_total[15m])) by (actor_kind, outcome)",
+          "legendFormat": "{{actor_kind}} · {{outcome}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": { "defaults": { "noValue": "Sin eventos / pendiente /metrics" } }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Transacciones SQLite Confirmadas vs Revertidas (15m)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "docuflow-prometheus" },
+      "targets": [
+        {
+          "expr": "sum(increase(docuflow_db_transactions_total[15m])) by (outcome)",
+          "legendFormat": "{{outcome}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": { "defaults": { "noValue": "Sin transacciones / pendiente /metrics" } }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Expedientes por Estado Público (Gauge reconciliado · IMP-029)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "docuflow-prometheus" },
+      "targets": [
+        {
+          "expr": "sum(docuflow_expedients_by_state) by (state)",
+          "legendFormat": "{{state}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": { "defaults": { "noValue": "Sin datos (requiere IMP-029)" } }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Trabajos de Procesamiento IA por Estado (IMP-029)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "docuflow-prometheus" },
+      "targets": [
+        {
+          "expr": "sum(increase(docuflow_ai_jobs_total[1h])) by (status, procedure_code)",
+          "legendFormat": "{{procedure_code}} · {{status}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": { "defaults": { "noValue": "Sin datos (requiere IMP-029)" } }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Tareas RPA por Estado y Modo (REGISTER / RECONCILE · IMP-029)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+      "datasource": { "type": "prometheus", "uid": "docuflow-prometheus" },
+      "targets": [
+        {
+          "expr": "sum(increase(docuflow_rpa_jobs_total[1h])) by (status, mode)",
+          "legendFormat": "{{mode}} · {{status}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": { "defaults": { "noValue": "Sin datos (requiere IMP-029)" } }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Notificaciones Resend/n8n por Workflow y Resultado (IMP-029)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
+      "datasource": { "type": "prometheus", "uid": "docuflow-prometheus" },
+      "targets": [
+        {
+          "expr": "sum(increase(docuflow_notifications_total[1h])) by (workflow, status)",
+          "legendFormat": "{{workflow}} · {{status}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": { "defaults": { "noValue": "Sin datos (requiere IMP-029)" } }
+    }
+  ]
+}

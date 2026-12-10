@@ -11,6 +11,8 @@ export interface PdfPreviewFrameProps {
   documentLabel: string;
   pageCountHint?: number | null;
   sha256Preview?: string;
+  /** Optional initial/requested page (1-based) to jump to evidence anchors. */
+  targetPage?: number;
 }
 
 /**
@@ -21,7 +23,7 @@ export interface PdfPreviewFrameProps {
 export function PdfPreviewFrame(props: PdfPreviewFrameProps) {
   return (
     <PdfPreviewFrameInner
-      key={`${props.fileUrl ?? "mock"}:${props.pageCountHint ?? 1}`}
+      key={`${props.fileUrl ?? "mock"}:${props.pageCountHint ?? 1}:${props.targetPage ?? 1}`}
       {...props}
     />
   );
@@ -32,9 +34,12 @@ function PdfPreviewFrameInner({
   documentLabel,
   pageCountHint = 1,
   sha256Preview,
+  targetPage,
 }: PdfPreviewFrameProps) {
   const [numPages, setNumPages] = React.useState<number>(pageCountHint ?? 1);
-  const [currentPage, setCurrentPage] = React.useState<number>(1);
+  const [currentPage, setCurrentPage] = React.useState<number>(() =>
+    targetPage && targetPage >= 1 ? Math.min(targetPage, pageCountHint ?? targetPage) : 1,
+  );
   const [scale, setScale] = React.useState<number>(1);
   const [renderError, setRenderError] = React.useState<string | null>(null);
   const containerRef = React.useRef<HTMLDivElement | null>(null);

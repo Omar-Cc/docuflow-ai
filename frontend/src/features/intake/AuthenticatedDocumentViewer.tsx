@@ -24,6 +24,7 @@ import { mapIntakeApiError } from "./errors";
 
 export interface AuthenticatedDocumentViewerProps {
   document: DocumentListItem | null;
+  targetPage?: number;
   onClose?: () => void;
 }
 
@@ -57,6 +58,7 @@ const INITIAL_VIEWER_STATE: ViewerState = {
  */
 export function AuthenticatedDocumentViewer({
   document: selectedDoc,
+  targetPage,
   onClose,
 }: AuthenticatedDocumentViewerProps) {
   const { isAuthenticated, sessionEpoch } = useAuth();
@@ -90,6 +92,7 @@ export function AuthenticatedDocumentViewer({
     <AuthenticatedDocumentViewerContent
       key={`${selectedDoc.id}:${sessionEpoch}:${reloadCounter}`}
       document={selectedDoc}
+      targetPage={targetPage}
       onClose={onClose}
       onRetry={() => setReloadCounter((c) => c + 1)}
     />
@@ -98,10 +101,12 @@ export function AuthenticatedDocumentViewer({
 
 function AuthenticatedDocumentViewerContent({
   document: selectedDoc,
+  targetPage,
   onClose,
   onRetry,
 }: {
   document: DocumentListItem;
+  targetPage?: number;
   onClose?: () => void;
   onRetry: () => void;
 }) {
@@ -314,6 +319,7 @@ function AuthenticatedDocumentViewerContent({
               documentLabel={selectedDoc.originalName}
               pageCountHint={selectedDoc.pages ?? 1}
               sha256Preview={selectedDoc.sha256}
+              targetPage={targetPage}
             />
           ) : (
             <div className="overflow-hidden rounded-lg border border-hairline bg-surface">
