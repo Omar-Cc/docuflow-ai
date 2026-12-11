@@ -19,7 +19,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "noValue": "DOWN / pendiente IMP-029",
+          "noValue": "DOWN",
           "mappings": [
             { "type": "value", "options": { "0": { "text": "DOWN", "color": "red" }, "1": { "text": "UP", "color": "green" } } }
           ]
@@ -99,7 +99,7 @@
       "datasource": { "type": "prometheus", "uid": "docuflow-prometheus" },
       "targets": [
         {
-          "expr": "process_resident_memory_bytes{job=\"docuflow-n8n\"}",
+          "expr": "n8n_process_resident_memory_bytes{job=\"docuflow-n8n\"}",
           "legendFormat": "n8n RSS",
           "refId": "A"
         }
@@ -114,7 +114,7 @@
       "datasource": { "type": "prometheus", "uid": "docuflow-prometheus" },
       "targets": [
         {
-          "expr": "nodejs_eventloop_lag_seconds{job=\"docuflow-n8n\"}",
+          "expr": "n8n_nodejs_eventloop_lag_seconds{job=\"docuflow-n8n\"}",
           "legendFormat": "eventloop lag",
           "refId": "A"
         }

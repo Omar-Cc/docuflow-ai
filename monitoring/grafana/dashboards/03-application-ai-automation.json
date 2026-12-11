@@ -4,9 +4,9 @@
   "tags": ["docuflow-ai", "application", "ai", "automation"],
   "timezone": "America/Lima",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "15s",
-  "time": { "from": "now-6h", "to": "now" },
+  "time": { "from": "now-1h", "to": "now" },
   "panels": [
     {
       "id": 1,
@@ -21,7 +21,7 @@
           "refId": "A"
         }
       ],
-      "fieldConfig": { "defaults": { "noValue": "Sin eventos / pendiente /metrics" } }
+      "fieldConfig": { "defaults": { "noValue": "Sin eventos en la ventana" } }
     },
     {
       "id": 2,
@@ -36,12 +36,12 @@
           "refId": "A"
         }
       ],
-      "fieldConfig": { "defaults": { "noValue": "Sin transacciones / pendiente /metrics" } }
+      "fieldConfig": { "defaults": { "noValue": "Sin transacciones en la ventana" } }
     },
     {
       "id": 3,
       "type": "timeseries",
-      "title": "Expedientes por Estado Público (Gauge reconciliado · IMP-029)",
+      "title": "Expedientes por Estado Público (Gauge reconciliado SQLite)",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
       "datasource": { "type": "prometheus", "uid": "docuflow-prometheus" },
       "targets": [
@@ -51,12 +51,12 @@
           "refId": "A"
         }
       ],
-      "fieldConfig": { "defaults": { "noValue": "Sin datos (requiere IMP-029)" } }
+      "fieldConfig": { "defaults": { "noValue": "Sin expedientes" } }
     },
     {
       "id": 4,
       "type": "timeseries",
-      "title": "Trabajos de Procesamiento IA por Estado (IMP-029)",
+      "title": "Trabajos de Procesamiento IA Gemini por Estado y Trámite (1h)",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
       "datasource": { "type": "prometheus", "uid": "docuflow-prometheus" },
       "targets": [
@@ -66,27 +66,27 @@
           "refId": "A"
         }
       ],
-      "fieldConfig": { "defaults": { "noValue": "Sin datos (requiere IMP-029)" } }
+      "fieldConfig": { "defaults": { "noValue": "Sin trabajos IA en la ventana" } }
     },
     {
       "id": 5,
       "type": "timeseries",
-      "title": "Tareas RPA por Estado y Modo (REGISTER / RECONCILE · IMP-029)",
+      "title": "Cola de Tareas RPA por Estado (Gauge reconciliado SQLite)",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
       "datasource": { "type": "prometheus", "uid": "docuflow-prometheus" },
       "targets": [
         {
-          "expr": "sum(increase(docuflow_rpa_jobs_total[1h])) by (status, mode)",
-          "legendFormat": "{{mode}} · {{status}}",
+          "expr": "sum(docuflow_rpa_jobs_by_status) by (status)",
+          "legendFormat": "{{status}}",
           "refId": "A"
         }
       ],
-      "fieldConfig": { "defaults": { "noValue": "Sin datos (requiere IMP-029)" } }
+      "fieldConfig": { "defaults": { "noValue": "Sin tareas RPA" } }
     },
     {
       "id": 6,
       "type": "timeseries",
-      "title": "Notificaciones Resend/n8n por Workflow y Resultado (IMP-029)",
+      "title": "Notificaciones Resend/n8n por Workflow y Resultado (1h)",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
       "datasource": { "type": "prometheus", "uid": "docuflow-prometheus" },
       "targets": [
@@ -96,7 +96,37 @@
           "refId": "A"
         }
       ],
-      "fieldConfig": { "defaults": { "noValue": "Sin datos (requiere IMP-029)" } }
+      "fieldConfig": { "defaults": { "noValue": "Sin notificaciones en la ventana" } }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Tokens Gemini Consumidos por Tipo (1h)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 24 },
+      "datasource": { "type": "prometheus", "uid": "docuflow-prometheus" },
+      "targets": [
+        {
+          "expr": "sum(increase(docuflow_ai_tokens_total[1h])) by (kind)",
+          "legendFormat": "{{kind}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": { "defaults": { "noValue": "Sin consumo de tokens en la ventana" } }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Resultados de Validaciones Deterministas por Trámite (1h)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 24 },
+      "datasource": { "type": "prometheus", "uid": "docuflow-prometheus" },
+      "targets": [
+        {
+          "expr": "sum(increase(docuflow_validation_results_total[1h])) by (procedure_code, outcome)",
+          "legendFormat": "{{procedure_code}} · {{outcome}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": { "defaults": { "noValue": "Sin validaciones en la ventana" } }
     }
   ]
 }
