@@ -2,7 +2,7 @@
 
 Repositorio privado académico del MVP 1.0 de **DocuFlow AI** (`https://github.com/Omar-Cc/docuflow-ai`), orientado a la recepción, clasificación/extracción multimodal con IA, validación determinista, revisión humana y automatización administrativa (UiPath Attended + n8n/Resend) de trámites **DF-01 (Reembolsos)** y **DF-02 (Adquisiciones)**.
 
-> **Estado actual:** `PH-00` conserva contratos `v1.0.0` congelados (`18/18` SHA-256) y `GATE-00` en **avance condicionado autorizado** (ítems `PH-01` resueltos; pendientes `UP-05`/`UP-08`, `PF-24` GHCR, distribución y excepciones documentales trasladados a `PH-05`/`PH-07`/`PH-08`). `PH-01` (`IMP-004`–`IMP-007`) está integrado en `main` (PR #1 `755e68c`) con **`GATE-01` cerrado formalmente (`PASS`)**. **`PH-02` (`IMP-008`–`IMP-012`) está completada e integrada en `main`** (`PR #3`–`PR #7`, último merge `72168ca`, CI `4/4 PASS` en `run 48472718589`) con **`GATE-02` cerrado formalmente (`PASS`)** ([registro GATE-02](docs/evidence/GATE-02/README.md)). **`PH-03` preparada** con **`IMP-013` (`AGY-01`) lista** en `feat/imp-013-ai-workflow` (aún sin iniciar implementación; `GATE-03` pendiente). Ver [estado de implementación](docs/roadmap/implementation-status.md).
+> **Estado actual (2026-12-10):** Contratos `v1.0.0` congelados (`18/18` SHA-256) y `31/31` operaciones OpenAPI integradas en `main` (base de código `fc38c03`, PR #1–#12, CI `4/4 PASS` en `run 48710813485`: `130/130` Pytest, `54/54` Vitest, Docker Compose Smoke). `GATE-00` permanece en **avance condicionado autorizado**; `GATE-01` y `GATE-02` están **cerrados formalmente (`PASS`)**. La plataforma web completa (`backend`, `frontend`, `Gemini`, `n8n` + `Resend` `WF-01`/`WF-02`, `Prometheus` y `Grafana` `02`/`03`) está acreditada en integración real ([evidencias reales](docs/evidence/real-integration/README.md) y [estabilización IMP-031](docs/evidence/IMP-031/backend-security-recovery-and-rpa-http.md)). `GATE-03`–`GATE-08` permanecen **pendientes de cierre formal** (integración real de portal legacy `IMP-021`, UiPath Attended `IMP-023`, `WF-03`, Trivy/GHCR `IMP-033` y evaluación experimental D11 `IMP-034`). Ver [guía de demo y entrega a Jennifer](docs/handoffs/DEMO-BASELINE-AND-JENNIFER-HANDOVER.md) y [estado de implementación](docs/roadmap/implementation-status.md).
 
 ---
 
@@ -110,11 +110,11 @@ Consultar [deploy/README.md](deploy/README.md) y la [guía ejecutable INT/E2E](d
 
 ## Desarrollo paralelo mediante Git Worktrees
 
-- **Directorio de integración (`main`):** `docuflow-ai` (reservado a integración controlada).
-- **AGY-01 — Backend (`IMP-013` lista; aún sin iniciar):** rama `feat/imp-013-ai-workflow` en directorio hermano `../docuflow-ai-backend`.
-- **AGY-02 — Frontend (sobre `main` integrado; `IMP-018` aún no iniciada):** directorio hermano `../docuflow-ai-frontend` (conservando `feat/imp-012-document-intake` y ramas históricas).
+- **Directorio de integración (`main`):** `docuflow-ai` (base definitiva de demostración y entrega controlada).
+- **AGY-01 — Backend (`../docuflow-ai-backend`):** sincronizar desde `origin/main` antes de cualquier nueva unidad (ramas históricas preservadas, última PR #11 `feat/imp-031-backend-stabilization`).
+- **AGY-02 — Frontend & Integration (`../docuflow-ai-frontend`):** sincronizar desde `origin/main` (ramas históricas preservadas, última PR #12 `feat/real-system-integration`).
 
-Consultar [AGENTS.md](AGENTS.md), [docs/quality/coding-standards.md](docs/quality/coding-standards.md) y [docs/handoffs/IMP-004.md](docs/handoffs/IMP-004.md) antes de iniciar trabajo en cualquiera de las ramas.
+Consultar [AGENTS.md](AGENTS.md), [docs/handoffs/DEMO-BASELINE-AND-JENNIFER-HANDOVER.md](docs/handoffs/DEMO-BASELINE-AND-JENNIFER-HANDOVER.md) y [docs/quality/coding-standards.md](docs/quality/coding-standards.md).
 
 ---
 
@@ -123,5 +123,6 @@ Consultar [AGENTS.md](AGENTS.md), [docs/quality/coding-standards.md](docs/qualit
 - [Índice operativo del roadmap](docs/roadmap/INDEX.md) y [Tracker de implementación](docs/roadmap/implementation-status.md)
 - [ADR canónicos D01–D16](docs/architecture/adr/README.md)
 - [Manifiesto contractual congelado v1.0.0](docs/contracts/manifest-v1.0.0.json)
+- [Guía de Demo y Entrega a Jennifer](docs/handoffs/DEMO-BASELINE-AND-JENNIFER-HANDOVER.md) · [Evidencias de Integración Real](docs/evidence/real-integration/README.md) · [Estabilización IMP-031](docs/evidence/IMP-031/backend-security-recovery-and-rpa-http.md)
 - [Handoff IMP-001](docs/handoffs/IMP-001.md) · [Handoff IMP-002](docs/handoffs/IMP-002.md) · [Handoff IMP-004](docs/handoffs/IMP-004.md)
 - [Avisos de terceros y obligaciones PyMuPDF (D10)](THIRD_PARTY_NOTICES.md)
