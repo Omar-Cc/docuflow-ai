@@ -1,0 +1,9 @@
+{
+  "apiBaseUrl": "http://127.0.0.1:8000",
+  "legacyPortalUrl": "http://127.0.0.1:8081",
+  "actionTimeoutSeconds": 30,
+  "attemptBudgetSeconds": 120,
+  "leaseSafetyMarginSeconds": 15,
+  "httpTimeoutMs": 10000,
+  "note": "No almacenar secretos aqui. UIPATH_API_TOKEN se carga desde variable de entorno UIPATH_API_TOKEN, .env del repositorio (excluido de Git) o %LOCALAPPDATA%\\DocuFlowAI\\uipath-runtime.env."
+}

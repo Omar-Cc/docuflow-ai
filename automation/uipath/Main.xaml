@@ -1,0 +1,653 @@
+<Activity mc:Ignorable="sap sap2010" x:Class="Main"
+  xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities"
+  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+  xmlns:nhr="clr-namespace:UiPath.Web.Activities.Http;assembly=UiPath.Web.Activities"
+  xmlns:nhrm="clr-namespace:UiPath.Web.Activities.Http.Models;assembly=UiPath.Web.Activities"
+  xmlns:njl="clr-namespace:Newtonsoft.Json.Linq;assembly=Newtonsoft.Json"
+  xmlns:s="clr-namespace:System;assembly=System.Private.CoreLib"
+  xmlns:sap="http://schemas.microsoft.com/netfx/2009/xaml/activities/presentation"
+  xmlns:sap2010="http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation"
+  xmlns:scg="clr-namespace:System.Collections.Generic;assembly=System.Private.CoreLib"
+  xmlns:sco="clr-namespace:System.Collections.ObjectModel;assembly=System.Private.CoreLib"
+  xmlns:sd="clr-namespace:System.Drawing;assembly=System.Drawing.Common"
+  xmlns:sd1="clr-namespace:System.Drawing;assembly=System.Drawing.Primitives"
+  xmlns:ui="http://schemas.uipath.com/workflow/activities"
+  xmlns:uix="http://schemas.uipath.com/workflow/activities/uix"
+  xmlns:uweb="clr-namespace:UiPath.Web.Activities;assembly=UiPath.Web.Activities"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <x:Members>
+    <x:Property Name="in_ApiBaseUrl" Type="InArgument(x:String)" />
+    <x:Property Name="in_LegacyPortalUrl" Type="InArgument(x:String)" />
+    <x:Property Name="in_EnvFilePath" Type="InArgument(x:String)" />
+    <x:Property Name="in_SimulatePostSubmitError" Type="InArgument(x:Boolean)" />
+    <x:Property Name="in_SimulatePreWriteFailure" Type="InArgument(x:Boolean)" />
+    <x:Property Name="out_Summary" Type="OutArgument(x:String)" />
+  </x:Members>
+  <VisualBasic.Settings>
+    <x:Null />
+  </VisualBasic.Settings>
+  <TextExpression.NamespacesForImplementation>
+    <sco:Collection x:TypeArguments="x:String">
+      <x:String>System.Activities</x:String>
+      <x:String>System.Activities.Statements</x:String>
+      <x:String>System.Activities.Expressions</x:String>
+      <x:String>Microsoft.VisualBasic</x:String>
+      <x:String>System</x:String>
+      <x:String>System.Collections</x:String>
+      <x:String>System.Collections.Generic</x:String>
+      <x:String>System.Collections.ObjectModel</x:String>
+      <x:String>System.Drawing</x:String>
+      <x:String>System.Globalization</x:String>
+      <x:String>System.IO</x:String>
+      <x:String>System.Linq</x:String>
+      <x:String>System.Net</x:String>
+      <x:String>Newtonsoft.Json</x:String>
+      <x:String>Newtonsoft.Json.Linq</x:String>
+      <x:String>UiPath.Core</x:String>
+      <x:String>UiPath.Core.Activities</x:String>
+      <x:String>UiPath.UIAutomationNext.Enums</x:String>
+      <x:String>UiPath.UIAutomationNext.Models</x:String>
+      <x:String>UiPath.UIAutomationCore.Contracts</x:String>
+      <x:String>UiPath.UIAutomationNext.Activities</x:String>
+      <x:String>UiPath.UIAutomationNext.Contracts</x:String>
+      <x:String>UiPath.UIAutomationNext.Activities.Models</x:String>
+      <x:String>UiPath.Shared.Activities</x:String>
+      <x:String>UiPath.Platform.ObjectLibrary</x:String>
+      <x:String>UiPath.Platform.SyncObjects</x:String>
+      <x:String>UiPath.Web.Activities</x:String>
+      <x:String>UiPath.Web.Activities.Http</x:String>
+      <x:String>UiPath.Web.Activities.Http.Models</x:String>
+    </sco:Collection>
+  </TextExpression.NamespacesForImplementation>
+  <TextExpression.ReferencesForImplementation>
+    <sco:Collection x:TypeArguments="AssemblyReference">
+      <AssemblyReference>System.Activities</AssemblyReference>
+      <AssemblyReference>Microsoft.VisualBasic</AssemblyReference>
+      <AssemblyReference>System.Private.CoreLib</AssemblyReference>
+      <AssemblyReference>System</AssemblyReference>
+      <AssemblyReference>System.Linq</AssemblyReference>
+      <AssemblyReference>System.Drawing.Common</AssemblyReference>
+      <AssemblyReference>System.Drawing.Primitives</AssemblyReference>
+      <AssemblyReference>System.Net.Primitives</AssemblyReference>
+      <AssemblyReference>System.Collections</AssemblyReference>
+      <AssemblyReference>Newtonsoft.Json</AssemblyReference>
+      <AssemblyReference>UiPath.System.Activities</AssemblyReference>
+      <AssemblyReference>UiPath.UiAutomation.Activities</AssemblyReference>
+      <AssemblyReference>UiPath.UIAutomationNext</AssemblyReference>
+      <AssemblyReference>UiPath.UIAutomationCore</AssemblyReference>
+      <AssemblyReference>UiPath.UIAutomationNext.Activities</AssemblyReference>
+      <AssemblyReference>UiPath.Platform</AssemblyReference>
+      <AssemblyReference>UiPath.Web.Activities</AssemblyReference>
+      <AssemblyReference>UiPath.Web.Activities.API</AssemblyReference>
+      <AssemblyReference>UiPath.Web</AssemblyReference>
+    </sco:Collection>
+  </TextExpression.ReferencesForImplementation>
+
+  <Sequence DisplayName="DocuFlow AI — Robot RPA Attended (IMP-023)" sap2010:WorkflowViewState.IdRef="Sequence_Main">
+    <Sequence.Variables>
+      <Variable x:TypeArguments="x:String" Name="apiBaseUrl" />
+      <Variable x:TypeArguments="x:String" Name="legacyPortalUrl" />
+      <Variable x:TypeArguments="x:String" Name="apiToken" />
+      <Variable x:TypeArguments="x:String" Name="candidateEnvPath" />
+      <Variable x:TypeArguments="x:String" Name="idempotencyKey" />
+      <Variable x:TypeArguments="nhrm:HttpResponseSummary" Name="claimResp" />
+      <Variable x:TypeArguments="njl:JObject" Name="claimJson" />
+      <Variable x:TypeArguments="njl:JObject" Name="snapshotJson" />
+      <Variable x:TypeArguments="x:String" Name="jobId" />
+      <Variable x:TypeArguments="x:String" Name="attemptId" />
+      <Variable x:TypeArguments="x:String" Name="leaseUntilStr" />
+      <Variable x:TypeArguments="s:DateTimeOffset" Name="leaseUntilUtc" />
+      <Variable x:TypeArguments="s:DateTimeOffset" Name="attemptDeadlineUtc" />
+      <Variable x:TypeArguments="x:String" Name="jobMode" />
+      <Variable x:TypeArguments="x:String" Name="expedientCode" />
+      <Variable x:TypeArguments="x:String" Name="procedureCode" />
+      <Variable x:TypeArguments="x:String" Name="procedureOptionText" />
+      <Variable x:TypeArguments="x:String" Name="approvedAmountStr" />
+      <Variable x:TypeArguments="x:String" Name="currencyCode" />
+      <Variable x:TypeArguments="x:String" Name="approvedAt" />
+      <Variable x:TypeArguments="x:String" Name="reviewId" />
+      <Variable x:TypeArguments="x:String" Name="revisionId" />
+      <Variable x:TypeArguments="x:String" Name="searchStatus" />
+      <Variable x:TypeArguments="x:String" Name="confirmStatus" />
+      <Variable x:TypeArguments="x:String" Name="portalExpedientCode" />
+      <Variable x:TypeArguments="x:String" Name="externalCode" />
+      <Variable x:TypeArguments="x:String" Name="confirmedAt" />
+      <Variable x:TypeArguments="x:String" Name="evidenceRef" />
+      <Variable x:TypeArguments="x:Boolean" Default="False" Name="hasSubmittedForm" />
+      <Variable x:TypeArguments="x:String" Name="outcome" />
+      <Variable x:TypeArguments="x:String" Name="reasonCode" />
+      <Variable x:TypeArguments="x:String" Name="resultPayloadJson" />
+      <Variable x:TypeArguments="nhrm:HttpResponseSummary" Name="resultResp" />
+    </Sequence.Variables>
+
+    <!-- 1. Configuracion portable y carga segura de UIPATH_API_TOKEN (sin secretos en codigo ni logs) -->
+    <Assign DisplayName="Resolver API Base URL">
+      <Assign.To><OutArgument x:TypeArguments="x:String">[apiBaseUrl]</OutArgument></Assign.To>
+      <Assign.Value><InArgument x:TypeArguments="x:String">[If(String.IsNullOrWhiteSpace(in_ApiBaseUrl), "http://127.0.0.1:8000", in_ApiBaseUrl.Trim().TrimEnd("/"c))]</InArgument></Assign.Value>
+    </Assign>
+
+    <Assign DisplayName="Resolver Portal Legacy URL">
+      <Assign.To><OutArgument x:TypeArguments="x:String">[legacyPortalUrl]</OutArgument></Assign.To>
+      <Assign.Value><InArgument x:TypeArguments="x:String">[If(String.IsNullOrWhiteSpace(in_LegacyPortalUrl), "http://127.0.0.1:8081", in_LegacyPortalUrl.Trim().TrimEnd("/"c))]</InArgument></Assign.Value>
+    </Assign>
+
+    <Assign DisplayName="Leer UIPATH_API_TOKEN de variable de entorno">
+      <Assign.To><OutArgument x:TypeArguments="x:String">[apiToken]</OutArgument></Assign.To>
+      <Assign.Value><InArgument x:TypeArguments="x:String">[Environment.GetEnvironmentVariable("UIPATH_API_TOKEN")]</InArgument></Assign.Value>
+    </Assign>
+
+    <If Condition="[String.IsNullOrWhiteSpace(apiToken)]" DisplayName="Cargar UIPATH_API_TOKEN desde archivo privado local">
+      <If.Then>
+        <Sequence DisplayName="Buscar archivo privado .env">
+          <Assign DisplayName="Resolver ruta privada .env">
+            <Assign.To><OutArgument x:TypeArguments="x:String">[candidateEnvPath]</OutArgument></Assign.To>
+            <Assign.Value>
+              <InArgument x:TypeArguments="x:String">[If(Not String.IsNullOrWhiteSpace(in_EnvFilePath) AndAlso File.Exists(in_EnvFilePath), in_EnvFilePath, If(File.Exists(Path.GetFullPath(Path.Combine(Environment.CurrentDirectory, "..", "..", ".env"))), Path.GetFullPath(Path.Combine(Environment.CurrentDirectory, "..", "..", ".env")), Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DocuFlowAI", "uipath-runtime.env")))]</InArgument>
+            </Assign.Value>
+          </Assign>
+          <If Condition="[File.Exists(candidateEnvPath)]" DisplayName="Extraer UIPATH_API_TOKEN en memoria">
+            <If.Then>
+              <Assign DisplayName="Leer clave tecnica sin registrar en logs">
+                <Assign.To><OutArgument x:TypeArguments="x:String">[apiToken]</OutArgument></Assign.To>
+                <Assign.Value>
+                  <InArgument x:TypeArguments="x:String">[File.ReadAllLines(candidateEnvPath).Where(Function(l) l.Trim().StartsWith("UIPATH_API_TOKEN=")).Select(Function(l) l.Substring(l.IndexOf("="c) + 1).Trim().Trim(""""c, "'"c)).FirstOrDefault()]</InArgument>
+                </Assign.Value>
+              </Assign>
+            </If.Then>
+          </If>
+        </Sequence>
+      </If.Then>
+    </If>
+
+    <If Condition="[String.IsNullOrWhiteSpace(apiToken)]" DisplayName="Validar existencia de UIPATH_API_TOKEN">
+      <If.Then>
+        <Throw DisplayName="Error credencial faltante" Exception="[New System.InvalidOperationException(&quot;UIPATH_API_TOKEN no configurado en entorno ni en archivo privado local.&quot;)]" />
+      </If.Then>
+    </If>
+
+    <!-- 2. Reclamar tarea RPA (POST /api/v1/rpa/jobs/claim) con UiPathBearer e Idempotency-Key -->
+    <Assign DisplayName="Generar Idempotency-Key por sesion de claim">
+      <Assign.To><OutArgument x:TypeArguments="x:String">[idempotencyKey]</OutArgument></Assign.To>
+      <Assign.Value><InArgument x:TypeArguments="x:String">[Guid.NewGuid().ToString()]</InArgument></Assign.Value>
+    </Assign>
+
+    <ui:LogMessage DisplayName="Log inicio claim" Level="Info" Message="[&quot;[DocuFlow RPA] Solicitando tarea RPA en &quot; &amp; apiBaseUrl &amp; &quot;/api/v1/rpa/jobs/claim&quot;]" />
+
+    <nhr:NetHttpRequest DisplayName="POST /api/v1/rpa/jobs/claim" RequestUrl="[apiBaseUrl &amp; &quot;/api/v1/rpa/jobs/claim&quot;]" Method="POST" RequestBodyType="None" AuthenticationType="OAuthToken" OAuthToken="[apiToken]" Headers="[New Dictionary(Of String, String) From {{&quot;Idempotency-Key&quot;, idempotencyKey}}]" RetryPolicyType="None" TimeoutInMiliseconds="[10000]" ContinueOnError="[False]" Result="[claimResp]" />
+
+    <If Condition="[CInt(claimResp.StatusCode) = 204]" DisplayName="Verificar si la cola RPA esta vacia (204)">
+      <If.Then>
+        <Sequence DisplayName="Cola vacia 204">
+          <Assign DisplayName="Resumen cola vacia">
+            <Assign.To><OutArgument x:TypeArguments="x:String">[out_Summary]</OutArgument></Assign.To>
+            <Assign.Value><InArgument x:TypeArguments="x:String">["NO_PENDING_JOBS (HTTP 204)"]</InArgument></Assign.Value>
+          </Assign>
+          <ui:LogMessage DisplayName="Log cola vacia" Level="Info" Message="[&quot;[DocuFlow RPA] &quot; &amp; out_Summary]" />
+        </Sequence>
+      </If.Then>
+      <If.Else>
+        <Sequence DisplayName="Procesar tarea RPA reclamada">
+          <If Condition="[CInt(claimResp.StatusCode) &lt;&gt; 200]" DisplayName="Validar HTTP 200 en claim">
+            <If.Then>
+              <Throw DisplayName="Error HTTP en claim" Exception="[New System.InvalidOperationException(&quot;Claim RPA rechazo solicitud con HTTP &quot; &amp; CInt(claimResp.StatusCode).ToString())]" />
+            </If.Then>
+          </If>
+
+          <!-- 3. Interpretar payload contractual v1.0.0 -->
+          <uweb:DeserializeJson x:TypeArguments="njl:JObject" DisplayName="Deserializar RpaClaim JSON" JsonString="[claimResp.TextContent]" JsonObject="[claimJson]" />
+
+          <Assign DisplayName="Extraer jobId">
+            <Assign.To><OutArgument x:TypeArguments="x:String">[jobId]</OutArgument></Assign.To>
+            <Assign.Value><InArgument x:TypeArguments="x:String">[claimJson("jobId").ToString()]</InArgument></Assign.Value>
+          </Assign>
+          <Assign DisplayName="Extraer attemptId">
+            <Assign.To><OutArgument x:TypeArguments="x:String">[attemptId]</OutArgument></Assign.To>
+            <Assign.Value><InArgument x:TypeArguments="x:String">[claimJson("attemptId").ToString()]</InArgument></Assign.Value>
+          </Assign>
+          <Assign DisplayName="Extraer leaseUntil">
+            <Assign.To><OutArgument x:TypeArguments="x:String">[leaseUntilStr]</OutArgument></Assign.To>
+            <Assign.Value><InArgument x:TypeArguments="x:String">[claimJson("leaseUntil").ToString()]</InArgument></Assign.Value>
+          </Assign>
+          <Assign DisplayName="Parsear leaseUntil UTC">
+            <Assign.To><OutArgument x:TypeArguments="s:DateTimeOffset">[leaseUntilUtc]</OutArgument></Assign.To>
+            <Assign.Value><InArgument x:TypeArguments="s:DateTimeOffset">[DateTimeOffset.Parse(leaseUntilStr, CultureInfo.InvariantCulture)]</InArgument></Assign.Value>
+          </Assign>
+          <Assign DisplayName="Calcular presupuesto operativo 120s">
+            <Assign.To><OutArgument x:TypeArguments="s:DateTimeOffset">[attemptDeadlineUtc]</OutArgument></Assign.To>
+            <Assign.Value><InArgument x:TypeArguments="s:DateTimeOffset">[DateTimeOffset.UtcNow.AddSeconds(120)]</InArgument></Assign.Value>
+          </Assign>
+          <Assign DisplayName="Extraer modo REGISTER o RECONCILE">
+            <Assign.To><OutArgument x:TypeArguments="x:String">[jobMode]</OutArgument></Assign.To>
+            <Assign.Value><InArgument x:TypeArguments="x:String">[claimJson("mode").ToString()]</InArgument></Assign.Value>
+          </Assign>
+          <Assign DisplayName="Extraer snapshot">
+            <Assign.To><OutArgument x:TypeArguments="njl:JObject">[snapshotJson]</OutArgument></Assign.To>
+            <Assign.Value><InArgument x:TypeArguments="njl:JObject">[DirectCast(claimJson("snapshot"), JObject)]</InArgument></Assign.Value>
+          </Assign>
+          <Assign DisplayName="Extraer expedientCode">
+            <Assign.To><OutArgument x:TypeArguments="x:String">[expedientCode]</OutArgument></Assign.To>
+            <Assign.Value><InArgument x:TypeArguments="x:String">[snapshotJson("expedientCode").ToString().Trim()]</InArgument></Assign.Value>
+          </Assign>
+          <Assign DisplayName="Extraer procedureCode">
+            <Assign.To><OutArgument x:TypeArguments="x:String">[procedureCode]</OutArgument></Assign.To>
+            <Assign.Value><InArgument x:TypeArguments="x:String">[snapshotJson("procedureCode").ToString().Trim()]</InArgument></Assign.Value>
+          </Assign>
+          <Assign DisplayName="Resolver etiqueta de tramite para SELECT">
+            <Assign.To><OutArgument x:TypeArguments="x:String">[procedureOptionText]</OutArgument></Assign.To>
+            <Assign.Value><InArgument x:TypeArguments="x:String">[If(procedureCode = "DF-01", "DF-01 — Reembolso de gastos", "DF-02 — Solicitud de adquisición")]</InArgument></Assign.Value>
+          </Assign>
+          <Assign DisplayName="Convertir approvedAmountMinor a soles decimales">
+            <Assign.To><OutArgument x:TypeArguments="x:String">[approvedAmountStr]</OutArgument></Assign.To>
+            <Assign.Value><InArgument x:TypeArguments="x:String">[If(snapshotJson("approvedAmountMinor") IsNot Nothing AndAlso snapshotJson("approvedAmountMinor").Type &lt;&gt; JTokenType.Null, (CDec(snapshotJson("approvedAmountMinor").Value(Of Long)()) / 100D).ToString("0.00", CultureInfo.InvariantCulture), "")]</InArgument></Assign.Value>
+          </Assign>
+          <Assign DisplayName="Extraer currency">
+            <Assign.To><OutArgument x:TypeArguments="x:String">[currencyCode]</OutArgument></Assign.To>
+            <Assign.Value><InArgument x:TypeArguments="x:String">[If(snapshotJson("currency") IsNot Nothing, snapshotJson("currency").ToString().Trim(), "PEN")]</InArgument></Assign.Value>
+          </Assign>
+          <Assign DisplayName="Extraer approvedAt">
+            <Assign.To><OutArgument x:TypeArguments="x:String">[approvedAt]</OutArgument></Assign.To>
+            <Assign.Value><InArgument x:TypeArguments="x:String">[snapshotJson("approvedAt").ToString().Trim()]</InArgument></Assign.Value>
+          </Assign>
+          <Assign DisplayName="Extraer reviewId">
+            <Assign.To><OutArgument x:TypeArguments="x:String">[reviewId]</OutArgument></Assign.To>
+            <Assign.Value><InArgument x:TypeArguments="x:String">[snapshotJson("reviewId").ToString().Trim()]</InArgument></Assign.Value>
+          </Assign>
+          <Assign DisplayName="Extraer revisionId">
+            <Assign.To><OutArgument x:TypeArguments="x:String">[revisionId]</OutArgument></Assign.To>
+            <Assign.Value><InArgument x:TypeArguments="x:String">[snapshotJson("revisionId").ToString().Trim()]</InArgument></Assign.Value>
+          </Assign>
+
+          <ui:LogMessage DisplayName="Log tarea reclamada" Level="Info" Message="[&quot;[DocuFlow RPA] Tarea reclamada | jobId=&quot; &amp; jobId &amp; &quot; | attemptId=&quot; &amp; attemptId &amp; &quot; | mode=&quot; &amp; jobMode &amp; &quot; | expedient=&quot; &amp; expedientCode &amp; &quot; | procedure=&quot; &amp; procedureCode &amp; &quot; | amount=&quot; &amp; approvedAmountStr &amp; &quot; &quot; &amp; currencyCode &amp; &quot; | leaseUntil=&quot; &amp; leaseUntilStr]" />
+
+          <!-- 4. Chequeo previo de fallo controlado o lease insuficiente -->
+          <If Condition="[in_SimulatePreWriteFailure]" DisplayName="Fallo controlado previo a escritura (QA)">
+            <If.Then>
+              <Sequence DisplayName="Clasificar FAILED previo a escritura">
+                <Assign DisplayName="Outcome FAILED">
+                  <Assign.To><OutArgument x:TypeArguments="x:String">[outcome]</OutArgument></Assign.To>
+                  <Assign.Value><InArgument x:TypeArguments="x:String">["FAILED"]</InArgument></Assign.Value>
+                </Assign>
+                <Assign DisplayName="ReasonCode pre-write">
+                  <Assign.To><OutArgument x:TypeArguments="x:String">[reasonCode]</OutArgument></Assign.To>
+                  <Assign.Value><InArgument x:TypeArguments="x:String">["CONTROLLED_PRE_WRITE_ERROR"]</InArgument></Assign.Value>
+                </Assign>
+              </Sequence>
+            </If.Then>
+            <If.Else>
+              <If Condition="[DateTimeOffset.UtcNow &gt;= leaseUntilUtc.AddSeconds(-15)]" DisplayName="Verificar vigencia inicial de lease">
+                <If.Then>
+                  <Sequence DisplayName="Lease insuficiente antes de abrir portal">
+                    <Assign DisplayName="Outcome FAILED por lease">
+                      <Assign.To><OutArgument x:TypeArguments="x:String">[outcome]</OutArgument></Assign.To>
+                      <Assign.Value><InArgument x:TypeArguments="x:String">["FAILED"]</InArgument></Assign.Value>
+                    </Assign>
+                    <Assign DisplayName="ReasonCode lease insuficiente">
+                      <Assign.To><OutArgument x:TypeArguments="x:String">[reasonCode]</OutArgument></Assign.To>
+                      <Assign.Value><InArgument x:TypeArguments="x:String">["LEASE_INSUFFICIENT_BEFORE_PORTAL"]</InArgument></Assign.Value>
+                    </Assign>
+                  </Sequence>
+                </If.Then>
+                <If.Else>
+                  <!-- 5. Automatizacion visual en Chrome sobre Portal Legacy SIGA-Doc (127.0.0.1:8081) -->
+                  <TryCatch DisplayName="Ejecutar interaccion visual en Portal Legacy">
+                    <TryCatch.Try>
+                      <uix:NApplicationCard AttachMode="ByInstance" CloseMode="Never" DisplayName="Chrome — Portal Legacy Administrativo SIGA-Doc" HealingAgentBehavior="Disabled" InteractionMode="Simulate" OpenMode="IfNotOpen" ScopeGuid="d0c0f100-516a-4d0c-8081-000000000001" Timeout="[30]" Version="V2">
+                        <uix:NApplicationCard.Body>
+                          <ActivityAction x:TypeArguments="x:Object">
+                            <ActivityAction.Argument>
+                              <DelegateInArgument x:TypeArguments="x:Object" Name="WSSessionData" />
+                            </ActivityAction.Argument>
+                            <Sequence DisplayName="Buscar, prevenir duplicados y registrar expediente">
+                              <!-- Ir a la raiz limpia del portal legacy -->
+                              <uix:NGoToUrl DisplayName="Navegar al Portal Legacy SIGA-Doc" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" Timeout="[30]" Url="[legacyPortalUrl]" />
+
+                              <!-- 5A. Busqueda obligatoria por codigo de expediente antes de escribir (D05 / RECONCILE / anti-duplicado) -->
+                              <uix:NTypeInto ActivateBefore="True" ClickBeforeMode="None" DisplayName="Escribir codigo a consultar (#search-expedient-code)" EmptyFieldMode="SingleLine" HealingAgentBehavior="SameAsCard" InteractionMode="SameAsCard" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" Text="[expedientCode]" Timeout="[30]" Version="V5">
+                                <uix:NTypeInto.Target>
+                                  <uix:TargetAnchorable ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl id='search-expedient-code' tag='INPUT' /&gt;" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Complete" />
+                                </uix:NTypeInto.Target>
+                              </uix:NTypeInto>
+
+                              <uix:NClick ActivateBefore="True" ClickType="Single" DisplayName="Clic Consultar registro (#btn-search)" HealingAgentBehavior="SameAsCard" InteractionMode="SameAsCard" KeyModifiers="None" MouseButton="Left" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" Timeout="[30]" Version="V5">
+                                <uix:NClick.Target>
+                                  <uix:TargetAnchorable ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl id='btn-search' tag='BUTTON' /&gt;" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Complete" />
+                                </uix:NClick.Target>
+                              </uix:NClick>
+
+                              <uix:NGetText DisplayName="Leer estado de consulta (#search-status)" HealingAgentBehavior="SameAsCard" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" TextString="[searchStatus]" Timeout="[30]" Version="V5">
+                                <uix:NGetText.Target>
+                                  <uix:TargetAnchorable ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl id='search-status' tag='OUTPUT' /&gt;" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Complete" />
+                                </uix:NGetText.Target>
+                              </uix:NGetText>
+
+                              <ui:LogMessage DisplayName="Log resultado consulta previa" Level="Info" Message="[&quot;[DocuFlow RPA] Consulta previa en portal legacy para &quot; &amp; expedientCode &amp; &quot;: &quot; &amp; If(searchStatus, &quot;&quot;).Trim()]" />
+
+                              <If Condition="[If(searchStatus, &quot;&quot;).Trim() = &quot;FOUND&quot;]" DisplayName="Si expediente ya existe -> recuperar confirmacion sin duplicar">
+                                <If.Then>
+                                  <Sequence DisplayName="Recuperar codigo externo existente (Conciliacion)">
+                                    <uix:NGetText DisplayName="Leer expediente encontrado (#search-result-expedient-code)" HealingAgentBehavior="SameAsCard" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" TextString="[portalExpedientCode]" Timeout="[30]" Version="V5">
+                                      <uix:NGetText.Target>
+                                        <uix:TargetAnchorable ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl id='search-result-expedient-code' tag='SPAN' /&gt;" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Complete" />
+                                      </uix:NGetText.Target>
+                                    </uix:NGetText>
+
+                                    <uix:NGetText DisplayName="Leer codigo externo recuperado (#search-result-external-code)" HealingAgentBehavior="SameAsCard" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" TextString="[externalCode]" Timeout="[30]" Version="V5">
+                                      <uix:NGetText.Target>
+                                        <uix:TargetAnchorable ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl id='search-result-external-code' tag='SPAN' /&gt;" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Complete" />
+                                      </uix:NGetText.Target>
+                                    </uix:NGetText>
+
+                                    <uix:NGetText DisplayName="Leer fecha confirmacion recuperada (#search-result-confirmed-at)" HealingAgentBehavior="SameAsCard" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" TextString="[confirmedAt]" Timeout="[30]" Version="V5">
+                                      <uix:NGetText.Target>
+                                        <uix:TargetAnchorable ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl id='search-result-confirmed-at' tag='SPAN' /&gt;" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Complete" />
+                                      </uix:NGetText.Target>
+                                    </uix:NGetText>
+
+                                    <If Condition="[If(portalExpedientCode, &quot;&quot;).Trim() = expedientCode AndAlso Not String.IsNullOrWhiteSpace(externalCode) AndAlso Not String.IsNullOrWhiteSpace(confirmedAt)]" DisplayName="Validar confirmacion recuperada">
+                                      <If.Then>
+                                        <Sequence DisplayName="Asignar REGISTERED conciliado">
+                                          <Assign DisplayName="Outcome REGISTERED (conciliado)">
+                                            <Assign.To><OutArgument x:TypeArguments="x:String">[outcome]</OutArgument></Assign.To>
+                                            <Assign.Value><InArgument x:TypeArguments="x:String">["REGISTERED"]</InArgument></Assign.Value>
+                                          </Assign>
+                                          <Assign DisplayName="EvidenceRef conciliacion">
+                                            <Assign.To><OutArgument x:TypeArguments="x:String">[evidenceRef]</OutArgument></Assign.To>
+                                            <Assign.Value><InArgument x:TypeArguments="x:String">["legacy-portal-reconciled-" &amp; externalCode.Trim()]</InArgument></Assign.Value>
+                                          </Assign>
+                                          <ui:LogMessage DisplayName="Log conciliacion exitosa" Level="Info" Message="[&quot;[DocuFlow RPA] Conciliacion sin duplicado | &quot; &amp; expedientCode &amp; &quot; -&gt; &quot; &amp; externalCode.Trim()]" />
+                                        </Sequence>
+                                      </If.Then>
+                                      <If.Else>
+                                        <Sequence DisplayName="Confirmacion recuperada incompleta -> UNCERTAIN">
+                                          <Assign DisplayName="Outcome UNCERTAIN">
+                                            <Assign.To><OutArgument x:TypeArguments="x:String">[outcome]</OutArgument></Assign.To>
+                                            <Assign.Value><InArgument x:TypeArguments="x:String">["UNCERTAIN"]</InArgument></Assign.Value>
+                                          </Assign>
+                                          <Assign DisplayName="ReasonCode conciliacion incompleta">
+                                            <Assign.To><OutArgument x:TypeArguments="x:String">[reasonCode]</OutArgument></Assign.To>
+                                            <Assign.Value><InArgument x:TypeArguments="x:String">["RECONCILE_CONFIRMATION_INCOMPLETE"]</InArgument></Assign.Value>
+                                          </Assign>
+                                        </Sequence>
+                                      </If.Else>
+                                    </If>
+                                  </Sequence>
+                                </If.Then>
+                                <If.Else>
+                                  <If Condition="[If(searchStatus, &quot;&quot;).Trim() = &quot;NOT_FOUND&quot;]" DisplayName="Si NOT_FOUND -> verificar lease y completar formulario">
+                                    <If.Then>
+                                      <Sequence DisplayName="Registrar nuevo expediente en formulario visual">
+                                        <!-- Comprobacion local de vigencia de lease y presupuesto antes de enviar (rpa-contract.md) -->
+                                        <If Condition="[DateTimeOffset.UtcNow &gt;= leaseUntilUtc.AddSeconds(-15) OrElse DateTimeOffset.UtcNow &gt;= attemptDeadlineUtc]" DisplayName="Verificar vigencia de lease antes de escribir">
+                                          <If.Then>
+                                            <Sequence DisplayName="Abortar antes de escribir por presupuesto/lease">
+                                              <Assign DisplayName="Outcome FAILED por presupuesto">
+                                                <Assign.To><OutArgument x:TypeArguments="x:String">[outcome]</OutArgument></Assign.To>
+                                                <Assign.Value><InArgument x:TypeArguments="x:String">["FAILED"]</InArgument></Assign.Value>
+                                              </Assign>
+                                              <Assign DisplayName="ReasonCode presupuesto agotado">
+                                                <Assign.To><OutArgument x:TypeArguments="x:String">[reasonCode]</OutArgument></Assign.To>
+                                                <Assign.Value><InArgument x:TypeArguments="x:String">["LEASE_BUDGET_EXCEEDED_BEFORE_SUBMIT"]</InArgument></Assign.Value>
+                                              </Assign>
+                                            </Sequence>
+                                          </If.Then>
+                                          <If.Else>
+                                            <Sequence DisplayName="Completar campos del formulario y confirmar">
+                                              <uix:NTypeInto ActivateBefore="True" ClickBeforeMode="None" DisplayName="Ingresar Codigo de expediente (#reg-expedient-code)" EmptyFieldMode="SingleLine" HealingAgentBehavior="SameAsCard" InteractionMode="SameAsCard" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" Text="[expedientCode]" Timeout="[30]" Version="V5">
+                                                <uix:NTypeInto.Target>
+                                                  <uix:TargetAnchorable ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl id='reg-expedient-code' tag='INPUT' /&gt;" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Complete" />
+                                                </uix:NTypeInto.Target>
+                                              </uix:NTypeInto>
+
+                                              <uix:NSelectItem DisplayName="Seleccionar Tipo de tramite (#reg-procedure-code)" HealingAgentBehavior="SameAsCard" Item="[procedureOptionText]" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" Timeout="[30]" Version="V5">
+                                                <uix:NSelectItem.Target>
+                                                  <uix:TargetAnchorable ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl id='reg-procedure-code' tag='SELECT' /&gt;" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Complete" />
+                                                </uix:NSelectItem.Target>
+                                              </uix:NSelectItem>
+
+                                              <If Condition="[Not String.IsNullOrEmpty(approvedAmountStr)]" DisplayName="Ingresar monto aprobado si presente">
+                                                <If.Then>
+                                                  <uix:NTypeInto ActivateBefore="True" ClickBeforeMode="None" DisplayName="Ingresar Monto aprobado (#reg-amount)" EmptyFieldMode="SingleLine" HealingAgentBehavior="SameAsCard" InteractionMode="SameAsCard" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" Text="[approvedAmountStr]" Timeout="[30]" Version="V5">
+                                                    <uix:NTypeInto.Target>
+                                                      <uix:TargetAnchorable ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl id='reg-amount' tag='INPUT' /&gt;" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Complete" />
+                                                    </uix:NTypeInto.Target>
+                                                  </uix:NTypeInto>
+                                                </If.Then>
+                                              </If>
+
+                                              <uix:NSelectItem DisplayName="Seleccionar Moneda (#reg-currency)" HealingAgentBehavior="SameAsCard" Item="[&quot;PEN — Sol peruano&quot;]" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" Timeout="[30]" Version="V5">
+                                                <uix:NSelectItem.Target>
+                                                  <uix:TargetAnchorable ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl id='reg-currency' tag='SELECT' /&gt;" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Complete" />
+                                                </uix:NSelectItem.Target>
+                                              </uix:NSelectItem>
+
+                                              <uix:NTypeInto ActivateBefore="True" ClickBeforeMode="None" DisplayName="Ingresar Fecha aprobacion (#reg-approved-at)" EmptyFieldMode="SingleLine" HealingAgentBehavior="SameAsCard" InteractionMode="SameAsCard" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" Text="[approvedAt]" Timeout="[30]" Version="V5">
+                                                <uix:NTypeInto.Target>
+                                                  <uix:TargetAnchorable ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl id='reg-approved-at' tag='INPUT' /&gt;" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Complete" />
+                                                </uix:NTypeInto.Target>
+                                              </uix:NTypeInto>
+
+                                              <uix:NTypeInto ActivateBefore="True" ClickBeforeMode="None" DisplayName="Ingresar Review ID (#reg-review-id)" EmptyFieldMode="SingleLine" HealingAgentBehavior="SameAsCard" InteractionMode="SameAsCard" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" Text="[reviewId]" Timeout="[30]" Version="V5">
+                                                <uix:NTypeInto.Target>
+                                                  <uix:TargetAnchorable ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl id='reg-review-id' tag='INPUT' /&gt;" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Complete" />
+                                                </uix:NTypeInto.Target>
+                                              </uix:NTypeInto>
+
+                                              <uix:NTypeInto ActivateBefore="True" ClickBeforeMode="None" DisplayName="Ingresar Revision ID (#reg-revision-id)" EmptyFieldMode="SingleLine" HealingAgentBehavior="SameAsCard" InteractionMode="SameAsCard" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" Text="[revisionId]" Timeout="[30]" Version="V5">
+                                                <uix:NTypeInto.Target>
+                                                  <uix:TargetAnchorable ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl id='reg-revision-id' tag='INPUT' /&gt;" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Complete" />
+                                                </uix:NTypeInto.Target>
+                                              </uix:NTypeInto>
+
+                                              <uix:NTypeInto ActivateBefore="True" ClickBeforeMode="None" DisplayName="Ingresar Job ID (#reg-job-id)" EmptyFieldMode="SingleLine" HealingAgentBehavior="SameAsCard" InteractionMode="SameAsCard" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" Text="[jobId]" Timeout="[30]" Version="V5">
+                                                <uix:NTypeInto.Target>
+                                                  <uix:TargetAnchorable ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl id='reg-job-id' tag='INPUT' /&gt;" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Complete" />
+                                                </uix:NTypeInto.Target>
+                                              </uix:NTypeInto>
+
+                                              <!-- Punto de no retorno de escritura (D05): todo fallo posterior se clasifica UNCERTAIN -->
+                                              <Assign DisplayName="Marcar inicio de envio de formulario">
+                                                <Assign.To><OutArgument x:TypeArguments="x:Boolean">[hasSubmittedForm]</OutArgument></Assign.To>
+                                                <Assign.Value><InArgument x:TypeArguments="x:Boolean">[True]</InArgument></Assign.Value>
+                                              </Assign>
+
+                                              <uix:NClick ActivateBefore="True" ClickType="Single" DisplayName="Clic Registrar Expediente (#btn-register)" HealingAgentBehavior="SameAsCard" InteractionMode="SameAsCard" KeyModifiers="None" MouseButton="Left" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" Timeout="[30]" Version="V5">
+                                                <uix:NClick.Target>
+                                                  <uix:TargetAnchorable ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl id='btn-register' tag='BUTTON' /&gt;" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Complete" />
+                                                </uix:NClick.Target>
+                                              </uix:NClick>
+
+                                              <!-- Escenario QA opcional: simular perdida de lectura post-escritura para probar UNCERTAIN -> retry -> RECONCILE -->
+                                              <If Condition="[in_SimulatePostSubmitError]" DisplayName="Simular perdida de confirmacion post-escritura (QA)">
+                                                <If.Then>
+                                                  <Throw DisplayName="Error controlado post-escritura" Exception="[New System.TimeoutException(&quot;SIMULATED_POST_SUBMIT_CONFIRMATION_LOSS&quot;)]" />
+                                                </If.Then>
+                                              </If>
+
+                                              <!-- Lectura observable de confirmacion en el DOM -->
+                                              <uix:NGetText DisplayName="Leer estado de confirmacion (#confirm-status)" HealingAgentBehavior="SameAsCard" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" TextString="[confirmStatus]" Timeout="[30]" Version="V5">
+                                                <uix:NGetText.Target>
+                                                  <uix:TargetAnchorable ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl id='confirm-status' tag='OUTPUT' /&gt;" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Complete" />
+                                                </uix:NGetText.Target>
+                                              </uix:NGetText>
+
+                                              <uix:NGetText DisplayName="Leer expediente confirmado (#confirm-expedient-code)" HealingAgentBehavior="SameAsCard" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" TextString="[portalExpedientCode]" Timeout="[30]" Version="V5">
+                                                <uix:NGetText.Target>
+                                                  <uix:TargetAnchorable ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl id='confirm-expedient-code' tag='SPAN' /&gt;" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Complete" />
+                                                </uix:NGetText.Target>
+                                              </uix:NGetText>
+
+                                              <uix:NGetText DisplayName="Leer codigo externo asignado (#confirm-external-code)" HealingAgentBehavior="SameAsCard" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" TextString="[externalCode]" Timeout="[30]" Version="V5">
+                                                <uix:NGetText.Target>
+                                                  <uix:TargetAnchorable ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl id='confirm-external-code' tag='SPAN' /&gt;" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Complete" />
+                                                </uix:NGetText.Target>
+                                              </uix:NGetText>
+
+                                              <uix:NGetText DisplayName="Leer fecha confirmacion UTC (#confirm-confirmed-at)" HealingAgentBehavior="SameAsCard" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" TextString="[confirmedAt]" Timeout="[30]" Version="V5">
+                                                <uix:NGetText.Target>
+                                                  <uix:TargetAnchorable ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl id='confirm-confirmed-at' tag='SPAN' /&gt;" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Complete" />
+                                                </uix:NGetText.Target>
+                                              </uix:NGetText>
+
+                                              <If Condition="[(If(confirmStatus, &quot;&quot;).Trim() = &quot;REGISTERED&quot; OrElse If(confirmStatus, &quot;&quot;).Trim() = &quot;DUPLICATE&quot;) AndAlso If(portalExpedientCode, &quot;&quot;).Trim() = expedientCode AndAlso Not String.IsNullOrWhiteSpace(externalCode) AndAlso Not String.IsNullOrWhiteSpace(confirmedAt)]" DisplayName="Validar confirmacion observable en portal">
+                                                <If.Then>
+                                                  <Sequence DisplayName="Registro confirmado en portal">
+                                                    <Assign DisplayName="Outcome REGISTERED">
+                                                      <Assign.To><OutArgument x:TypeArguments="x:String">[outcome]</OutArgument></Assign.To>
+                                                      <Assign.Value><InArgument x:TypeArguments="x:String">["REGISTERED"]</InArgument></Assign.Value>
+                                                    </Assign>
+                                                    <Assign DisplayName="EvidenceRef registro UI">
+                                                      <Assign.To><OutArgument x:TypeArguments="x:String">[evidenceRef]</OutArgument></Assign.To>
+                                                      <Assign.Value><InArgument x:TypeArguments="x:String">["legacy-portal-ui-" &amp; externalCode.Trim()]</InArgument></Assign.Value>
+                                                    </Assign>
+                                                    <ui:LogMessage DisplayName="Log registro confirmado" Level="Info" Message="[&quot;[DocuFlow RPA] Registro confirmado | status=&quot; &amp; confirmStatus.Trim() &amp; &quot; | &quot; &amp; expedientCode &amp; &quot; -&gt; &quot; &amp; externalCode.Trim() &amp; &quot; | confirmedAt=&quot; &amp; confirmedAt.Trim()]" />
+                                                  </Sequence>
+                                                </If.Then>
+                                                <If.Else>
+                                                  <If Condition="[If(confirmStatus, &quot;&quot;).Trim() = &quot;VALIDATION_ERROR&quot;]" DisplayName="Clasificar VALIDATION_ERROR como FAILED">
+                                                    <If.Then>
+                                                      <Sequence DisplayName="Error de validacion portal -> FAILED">
+                                                        <Assign DisplayName="Outcome FAILED validacion">
+                                                          <Assign.To><OutArgument x:TypeArguments="x:String">[outcome]</OutArgument></Assign.To>
+                                                          <Assign.Value><InArgument x:TypeArguments="x:String">["FAILED"]</InArgument></Assign.Value>
+                                                        </Assign>
+                                                        <Assign DisplayName="ReasonCode validacion">
+                                                          <Assign.To><OutArgument x:TypeArguments="x:String">[reasonCode]</OutArgument></Assign.To>
+                                                          <Assign.Value><InArgument x:TypeArguments="x:String">["PORTAL_FORM_VALIDATION_ERROR"]</InArgument></Assign.Value>
+                                                        </Assign>
+                                                      </Sequence>
+                                                    </If.Then>
+                                                    <If.Else>
+                                                      <Sequence DisplayName="Confirmacion no concluyente -> UNCERTAIN">
+                                                        <Assign DisplayName="Outcome UNCERTAIN">
+                                                          <Assign.To><OutArgument x:TypeArguments="x:String">[outcome]</OutArgument></Assign.To>
+                                                          <Assign.Value><InArgument x:TypeArguments="x:String">["UNCERTAIN"]</InArgument></Assign.Value>
+                                                        </Assign>
+                                                        <Assign DisplayName="ReasonCode confirmacion no verificable">
+                                                          <Assign.To><OutArgument x:TypeArguments="x:String">[reasonCode]</OutArgument></Assign.To>
+                                                          <Assign.Value><InArgument x:TypeArguments="x:String">["PORTAL_UNVERIFIED_CONFIRMATION"]</InArgument></Assign.Value>
+                                                        </Assign>
+                                                      </Sequence>
+                                                    </If.Else>
+                                                  </If>
+                                                </If.Else>
+                                              </If>
+                                            </Sequence>
+                                          </If.Else>
+                                        </If>
+                                      </Sequence>
+                                    </If.Then>
+                                    <If.Else>
+                                      <Sequence DisplayName="Consulta indeterminada -> UNCERTAIN sin escribir">
+                                        <Assign DisplayName="Outcome UNCERTAIN por busqueda indeterminada">
+                                          <Assign.To><OutArgument x:TypeArguments="x:String">[outcome]</OutArgument></Assign.To>
+                                          <Assign.Value><InArgument x:TypeArguments="x:String">["UNCERTAIN"]</InArgument></Assign.Value>
+                                        </Assign>
+                                        <Assign DisplayName="ReasonCode busqueda indeterminada">
+                                          <Assign.To><OutArgument x:TypeArguments="x:String">[reasonCode]</OutArgument></Assign.To>
+                                          <Assign.Value><InArgument x:TypeArguments="x:String">["PORTAL_SEARCH_INDETERMINATE"]</InArgument></Assign.Value>
+                                        </Assign>
+                                      </Sequence>
+                                    </If.Else>
+                                  </If>
+                                </If.Else>
+                              </If>
+                            </Sequence>
+                          </ActivityAction>
+                        </uix:NApplicationCard.Body>
+                        <uix:NApplicationCard.OCREngine>
+                          <ActivityFunc x:TypeArguments="sd:Image, scg:IEnumerable(scg:KeyValuePair(sd1:Rectangle, x:String))">
+                            <ActivityFunc.Argument>
+                              <DelegateInArgument x:TypeArguments="sd:Image" Name="Image" />
+                            </ActivityFunc.Argument>
+                          </ActivityFunc>
+                        </uix:NApplicationCard.OCREngine>
+                        <uix:NApplicationCard.TargetApp>
+                          <uix:TargetApp BrowserType="Chrome" Selector="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" Version="V3">
+                            <uix:TargetApp.Url>
+                              <InArgument x:TypeArguments="x:String">[legacyPortalUrl]</InArgument>
+                            </uix:TargetApp.Url>
+                          </uix:TargetApp>
+                        </uix:NApplicationCard.TargetApp>
+                      </uix:NApplicationCard>
+                    </TryCatch.Try>
+                    <TryCatch.Catches>
+                      <Catch x:TypeArguments="s:Exception">
+                        <ActivityAction x:TypeArguments="s:Exception">
+                          <ActivityAction.Argument>
+                            <DelegateInArgument x:TypeArguments="s:Exception" Name="portalEx" />
+                          </ActivityAction.Argument>
+                          <Sequence DisplayName="Clasificar excepcion segun punto de escritura (D05)">
+                            <If Condition="[hasSubmittedForm]" DisplayName="Excepcion post-escritura -> UNCERTAIN; pre-escritura -> FAILED">
+                              <If.Then>
+                                <Sequence DisplayName="Error post-escritura -> UNCERTAIN">
+                                  <Assign DisplayName="Outcome UNCERTAIN">
+                                    <Assign.To><OutArgument x:TypeArguments="x:String">[outcome]</OutArgument></Assign.To>
+                                    <Assign.Value><InArgument x:TypeArguments="x:String">["UNCERTAIN"]</InArgument></Assign.Value>
+                                  </Assign>
+                                  <Assign DisplayName="ReasonCode post-escritura">
+                                    <Assign.To><OutArgument x:TypeArguments="x:String">[reasonCode]</OutArgument></Assign.To>
+                                    <Assign.Value><InArgument x:TypeArguments="x:String">[If(in_SimulatePostSubmitError, "POST_SUBMIT_CONFIRMATION_LOST", "PORTAL_POST_SUBMIT_ERROR")]</InArgument></Assign.Value>
+                                  </Assign>
+                                </Sequence>
+                              </If.Then>
+                              <If.Else>
+                                <Sequence DisplayName="Error pre-escritura -> FAILED">
+                                  <Assign DisplayName="Outcome FAILED">
+                                    <Assign.To><OutArgument x:TypeArguments="x:String">[outcome]</OutArgument></Assign.To>
+                                    <Assign.Value><InArgument x:TypeArguments="x:String">["FAILED"]</InArgument></Assign.Value>
+                                  </Assign>
+                                  <Assign DisplayName="ReasonCode pre-escritura">
+                                    <Assign.To><OutArgument x:TypeArguments="x:String">[reasonCode]</OutArgument></Assign.To>
+                                    <Assign.Value><InArgument x:TypeArguments="x:String">["PORTAL_PRE_WRITE_ERROR"]</InArgument></Assign.Value>
+                                  </Assign>
+                                </Sequence>
+                              </If.Else>
+                            </If>
+                            <ui:LogMessage DisplayName="Log error controlado clasificado" Level="Warn" Message="[&quot;[DocuFlow RPA] Excepcion en portal legacy clasificada como &quot; &amp; outcome &amp; &quot; (&quot; &amp; reasonCode &amp; &quot;): &quot; &amp; portalEx.Message]" />
+                          </Sequence>
+                        </ActivityAction>
+                      </Catch>
+                    </TryCatch.Catches>
+                  </TryCatch>
+                </If.Else>
+              </If>
+            </If.Else>
+          </If>
+
+          <!-- 6. Construir payload contractual y enviar callback POST /api/v1/rpa/jobs/{jobId}/result -->
+          <If Condition="[outcome = &quot;REGISTERED&quot;]" DisplayName="Construir JSON contractual de resultado">
+            <If.Then>
+              <Assign DisplayName="Serializar resultado REGISTERED">
+                <Assign.To><OutArgument x:TypeArguments="x:String">[resultPayloadJson]</OutArgument></Assign.To>
+                <Assign.Value>
+                  <InArgument x:TypeArguments="x:String">[New JObject(New JProperty("attemptId", attemptId), New JProperty("outcome", "REGISTERED"), New JProperty("confirmation", New JObject(New JProperty("portalExpedientCode", portalExpedientCode.Trim()), New JProperty("externalCode", externalCode.Trim()), New JProperty("confirmedAt", confirmedAt.Trim()), New JProperty("evidenceRef", evidenceRef)))).ToString(Formatting.None)]</InArgument>
+                </Assign.Value>
+              </Assign>
+            </If.Then>
+            <If.Else>
+              <Assign DisplayName="Serializar resultado FAILED o UNCERTAIN">
+                <Assign.To><OutArgument x:TypeArguments="x:String">[resultPayloadJson]</OutArgument></Assign.To>
+                <Assign.Value>
+                  <InArgument x:TypeArguments="x:String">[New JObject(New JProperty("attemptId", attemptId), New JProperty("outcome", outcome), New JProperty("reasonCode", If(String.IsNullOrWhiteSpace(reasonCode), "RPA_UNCLASSIFIED_ERROR", reasonCode))).ToString(Formatting.None)]</InArgument>
+                </Assign.Value>
+              </Assign>
+            </If.Else>
+          </If>
+
+          <ui:LogMessage DisplayName="Log envio callback resultado" Level="Info" Message="[&quot;[DocuFlow RPA] Reportando resultado &quot; &amp; outcome &amp; &quot; a /api/v1/rpa/jobs/&quot; &amp; jobId &amp; &quot;/result&quot;]" />
+
+          <nhr:NetHttpRequest DisplayName="POST /api/v1/rpa/jobs/{id}/result" RequestUrl="[apiBaseUrl &amp; &quot;/api/v1/rpa/jobs/&quot; &amp; jobId &amp; &quot;/result&quot;]" Method="POST" RequestBodyType="Text" TextPayload="[resultPayloadJson]" TextPayloadContentType="[&quot;application/json&quot;]" TextPayloadEncoding="[&quot;UTF-8&quot;]" AuthenticationType="OAuthToken" OAuthToken="[apiToken]" RetryPolicyType="Basic" RetryCount="[2]" InitialDelay="[1000]" TimeoutInMiliseconds="[10000]" ContinueOnError="[False]" Result="[resultResp]" />
+
+          <Assign DisplayName="Construir resumen sanitizado de ejecucion">
+            <Assign.To><OutArgument x:TypeArguments="x:String">[out_Summary]</OutArgument></Assign.To>
+            <Assign.Value>
+              <InArgument x:TypeArguments="x:String">["jobId=" &amp; jobId &amp; " | expedient=" &amp; expedientCode &amp; " | procedure=" &amp; procedureCode &amp; " | mode=" &amp; jobMode &amp; " | outcome=" &amp; outcome &amp; If(outcome = "REGISTERED", " | externalCode=" &amp; externalCode.Trim(), " | reasonCode=" &amp; reasonCode) &amp; " | callbackHttp=" &amp; CInt(resultResp.StatusCode).ToString()]</InArgument>
+            </Assign.Value>
+          </Assign>
+
+          <ui:LogMessage DisplayName="Log resumen final RPA" Level="Info" Message="[&quot;[DocuFlow RPA] COMPLETADO | &quot; &amp; out_Summary &amp; &quot; | body=&quot; &amp; resultResp.TextContent]" />
+        </Sequence>
+      </If.Else>
+    </If>
+  </Sequence>
+</Activity>
