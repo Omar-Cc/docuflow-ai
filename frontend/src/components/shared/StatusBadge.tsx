@@ -24,57 +24,57 @@ interface StateVisualConfig {
 const STATE_CONFIG: Record<PublicState, StateVisualConfig> = {
   BORRADOR: {
     icon: FilePenLine,
-    className: "border-dashed border-slate-400 bg-slate-100/90 text-slate-800",
+    className: "border-dashed border-slate-400/90 bg-slate-100/90 text-slate-800",
     phase: "INGRESO",
   },
   PRESENTADO: {
     icon: Send,
-    className: "border-sky-300 bg-sky-50 text-sky-900",
+    className: "border-sky-300/90 bg-sky-50 text-sky-900",
     phase: "INGRESO",
   },
   EN_PROCESAMIENTO_IA: {
     icon: Cpu,
-    className: "border-indigo-300 bg-indigo-50 text-indigo-900",
+    className: "border-indigo-300/90 bg-indigo-50 text-indigo-900",
     phase: "IA",
   },
   EN_EVALUACION: {
     icon: ClipboardCheck,
-    className: "border-amber-300 bg-amber-50 text-amber-950",
+    className: "border-amber-300/90 bg-amber-50 text-amber-950",
     phase: "REVISION",
   },
   OBSERVADO: {
     icon: AlertTriangle,
-    className: "border-orange-300 bg-orange-50 text-orange-950",
+    className: "border-orange-300/90 bg-orange-50 text-orange-950",
     phase: "REVISION",
   },
   APROBADO: {
     icon: CheckCircle2,
-    className: "border-teal-300 bg-teal-50 text-teal-950",
+    className: "border-teal-300/90 bg-teal-50 text-teal-950",
     phase: "REVISION",
   },
   RECHAZADO: {
     icon: XCircle,
-    className: "border-rose-300 bg-rose-50 text-rose-950",
+    className: "border-rose-300/90 bg-rose-50 text-rose-950",
     phase: "FINAL",
   },
   PENDIENTE_REGISTRO: {
     icon: Clock,
-    className: "border-violet-300 bg-violet-50 text-violet-950",
+    className: "border-violet-300/90 bg-violet-50 text-violet-950",
     phase: "RPA",
   },
   REGISTRO_EN_PROCESO: {
     icon: Cog,
-    className: "border-cyan-300 bg-cyan-50 text-cyan-950",
+    className: "border-cyan-300/90 bg-cyan-50 text-cyan-950",
     phase: "RPA",
   },
   ERROR_RPA: {
     icon: OctagonAlert,
-    className: "border-red-300 bg-red-50 text-red-950",
+    className: "border-red-300/90 bg-red-50 text-red-950",
     phase: "RPA",
   },
   REGISTRADO: {
     icon: BadgeCheck,
-    className: "border-emerald-300 bg-emerald-50 text-emerald-950",
+    className: "border-emerald-300/90 bg-emerald-50 text-emerald-950",
     phase: "FINAL",
   },
 };
@@ -99,12 +99,20 @@ export function StatusBadge({ state, showCode = false, className }: StatusBadgeP
     <span
       data-state-code={state}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap",
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold tracking-tight whitespace-nowrap shadow-[inset_0_0_0_1px_rgba(255,255,255,0.45)]",
         config.className,
         className,
       )}
     >
-      <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+      <Icon
+        className={cn(
+          "size-3.5 shrink-0",
+          state === "EN_PROCESAMIENTO_IA" || state === "REGISTRO_EN_PROCESO"
+            ? "animate-pulse"
+            : undefined,
+        )}
+        aria-hidden="true"
+      />
       <span>{label}</span>
       {showCode ? <span className="font-mono text-[10px] opacity-75">({state})</span> : null}
     </span>

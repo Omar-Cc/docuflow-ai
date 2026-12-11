@@ -3,15 +3,18 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const alertVariants = cva(
-  "relative w-full rounded-lg border px-4 py-3.5 text-sm [&>svg]:absolute [&>svg]:left-4 [&>svg]:top-4 [&>svg]:size-4 [&>svg~*]:pl-7",
+  "relative w-full rounded-xl border border-l-4 px-4 py-3.5 text-sm shadow-xs [&>svg]:absolute [&>svg]:left-4 [&>svg]:top-4 [&>svg]:size-4 [&>svg~*]:pl-7",
   {
     variants: {
       variant: {
-        default: "border-hairline bg-surface text-ink [&>svg]:text-brand-700",
-        info: "border-sky-200 bg-sky-50/80 text-sky-950 [&>svg]:text-sky-700",
-        success: "border-emerald-200 bg-emerald-50/80 text-emerald-950 [&>svg]:text-emerald-700",
-        warning: "border-amber-300 bg-amber-50/90 text-amber-950 [&>svg]:text-amber-700",
-        destructive: "border-red-200 bg-red-50/90 text-red-950 [&>svg]:text-red-700",
+        default: "border-hairline border-l-brand-600 bg-surface text-ink [&>svg]:text-brand-700",
+        info: "border-sky-200/90 border-l-sky-600 bg-sky-50/75 text-sky-950 [&>svg]:text-sky-700",
+        success:
+          "border-emerald-200/90 border-l-emerald-600 bg-emerald-50/75 text-emerald-950 [&>svg]:text-emerald-700",
+        warning:
+          "border-amber-300/90 border-l-amber-500 bg-amber-50/85 text-amber-950 [&>svg]:text-amber-700",
+        destructive:
+          "border-red-200/90 border-l-red-600 bg-red-50/85 text-red-950 [&>svg]:text-red-700",
       },
     },
     defaultVariants: {
@@ -32,7 +35,7 @@ const AlertTitle = React.forwardRef<HTMLHeadingElement, React.HTMLAttributes<HTM
   ({ className, ...props }, ref) => (
     <h5
       ref={ref}
-      className={cn("mb-1 font-semibold leading-tight tracking-tight", className)}
+      className={cn("mb-1 font-display font-semibold leading-tight tracking-tight", className)}
       {...props}
     />
   ),

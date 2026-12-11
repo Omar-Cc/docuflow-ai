@@ -1,0 +1,183 @@
+# DOCUFLOW AI — FINAL RPA & LEGACY PORTAL INTEGRATION
+
+Actúa como Senior RPA Engineer, UiPath Developer, Integration Engineer y QA Engineer.
+
+Responsable humano: Jennifer.
+
+## 1. Objetivo
+
+Completar IMP-021 e IMP-023 de DocuFlow AI mediante la implementación del portal legacy independiente y la integración real de UiPath Attended con el backend existente.
+
+El backend, frontend, Gemini, validaciones, evaluación humana, n8n, Resend, Prometheus y Grafana ya fueron implementados y verificados.
+
+No volver a desarrollar estos componentes.
+
+La prioridad es completar el registro automatizado de ambos tipos de trámites y preparar una demostración académica funcional.
+
+## 2. Contexto obligatorio
+
+Consultar:
+
+- AGENTS.md.
+- README.md.
+- docs/roadmap/implementation-status.md.
+- Fichas IMP-021 e IMP-023.
+- docs/handoffs/DEMO-BASELINE-AND-JENNIFER-HANDOVER.md.
+- docs/handoffs/IMP-019-022-024-block-b.md.
+- docs/handoffs/IMP-031-backend-stabilization.md.
+- docs/contracts/openapi.yaml.
+- Contratos RPA y modelo de datos.
+- Evidencias del preflight UiPath IMP-003.
+- deploy/docker/compose.legacy-portal.example.yaml.
+
+No modificar los contratos congelados v1.0.0.
+
+## 3. Entorno
+
+Verificar:
+
+- Windows.
+- UiPath Studio y Assistant.
+- Extensión de Chrome.
+- Dependencias UI Automation.
+- Actividades HTTP requeridas por UiPath.
+- Docker Desktop.
+- Servicios DocuFlow AI operativos.
+- Credenciales técnicas privadas.
+
+Resolver los pendientes UP-05 y UP-08 correspondientes al preflight.
+
+No modificar configuraciones generales de Windows, WSL o Docker Desktop.
+
+## 4. IMP-021 — Portal legacy independiente
+
+Implementar el portal legacy conforme al roadmap y al override Compose existente.
+
+Características:
+
+- Interfaz administrativa clásica.
+- Formulario de registro de expedientes.
+- Compatibilidad con DF-01 y DF-02.
+- Campos conforme al payload RPA congelado.
+- Persistencia independiente.
+- Código único por expediente.
+- Código externo de confirmación.
+- Búsqueda de registros existentes.
+- Prevención de duplicados.
+- Selectores HTML estables para UiPath.
+- Recuperación del código de confirmación.
+
+Utilizar el puerto local reservado 127.0.0.1:8081.
+
+No acceder directamente a la base de datos de DocuFlow AI.
+
+No crear una API pública para sustituir la interacción visual del robot.
+
+Documentar selectores y campos del formulario.
+
+## 5. IMP-023 — Robot UiPath Attended
+
+Construir un proceso UiPath real que:
+
+1. Solicite una tarea RPA al backend.
+2. Autentique mediante UIPATH_API_TOKEN.
+3. Interprete el payload contractual.
+4. Abra el portal legacy.
+5. Busque el código del expediente.
+6. Evite registrar expedientes duplicados.
+7. Complete el formulario correspondiente.
+8. Confirme el registro.
+9. Obtenga el código externo.
+10. Envíe el resultado a FastAPI.
+11. Maneje errores y resultados inciertos.
+12. Permita reconciliación sin duplicar registros.
+
+Utilizar las operaciones existentes:
+
+POST /api/v1/rpa/jobs/claim
+
+POST /api/v1/rpa/jobs/{id}/result
+
+La operación retry corresponde al administrador autorizado según el contrato.
+
+Respetar:
+
+- REGISTER.
+- RECONCILE.
+- attemptId.
+- Lease.
+- Idempotency-Key.
+- Autenticación técnica.
+- Contratos de resultados y errores.
+
+No inventar payloads ni confirmaciones.
+
+No modificar directamente SQLite para marcar expedientes como registrados.
+
+No utilizar automatización simulada como sustituto de UiPath.
+
+## 6. Integración real
+
+Levantar la plataforma completa junto con el portal legacy mediante el override Compose.
+
+Crear expedientes sintéticos mediante el flujo normal de DocuFlow AI:
+
+- DF-01 aprobado.
+- DF-02 aprobado.
+
+Comprobar que ambos generen tareas RPA PENDING.
+
+Ejecutar UiPath Attended real para consumirlas.
+
+Acreditar:
+
+- Registro efectivo en portal legacy.
+- Código de confirmación.
+- Callback correcto.
+- Estado REGISTRADO en DocuFlow AI.
+- Historial y auditoría.
+- Ausencia de registros duplicados.
+- Notificación WF-03 mediante n8n y Resend.
+- Indicadores RPA en Grafana.
+
+Probar al menos un error controlado y recuperación conforme al contrato.
+
+## 7. Evidencias
+
+Guardar evidencias sanitizadas de:
+
+- Portal legacy.
+- Workflow UiPath Studio.
+- Ejecución desde UiPath Assistant.
+- Tarea obtenida.
+- Formulario completado.
+- Confirmación externa.
+- Expediente REGISTRADO.
+- Auditoría.
+- Workflow WF-03.
+- Notificación real.
+- Métricas RPA.
+
+No incluir tokens, contraseñas, API keys ni datos personales.
+
+## 8. Entrega
+
+Entregar:
+
+- Código del portal legacy.
+- Proyecto UiPath completo y saneado.
+- Archivos de configuración necesarios.
+- Instrucciones de ejecución.
+- Selectores utilizados.
+- Evidencias reales.
+- Pruebas DF-01 y DF-02.
+- PR hacia main.
+- Bloqueos pendientes.
+
+Priorizar funcionamiento real sobre documentación extensa.
+
+No realizar todavía el refinamiento visual del frontend dentro de esta rama.
+
+No modificar backend salvo coordinación expresa con Omar.
+
+No declarar GATE-05 superado sin acreditar todos sus criterios originales.

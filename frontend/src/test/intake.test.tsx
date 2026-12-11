@@ -356,6 +356,19 @@ describe("IMP-012 Real Expedient Intake & Authenticated Document Management (MOC
 
     // 1. Upload first version to DOC-R01
     const fileInput = await screen.findByLabelText(/archivo a cargar/i);
+    const openFilePicker = vi.spyOn(fileInput, "click");
+    const checklist = screen.getByRole("list", { name: /lista de requisitos documentales/i });
+    const r02Row = within(checklist).getByText("DOC-R02").closest("li")!;
+    await user.click(within(r02Row).getByRole("button", { name: /^adjuntar$/i }));
+    expect(openFilePicker).toHaveBeenCalledTimes(1);
+    expect(fileInput).toHaveFocus();
+    expect(
+      screen.getByRole("combobox", { name: /seleccionar requisito documental/i }),
+    ).toHaveTextContent("DOC-R02");
+
+    const r01Row = within(checklist).getByText("DOC-R01").closest("li")!;
+    await user.click(within(r01Row).getByRole("button", { name: /^adjuntar$/i }));
+    expect(openFilePicker).toHaveBeenCalledTimes(2);
     const pdfV1 = new File(["%PDF-1.4 synthetic v1"], "solicitud-v1.pdf", {
       type: "application/pdf",
     });
@@ -375,9 +388,9 @@ describe("IMP-012 Real Expedient Intake & Authenticated Document Management (MOC
     expect(uploadHeadersLog[0]?.fileName).toBe("solicitud-v1.pdf");
 
     // 2. Replace DOC-R01 with version 2 -> MUST use updated ETag "v2" and new Idempotency-Key
-    const checklist = screen.getByRole("list", { name: /lista de requisitos documentales/i });
-    const r01Row = within(checklist).getByText("solicitud-v1.pdf").closest("li")!;
+    openFilePicker.mockClear();
     await user.click(within(r01Row).getByRole("button", { name: /sustituir/i }));
+    expect(openFilePicker).toHaveBeenCalledTimes(1);
 
     const pdfV2 = new File(["%PDF-1.4 synthetic v2 updated"], "solicitud-v2.pdf", {
       type: "application/pdf",

@@ -2,7 +2,6 @@ import * as React from "react";
 import {
   Table,
   TableBody,
-  TableCaption,
   TableCell,
   TableHead,
   TableHeader,
@@ -60,9 +59,8 @@ export function DataTable<T>({
   }
 
   return (
-    <div className="overflow-hidden rounded-lg border border-hairline bg-surface shadow-xs">
-      <Table>
-        {caption ? <TableCaption>{caption}</TableCaption> : null}
+    <div className="overflow-hidden rounded-2xl border border-hairline/90 bg-surface shadow-xs">
+      <Table aria-label={caption}>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
             {columns.map((col) => (
@@ -90,7 +88,7 @@ export function DataTable<T>({
               }
               className={
                 onRowClick
-                  ? "cursor-pointer focus-visible:outline-none focus-visible:bg-brand-50"
+                  ? "cursor-pointer focus-visible:outline-none focus-visible:bg-brand-50/70"
                   : undefined
               }
             >
@@ -106,6 +104,11 @@ export function DataTable<T>({
           ))}
         </TableBody>
       </Table>
+      {caption ? (
+        <div className="border-t border-hairline-subtle bg-surface-subtle/50 px-4 py-3 text-xs leading-relaxed text-ink-muted sm:px-5">
+          {caption}
+        </div>
+      ) : null}
     </div>
   );
 }

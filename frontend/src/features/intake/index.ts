@@ -17,7 +17,11 @@ export {
   PROCEDURE_METADATA,
 } from "./constants";
 export { DocumentChecklist, type DocumentChecklistProps } from "./DocumentChecklist";
-export { DocumentUploadPanel, type DocumentUploadPanelProps } from "./DocumentUploadPanel";
+export {
+  DocumentUploadPanel,
+  type DocumentUploadPanelHandle,
+  type DocumentUploadPanelProps,
+} from "./DocumentUploadPanel";
 export {
   DocumentVersionsSection,
   type DocumentVersionsSectionProps,

@@ -370,9 +370,8 @@ def render_portal_page(
   <header>
     <div>
       <h1>SIGA-Doc · Portal Administrativo Legacy</h1>
-      <div class="subtitle">Registro Institucional Independiente de Expedientes Aprobados (DF-01 / DF-02)</div>
+      <div class="subtitle">Registro Institucional Independiente de Expedientes Aprobados</div>
     </div>
-    <div class="env-pill">PUERTO 8081 · BD INDEPENDIENTE · SIN API PÚBLICA</div>
   </header>
 
   <main>
@@ -429,7 +428,6 @@ def render_portal_page(
       <section class="card" aria-labelledby="heading-register">
         <div class="card-header">
           <h2 id="heading-register">2. Registro de Expediente Aprobado</h2>
-          <span class="small mono">Payload RPA v1.0.0</span>
         </div>
         <div class="card-body">
           <form id="register-form" method="POST" action="/register">
@@ -579,7 +577,7 @@ def render_portal_page(
   </main>
 
   <footer>
-    SIGA-Doc Portal Legacy Simulado (IMP-021) · Almacenamiento independiente SQLite · Sin acceso a DocuFlow AI DB
+    SIGA-Doc Portal Legacy Simulado (IMP-021) 
   </footer>
 </body>
 </html>

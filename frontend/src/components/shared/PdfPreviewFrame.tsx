@@ -17,8 +17,6 @@ export interface PdfPreviewFrameProps {
 
 /**
  * React-PDF foundation wrapper configured with local Vite worker (no external CDN).
- * In IMP-006 foundation mode without a live PDF file, displays an architectural document sheet
- * clearly marked as MOCK / DESARROLLO while keeping the React-PDF renderer ready for IMP-012/IMP-018.
  */
 export function PdfPreviewFrame(props: PdfPreviewFrameProps) {
   return (
@@ -55,7 +53,7 @@ function PdfPreviewFrameInner({
       return;
     }
     const updateWidth = () => {
-      const next = Math.max(240, Math.floor(node.clientWidth - 32));
+      const next = Math.max(240, Math.floor(node.clientWidth - 36));
       setContainerWidth(next);
     };
     updateWidth();
@@ -68,55 +66,63 @@ function PdfPreviewFrameInner({
   const canNext = currentPage < numPages;
 
   return (
-    <div className="overflow-hidden rounded-lg border border-hairline bg-surface">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-surface-subtle px-4 py-2.5">
+    <div className="overflow-hidden rounded-xl border border-hairline bg-surface shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-slate-900 px-3.5 py-2.5 text-slate-100">
         <div className="flex items-center gap-2 min-w-0">
-          <FileText className="size-4 text-brand-700 shrink-0" aria-hidden="true" />
-          <span className="truncate text-sm font-medium text-ink">{documentLabel}</span>
-          <Badge variant="secondary" className="font-mono text-[11px]">
+          <FileText className="size-4 text-sky-400 shrink-0" aria-hidden="true" />
+          <span className="truncate text-xs font-medium text-slate-100">{documentLabel}</span>
+          <Badge
+            variant="secondary"
+            className="border-slate-700 bg-slate-800 text-slate-300 font-mono text-[10px]"
+          >
             React-PDF
           </Badge>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1">
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
             aria-label="Página anterior"
             disabled={!canPrev}
             onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+            className="h-7 w-7 p-0 text-slate-200 hover:bg-slate-800 hover:text-white disabled:opacity-35"
           >
             <ChevronLeft className="size-3.5" aria-hidden="true" />
           </Button>
-          <span className="px-2 font-mono text-xs text-ink-secondary tabular-nums">
+          <span className="px-1.5 font-mono text-xs text-slate-200 tabular-nums">
             {currentPage} / {numPages}
           </span>
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
             aria-label="Página siguiente"
             disabled={!canNext}
             onClick={() => setCurrentPage((p) => Math.min(numPages, p + 1))}
+            className="h-7 w-7 p-0 text-slate-200 hover:bg-slate-800 hover:text-white disabled:opacity-35"
           >
             <ChevronRight className="size-3.5" aria-hidden="true" />
           </Button>
+          <span className="mx-1 h-4 w-px bg-slate-700" aria-hidden="true" />
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
             aria-label="Reducir zoom"
             disabled={scale <= 0.75}
             onClick={() => setScale((s) => Math.max(0.75, Number((s - 0.25).toFixed(2))))}
+            className="h-7 w-7 p-0 text-slate-200 hover:bg-slate-800 hover:text-white disabled:opacity-35"
           >
             <ZoomOut className="size-3.5" aria-hidden="true" />
           </Button>
-          <span className="w-11 text-center font-mono text-xs text-ink-secondary tabular-nums">
+          <span className="w-10 text-center font-mono text-xs text-slate-200 tabular-nums">
             {Math.round(scale * 100)}%
           </span>
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
             aria-label="Aumentar zoom"
             disabled={scale >= 1.75}
             onClick={() => setScale((s) => Math.min(1.75, Number((s + 0.25).toFixed(2))))}
+            className="h-7 w-7 p-0 text-slate-200 hover:bg-slate-800 hover:text-white disabled:opacity-35"
           >
             <ZoomIn className="size-3.5" aria-hidden="true" />
           </Button>
@@ -125,50 +131,52 @@ function PdfPreviewFrameInner({
 
       <div
         ref={containerRef}
-        className="flex min-h-[280px] max-h-[600px] flex-col items-center justify-start overflow-auto bg-slate-100/80 p-4"
+        className="flex min-h-[300px] max-h-[620px] flex-col items-center justify-start overflow-auto bg-slate-200/70 p-4"
       >
         {fileUrl && !renderError ? (
           <React.Suspense
             fallback={
-              <p className="text-sm text-ink-muted" role="status">
+              <p className="text-sm text-ink-muted py-12" role="status">
                 Renderizando documento PDF...
               </p>
             }
           >
-            <PdfDocument
-              key={fileUrl}
-              file={fileUrl}
-              suspense={false}
-              onLoadSuccess={({ numPages: loaded }) => {
-                setNumPages(loaded);
-                setCurrentPage((prev) => Math.min(prev, loaded));
-                setRenderError(null);
-              }}
-              onLoadError={(err) => {
-                setRenderError(
-                  err.message ||
-                    "No se pudo renderizar el documento PDF. El archivo puede estar dañado.",
-                );
-              }}
-              loading={
-                <p className="text-sm text-ink-muted" role="status">
-                  Renderizando documento PDF...
-                </p>
-              }
-            >
-              <PdfPage
-                pageNumber={currentPage}
-                width={Math.round(containerWidth * scale)}
+            <div className="rounded-md bg-white shadow-md ring-1 ring-slate-900/10 overflow-hidden">
+              <PdfDocument
+                key={fileUrl}
+                file={fileUrl}
                 suspense={false}
-                renderAnnotationLayer={false}
-                renderTextLayer={false}
-              />
-            </PdfDocument>
+                onLoadSuccess={({ numPages: loaded }) => {
+                  setNumPages(loaded);
+                  setCurrentPage((prev) => Math.min(prev, loaded));
+                  setRenderError(null);
+                }}
+                onLoadError={(err) => {
+                  setRenderError(
+                    err.message ||
+                      "No se pudo renderizar el documento PDF. El archivo puede estar dañado.",
+                  );
+                }}
+                loading={
+                  <p className="p-8 text-sm text-ink-muted" role="status">
+                    Renderizando documento PDF...
+                  </p>
+                }
+              >
+                <PdfPage
+                  pageNumber={currentPage}
+                  width={Math.round(containerWidth * scale)}
+                  suspense={false}
+                  renderAnnotationLayer={false}
+                  renderTextLayer={false}
+                />
+              </PdfDocument>
+            </div>
           </React.Suspense>
         ) : fileUrl && renderError ? (
           <div
             role="alert"
-            className="w-full max-w-md rounded-md border border-red-200 bg-red-50/90 p-5 text-left text-red-950 space-y-2"
+            className="w-full max-w-md rounded-xl border border-red-200 bg-red-50/95 p-5 text-left text-red-950 space-y-2 shadow-xs"
           >
             <p className="font-display text-sm font-semibold">
               No se pudo mostrar el documento PDF
@@ -179,7 +187,7 @@ function PdfPreviewFrameInner({
             </p>
           </div>
         ) : (
-          <div className="w-full max-w-md rounded-md border border-hairline bg-surface p-6 text-left shadow-sm space-y-3">
+          <div className="w-full max-w-md rounded-xl border border-hairline bg-surface p-6 text-left shadow-sm space-y-3">
             <div className="flex items-center justify-between gap-2">
               <Badge variant="mock">VISTA PREVIA MOCK</Badge>
               <span className="font-mono text-[11px] text-ink-muted">Máx. 10 MB / 10 pp.</span>
@@ -190,7 +198,7 @@ function PdfPreviewFrameInner({
                 "Visor React-PDF inicializado con worker local de Vite. En vistas operativas consume el contenido binario autenticado del servidor."}
             </p>
             {sha256Preview ? (
-              <div className="rounded bg-surface-subtle px-2.5 py-1.5 font-mono text-[11px] text-ink-muted break-all">
+              <div className="rounded-md bg-surface-subtle px-2.5 py-1.5 font-mono text-[11px] text-ink-muted break-all">
                 SHA-256: {sha256Preview}
               </div>
             ) : null}

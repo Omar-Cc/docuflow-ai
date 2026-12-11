@@ -1,6 +1,6 @@
 /* ==========================================================================
-   DocuFlow AI — Semantic Design Tokens (IMP-006 Foundation)
-   Visual direction: Archival Precision / Enterprise Document Intelligence
+   DocuFlow AI — Semantic Design Tokens (Enterprise SaaS Refinement)
+   Visual direction: Archival Precision / Modern Enterprise Document Intelligence
    ========================================================================== */
 
 :root {
@@ -9,36 +9,36 @@
   --font-sans: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* Core Neutral Surfaces (Warm Alabaster Paper & Archival Ink) */
-  --df-canvas: #f5f6f4;
+  /* Core Neutral Surfaces (Crisp Architectural Canvas & Deep Slate Sidebar) */
+  --df-canvas: #f3f6fa;
   --df-surface: #ffffff;
-  --df-surface-subtle: #f9faf9;
-  --df-surface-muted: #eef1f4;
-  --df-surface-sidebar: #0e1d2f;
-  --df-surface-sidebar-elevated: #152940;
-  --df-surface-sidebar-border: #203752;
+  --df-surface-subtle: #f8fafc;
+  --df-surface-muted: #edf2f7;
+  --df-surface-sidebar: #0c1a2b;
+  --df-surface-sidebar-elevated: #162a43;
+  --df-surface-sidebar-border: #1e3550;
 
-  /* Typography Ink Hierarchy (WCAG AA/AAA verified on light surfaces) */
-  --df-ink: #102033;
-  --df-ink-secondary: #3d5066;
-  --df-ink-muted: #5a6d82;
+  /* Typography Ink Hierarchy (WCAG AA/AAA verified on light & dark surfaces) */
+  --df-ink: #0f1f33;
+  --df-ink-secondary: #394d63;
+  --df-ink-muted: #5a6f85;
   --df-ink-inverse: #f8fafc;
-  --df-ink-sidebar: #d7e2ee;
-  --df-ink-sidebar-muted: #8fa6bf;
+  --df-ink-sidebar: #dbe6f2;
+  --df-ink-sidebar-muted: #8aa3be;
 
   /* Structural Borders */
-  --df-border: #dce2ea;
-  --df-border-strong: #bcc7d6;
-  --df-border-subtle: #e9edf2;
+  --df-border: #dde5ef;
+  --df-border-strong: #c2cedc;
+  --df-border-subtle: #eaf0f6;
 
   /* Brand Identity — Deep Prussian Navy & Precision Teal */
-  --df-brand-50: #edf6fa;
-  --df-brand-100: #d6eaf3;
-  --df-brand-200: #b0d5e6;
-  --df-brand-600: #0e5a7d;
-  --df-brand-700: #0f3d5e;
-  --df-brand-800: #0b2e47;
-  --df-brand-900: #071e30;
+  --df-brand-50: #edf6fb;
+  --df-brand-100: #d5ebf5;
+  --df-brand-200: #add6ea;
+  --df-brand-600: #0d6287;
+  --df-brand-700: #0e3f63;
+  --df-brand-800: #0a2f4b;
+  --df-brand-900: #061d31;
 
   --df-accent: #0d7490;
   --df-accent-hover: #0a5c73;
@@ -64,17 +64,17 @@
   /* Radii */
   --df-radius-xs: 4px;
   --df-radius-sm: 6px;
-  --df-radius-md: 8px;
-  --df-radius-lg: 12px;
+  --df-radius-md: 10px;
+  --df-radius-lg: 14px;
 
-  /* Restrained Architectural Elevation */
-  --df-shadow-xs: 0 1px 2px 0 rgb(16 32 51 / 0.04);
-  --df-shadow-sm: 0 1px 3px 0 rgb(16 32 51 / 0.06), 0 1px 2px -1px rgb(16 32 51 / 0.04);
-  --df-shadow-md: 0 6px 18px -4px rgb(16 32 51 / 0.1), 0 2px 6px -2px rgb(16 32 51 / 0.05);
+  /* Layered Architectural Elevation */
+  --df-shadow-xs: 0 1px 2px 0 rgb(15 31 51 / 0.045), 0 1px 1px -1px rgb(15 31 51 / 0.03);
+  --df-shadow-sm: 0 2px 6px -1px rgb(15 31 51 / 0.06), 0 1px 3px -1px rgb(15 31 51 / 0.04);
+  --df-shadow-md: 0 10px 24px -6px rgb(15 31 51 / 0.1), 0 4px 10px -4px rgb(15 31 51 / 0.05);
 
   /* Layout Dimensions */
-  --df-sidebar-width: 264px;
-  --df-header-height: 60px;
+  --df-sidebar-width: 276px;
+  --df-header-height: 62px;
 
   /* shadcn/ui Compatibility Variables */
   --background: var(--df-canvas);

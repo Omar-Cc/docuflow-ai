@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createDocuFlowApiClient, sessionTokenStore } from "@/api";
-import { MOCK_ACTORS } from "@/fixtures/mock-contracts";
+import { MOCK_ACTORS, MOCK_EXPEDIENTS } from "@/fixtures/mock-contracts";
 import { AppProviders } from "@/providers/AppProviders";
 import { createAppRouter } from "@/routes/router";
 import {
@@ -118,6 +118,58 @@ describe("IMP-009 Real Authentication, Session Security & Role-Based Workspaces"
     expect(window.location.href).not.toContain(issuedJwt);
   });
 
+  it("notifies the evaluator of assigned work after sign-in across all pages", async () => {
+    const user = userEvent.setup();
+    const evaluator = MOCK_ACTORS.EVALUADOR;
+    const token = "synthetic.evaluator.workload";
+    const pending = MOCK_EXPEDIENTS[1]!;
+    const submitted = { ...MOCK_EXPEDIENTS[2]!, state: "PRESENTADO" };
+    const processing = MOCK_EXPEDIENTS[3]!;
+
+    renderAppWithFetch("/login", async (input, init) => {
+      const url = new URL(String(input));
+      if (url.pathname === "/api/v1/auth/login") {
+        return jsonResponse(buildLoginPayload(evaluator, token));
+      }
+      if (url.pathname === "/api/v1/auth/me") {
+        return jsonResponse(evaluator);
+      }
+      if (url.pathname === "/api/v1/expedients") {
+        expect(new Headers(init?.headers).get("Authorization")).toBe(`Bearer ${token}`);
+        switch (url.searchParams.get("state")) {
+          case "EN_EVALUACION":
+            return jsonResponse({ items: [pending], nextCursor: null });
+          case "PRESENTADO":
+            return jsonResponse({ items: [submitted], nextCursor: null });
+          case "EN_PROCESAMIENTO_IA":
+            return url.searchParams.get("cursor") === "processing-next"
+              ? jsonResponse({ items: [processing], nextCursor: null })
+              : jsonResponse({
+                  items: [{ ...submitted, state: "EN_PROCESAMIENTO_IA" }],
+                  nextCursor: "processing-next",
+                });
+        }
+      }
+      return jsonResponse({}, { status: 404 });
+    });
+
+    await user.type(await screen.findByLabelText(/^usuario$/i), "evaluador.sintetico");
+    await user.type(screen.getByLabelText(/^contraseña$/i), "clave-sintetica-evaluador");
+    await user.click(screen.getByRole("button", { name: /^iniciar sesión$/i }));
+
+    const notice = await screen.findByRole("region", { name: /aviso de solicitudes asignadas/i });
+    expect(notice).toHaveTextContent(
+      "1 solicitud pendiente de revisión · 2 solicitudes en proceso",
+    );
+    expect(within(notice).getByRole("link", { name: /ir al centro de revisión/i })).toHaveAttribute(
+      "href",
+      "/review",
+    );
+
+    await user.click(within(notice).getByRole("button", { name: /cerrar aviso de solicitudes/i }));
+    expect(screen.queryByRole("region", { name: /aviso de solicitudes asignadas/i })).toBeNull();
+  });
+
   it("displays a clear uniform error on invalid credentials (HTTP 401) and stores no token", async () => {
     const user = userEvent.setup();
     renderAppWithFetch("/login", async () =>
@@ -190,7 +242,11 @@ describe("IMP-009 Real Authentication, Session Security & Role-Based Workspaces"
     const deferredMe = createDeferred<Response>();
     sessionTokenStore.set("ram.token.checking", 900);
 
-    renderAppWithFetch("/profile", async () => deferredMe.promise);
+    renderAppWithFetch("/profile", async (input) =>
+      new URL(String(input)).pathname === "/api/v1/expedients"
+        ? jsonResponse({ items: [], nextCursor: null })
+        : deferredMe.promise,
+    );
 
     expect(await screen.findByText(/verificando sesión activa/i)).toBeInTheDocument();
 
@@ -205,7 +261,10 @@ describe("IMP-009 Real Authentication, Session Security & Role-Based Workspaces"
     let meCalls = 0;
 
     const { queryClient, router } = renderAuthenticatedApp("/profile", "EVALUADOR", {
-      customFetch: async () => {
+      customFetch: async (input) => {
+        if (new URL(String(input)).pathname === "/api/v1/expedients") {
+          return jsonResponse({ items: [], nextCursor: null });
+        }
         meCalls += 1;
         if (meCalls === 1) {
           return jsonResponse(MOCK_ACTORS.EVALUADOR, { status: 200 });

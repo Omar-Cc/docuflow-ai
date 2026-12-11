@@ -1,22 +1,17 @@
 import { Link } from "@tanstack/react-router";
-import {
-  ArrowRight,
-  CheckCircle2,
-  FilePlus2,
-  FileStack,
-  Lock,
-  Shield,
-  UserCheck,
-} from "lucide-react";
-import { PageHeader, StatusBadge } from "@/components/shared";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
+import { ArrowRight, ClipboardCheck, FilePlus2, FileStack } from "lucide-react";
+import { StatusBadge } from "@/components/shared";
+import { DocumentIllustration } from "@/components/shared/DocumentIllustration";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 import { getNavigationForRole } from "@/config/navigation";
 import { useAuth } from "@/features/identity/auth-context";
-import { HUMAN_ROLE_LABELS, PUBLIC_STATES } from "@/types/contracts";
+import { HUMAN_ROLE_LABELS, PUBLIC_STATES, type HumanRole } from "@/types/contracts";
+
+const workspaceDescription: Record<HumanRole, string> = {
+  SOLICITANTE: "Crea solicitudes y sigue el estado de tus expedientes.",
+  EVALUADOR: "Consulta tus expedientes asignados y continúa la revisión documental.",
+  ADMINISTRADOR: "Supervisa expedientes, asignaciones y registros de la operación.",
+};
 
 export function OverviewPage() {
   const { actor } = useAuth();
@@ -25,184 +20,112 @@ export function OverviewPage() {
   }
 
   const role = actor.role;
+  const isApplicant = role === "SOLICITANTE";
   const visibleNav = getNavigationForRole(role).filter((item) => item.to !== "/");
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        eyebrow="Espacio de trabajo"
-        title={`Bienvenido, ${actor.displayName}`}
-        description={`Has iniciado sesión con el rol ${HUMAN_ROLE_LABELS[role]}. Desde aquí puedes acceder a los módulos autorizados para tu perfil.`}
-        badge={
-          <Badge variant="success" className="gap-1">
-            <UserCheck className="size-3" aria-hidden="true" />
-            Sesión autenticada
-          </Badge>
-        }
-        actions={
-          <>
-            <Button variant="outline" asChild>
-              <Link to="/profile">
-                <UserCheck className="size-4" aria-hidden="true" />
-                Mi perfil
-              </Link>
-            </Button>
-            {role === "SOLICITANTE" ? (
-              <Button variant="secondary" asChild>
+    <div className="space-y-9 lg:space-y-11">
+      <section
+        aria-labelledby="workspace-heading"
+        className="df-brand-panel df-enter grid items-center gap-8 rounded-3xl px-6 py-9 text-ink-inverse sm:px-9 lg:py-10 xl:grid-cols-[minmax(0,1fr)_13rem] xl:gap-10 xl:px-10"
+      >
+        <div className="relative z-10 min-w-0">
+          <p className="text-sm font-semibold text-brand-200">{HUMAN_ROLE_LABELS[role]}</p>
+          <h1
+            id="workspace-heading"
+            className="mt-3 max-w-2xl text-3xl leading-tight font-bold break-words sm:text-4xl"
+          >
+            Bienvenido, {actor.displayName}
+          </h1>
+          <p className="mt-4 max-w-lg text-base leading-relaxed text-ink-sidebar">
+            {workspaceDescription[role]}
+          </p>
+          <div className="mt-7 flex flex-wrap gap-3">
+            <Button
+              asChild
+              size="lg"
+              variant="outline"
+              className="border-transparent text-brand-900 hover:bg-brand-50"
+            >
+              {isApplicant ? (
                 <Link to="/expedients/new">
-                  <FilePlus2 className="size-4" aria-hidden="true" />
+                  <FilePlus2 aria-hidden="true" />
                   Nueva solicitud
                 </Link>
-              </Button>
-            ) : null}
-            <Button asChild>
+              ) : (
+                <Link to="/review">
+                  <ClipboardCheck aria-hidden="true" />
+                  Ir a revisión
+                </Link>
+              )}
+            </Button>
+            <Button
+              asChild
+              size="lg"
+              variant="outline"
+              className="border-brand-200/35 bg-transparent text-ink-inverse hover:border-brand-200 hover:bg-brand-200/10 hover:text-ink-inverse"
+            >
               <Link to="/expedients">
-                <FileStack className="size-4" aria-hidden="true" />
+                <FileStack aria-hidden="true" />
                 Ir a expedientes
               </Link>
             </Button>
-          </>
-        }
-      />
+          </div>
+        </div>
+        <div className="relative z-10 hidden justify-center xl:flex">
+          <DocumentIllustration />
+        </div>
+      </section>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="text-xs font-medium uppercase tracking-wider">
-              Rol autenticado
-            </CardDescription>
-            <CardTitle className="text-xl">{HUMAN_ROLE_LABELS[role]}</CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-ink-secondary">
-            Cuenta verificada: <span className="font-medium text-ink">{actor.displayName}</span>.
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="text-xs font-medium uppercase tracking-wider">
-              Módulos habilitados
-            </CardDescription>
-            <CardTitle className="text-xl tabular-nums">{visibleNav.length} secciones</CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-ink-secondary">
-            Navegación adaptada a tu rol y verificada por el servidor en cada solicitud.
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="text-xs font-medium uppercase tracking-wider">
-              Trámites habilitados
-            </CardDescription>
-            <CardTitle className="text-xl">DF-01 y DF-02</CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-ink-secondary">
-            Reembolso de gastos (3 documentos) y Solicitud de adquisición (2 documentos).
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="text-xs font-medium uppercase tracking-wider">
-              Estado de módulos
-            </CardDescription>
-            <CardTitle className="text-xl">Operación integral</CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-ink-secondary">
-            Ingreso, procesamiento IA, evaluación, automatización RPA, administración y dashboard
-            conectados a OpenAPI v1.0.0.
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-12">
-        <div className="lg:col-span-7 space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Accesos disponibles para {HUMAN_ROLE_LABELS[role]}</CardTitle>
-              <CardDescription>
-                Módulos visibles según tu perfil actual. Los permisos definitivos siempre son
-                validados por el servidor.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="divide-y divide-hairline-subtle">
-              {visibleNav.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <Link
-                    key={item.id}
-                    to={item.to}
-                    className="group flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
-                  >
-                    <div className="flex items-start gap-3 min-w-0">
-                      <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md border border-hairline bg-surface-subtle text-brand-700 group-hover:bg-brand-50">
-                        <Icon className="size-4" aria-hidden="true" />
-                      </span>
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-semibold text-ink group-hover:text-brand-700">
-                            {item.label}
-                          </span>
-                          <Badge variant="success" className="text-[10px]">
-                            Activo
-                          </Badge>
-                        </div>
-                        <p className="mt-0.5 text-xs text-ink-muted line-clamp-2">
-                          {item.description}
-                        </p>
-                      </div>
-                    </div>
+      <div className="df-enter df-enter-after grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_17rem] 2xl:grid-cols-[minmax(0,1fr)_19rem]">
+        <section aria-labelledby="workspace-modules">
+          <h2 id="workspace-modules" className="mb-5 text-xl font-semibold text-ink sm:text-2xl">
+            Accesos de trabajo
+          </h2>
+          <ul className="grid gap-4 sm:grid-cols-2">
+            {visibleNav.map(({ id, to, icon: Icon, label, description }) => (
+              <li key={id} className="min-w-0">
+                <Link
+                  to={to}
+                  className="df-module-link group flex h-full min-h-36 flex-col rounded-2xl border border-hairline bg-surface p-5 shadow-xs focus-visible:outline-ring sm:p-6"
+                >
+                  <span className="flex items-center justify-between gap-3">
+                    <span className="grid size-10 place-items-center rounded-xl bg-brand-50 text-brand-700">
+                      <Icon className="size-5" aria-hidden="true" />
+                    </span>
                     <ArrowRight
-                      className="mt-1 size-4 shrink-0 text-ink-muted transition-transform group-hover:translate-x-0.5 group-hover:text-brand-700"
+                      className="size-4 shrink-0 text-brand-700 transition-transform motion-safe:group-hover:translate-x-1 motion-safe:group-focus-visible:translate-x-1"
                       aria-hidden="true"
                     />
-                  </Link>
-                );
-              })}
-            </CardContent>
-          </Card>
-        </div>
+                  </span>
+                  <span className="mt-4 font-display text-base font-semibold text-ink">
+                    {label}
+                  </span>
+                  <span className="mt-1.5 text-sm leading-relaxed text-ink-secondary">
+                    {description}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
 
-        <div className="lg:col-span-5 space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Estados del ciclo de vida de un expediente</CardTitle>
-              <CardDescription>
-                Referencia visual de los 11 estados públicos oficiales del contrato v1.0.0.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-wrap gap-2">
-              {PUBLIC_STATES.map((state) => (
-                <StatusBadge key={state} state={state} />
-              ))}
-            </CardContent>
-          </Card>
-
-          <Alert variant="info">
-            <Shield className="size-4" aria-hidden="true" />
-            <AlertTitle>Seguridad de tu sesión</AlertTitle>
-            <AlertDescription className="space-y-1.5 text-xs">
-              <p className="flex items-center gap-1.5">
-                <Lock className="size-3.5 shrink-0" aria-hidden="true" />
-                Tu sesión tiene una vigencia máxima de 15 minutos y se conserva únicamente en esta
-                pestaña.
-              </p>
-              <p className="flex items-center gap-1.5">
-                <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
-                Al cerrar sesión se eliminan tu credencial activa y los datos en caché del
-                navegador.
-              </p>
-            </AlertDescription>
-          </Alert>
-        </div>
+        <section
+          aria-labelledby="workspace-states"
+          className="rounded-2xl border border-hairline bg-surface-subtle px-5 py-6 sm:px-6"
+        >
+          <h2 id="workspace-states" className="text-base font-semibold text-ink">
+            Estados de los expedientes
+          </h2>
+          <ul className="mt-5 flex flex-wrap gap-2.5">
+            {PUBLIC_STATES.map((state) => (
+              <li key={state}>
+                <StatusBadge state={state} />
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
-
-      <Separator />
-      <p className="text-xs text-ink-muted">
-        <strong>DocuFlow AI</strong> · Todos los módulos web conectados contra el contrato OpenAPI
-        v1.0.0 sin datos simulados en vistas operativas.
-      </p>
     </div>
   );
 }
