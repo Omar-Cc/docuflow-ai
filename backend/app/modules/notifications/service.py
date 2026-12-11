@@ -61,6 +61,8 @@ class NotificationService:
         event_id_str = str(payload.eventId)
         attempt_id_str = str(payload.attemptId)
         now_iso = format_utc_iso(utc_now())
+        deferred_error: Exception | None = None
+        response: NotificationResultResponse | None = None
 
         with self.db_manager.transaction_scope() as session:
             notif = NotificationRepository.get_by_id(session, notif_id_str)
@@ -86,75 +88,10 @@ class NotificationService:
                     occurred_at=now_iso,
                     details={"reason": "EVENT_ID_MISMATCH"},
                 )
-                raise ConflictError()
-
-            attempt = NotificationRepository.get_attempt_by_id(session, attempt_id_str)
-            if attempt is None or attempt.notification_id != notif.id:
-                record_audit_event(
-                    session,
-                    actor_kind=AuditActorKind.TECHNICAL,
-                    service_principal=principal.principal_id,
-                    action="NOTIFICATION_CALLBACK_REJECTED",
-                    outcome="CONFLICT",
-                    expedient_id=expedient_id,
-                    subject_id=notif.id,
-                    correlation_id=resolved_corr,
-                    occurred_at=now_iso,
-                    details={"reason": "ATTEMPT_NOT_FOUND_OR_MISMATCH"},
-                )
-                raise ConflictError()
-
-            latest_attempt = NotificationRepository.get_latest_attempt(
-                session, notification_id=notif.id
-            )
-            is_latest_attempt = latest_attempt is not None and latest_attempt.id == attempt.id
-
-            # 1. Exact idempotent replay of an already-finished attempt
-            if attempt.finished_at is not None:
-                same_outcome = (
-                    attempt.outcome == payload.status.value
-                    and attempt.provider_message_id == payload.providerMessageId
-                    and attempt.reason_code == payload.reasonCode
-                )
-                if same_outcome and is_latest_attempt:
-                    return NotificationResultResponse(
-                        notificationId=notif.id,
-                        eventId=notif.event_id,
-                        attemptId=attempt.id,
-                        status=payload.status,
-                        providerMessageId=attempt.provider_message_id,
-                        reasonCode=attempt.reason_code,
-                    )
-                # Late authentic callback resolving UNCERTAIN on the latest unreplaced attempt
-                can_resolve_uncertain = (
-                    notif.status == NotificationStatus.UNCERTAIN.value
-                    and attempt.outcome == NotificationOutcome.UNCERTAIN.value
-                    and is_latest_attempt
-                    and payload.status in {NotificationOutcome.ACCEPTED, NotificationOutcome.FAILED}
-                )
-                if not can_resolve_uncertain:
-                    record_audit_event(
-                        session,
-                        actor_kind=AuditActorKind.TECHNICAL,
-                        service_principal=principal.principal_id,
-                        action="NOTIFICATION_CALLBACK_REJECTED",
-                        outcome="CONFLICT",
-                        expedient_id=expedient_id,
-                        subject_id=notif.id,
-                        correlation_id=resolved_corr,
-                        occurred_at=now_iso,
-                        details={
-                            "reason": "ATTEMPT_ALREADY_RESOLVED_DIFFERENTLY",
-                            "attemptId": attempt.id,
-                        },
-                    )
-                    raise ConflictError()
+                deferred_error = ConflictError()
             else:
-                # Attempt is open: must be the active attempt and notification cannot be ACCEPTED
-                if (
-                    notif.status == NotificationStatus.ACCEPTED.value
-                    or notif.active_attempt_id != attempt.id
-                ):
+                attempt = NotificationRepository.get_attempt_by_id(session, attempt_id_str)
+                if attempt is None or attempt.notification_id != notif.id:
                     record_audit_event(
                         session,
                         actor_kind=AuditActorKind.TECHNICAL,
@@ -165,68 +102,146 @@ class NotificationService:
                         subject_id=notif.id,
                         correlation_id=resolved_corr,
                         occurred_at=now_iso,
-                        details={"reason": "STALE_OR_NON_ACTIVE_ATTEMPT", "attemptId": attempt.id},
+                        details={"reason": "ATTEMPT_NOT_FOUND_OR_MISMATCH"},
                     )
-                    raise ConflictError()
-
-            # Apply validated result atomically (never mutating expedient.state per RN-019!)
-            attempt.finished_at = now_iso
-            attempt.outcome = payload.status.value
-            attempt.provider_message_id = payload.providerMessageId
-            attempt.reason_code = payload.reasonCode
-
-            notif.status = payload.status.value
-            notif.active_attempt_id = None
-            notif.version += 1
-            if payload.status == NotificationOutcome.ACCEPTED:
-                notif.provider_message_id = payload.providerMessageId
-                notif.resolved_at = now_iso
-            elif payload.status == NotificationOutcome.FAILED:
-                notif.resolved_at = now_iso
-
-            outbox = NotificationRepository.get_outbox(session, notif.event_id)
-            if outbox is not None:
-                outbox.lease_until = None
-                if payload.status == NotificationOutcome.ACCEPTED:
-                    outbox.state = OutboxState.DISPATCHED.value
-                    outbox.last_error_code = None
+                    deferred_error = ConflictError()
                 else:
-                    outbox.state = OutboxState.HELD.value
-                    outbox.last_error_code = payload.reasonCode
+                    latest_attempt = NotificationRepository.get_latest_attempt(
+                        session, notification_id=notif.id
+                    )
+                    is_latest_attempt = (
+                        latest_attempt is not None and latest_attempt.id == attempt.id
+                    )
 
-            record_audit_event(
-                session,
-                actor_kind=AuditActorKind.TECHNICAL,
-                service_principal=principal.principal_id,
-                action="NOTIFICATION_RESULT_RECORDED",
-                outcome=payload.status.value,
-                expedient_id=expedient_id,
-                subject_id=notif.id,
-                correlation_id=resolved_corr,
-                occurred_at=now_iso,
-                details={
-                    "workflow": notif.workflow,
-                    "eventId": notif.event_id,
-                    "attemptId": attempt.id,
-                    "providerMessageId": payload.providerMessageId,
-                    "reasonCode": payload.reasonCode,
-                },
-            )
+                    # 1. Exact idempotent replay of an already-finished attempt
+                    if attempt.finished_at is not None:
+                        same_outcome = (
+                            attempt.outcome == payload.status.value
+                            and attempt.provider_message_id == payload.providerMessageId
+                            and attempt.reason_code == payload.reasonCode
+                        )
+                        if same_outcome and is_latest_attempt:
+                            return NotificationResultResponse(
+                                notificationId=notif.id,
+                                eventId=notif.event_id,
+                                attemptId=attempt.id,
+                                status=payload.status,
+                                providerMessageId=attempt.provider_message_id,
+                                reasonCode=attempt.reason_code,
+                            )
+                        # Late authentic callback resolving UNCERTAIN on latest unreplaced attempt
+                        can_resolve_uncertain = (
+                            notif.status == NotificationStatus.UNCERTAIN.value
+                            and attempt.outcome == NotificationOutcome.UNCERTAIN.value
+                            and is_latest_attempt
+                            and payload.status
+                            in {NotificationOutcome.ACCEPTED, NotificationOutcome.FAILED}
+                        )
+                        if not can_resolve_uncertain:
+                            record_audit_event(
+                                session,
+                                actor_kind=AuditActorKind.TECHNICAL,
+                                service_principal=principal.principal_id,
+                                action="NOTIFICATION_CALLBACK_REJECTED",
+                                outcome="CONFLICT",
+                                expedient_id=expedient_id,
+                                subject_id=notif.id,
+                                correlation_id=resolved_corr,
+                                occurred_at=now_iso,
+                                details={
+                                    "reason": "ATTEMPT_ALREADY_RESOLVED_DIFFERENTLY",
+                                    "attemptId": attempt.id,
+                                },
+                            )
+                            deferred_error = ConflictError()
+                    elif (
+                        notif.status == NotificationStatus.ACCEPTED.value
+                        or notif.active_attempt_id != attempt.id
+                    ):
+                        # Open attempt must be active and notification cannot already be ACCEPTED
+                        record_audit_event(
+                            session,
+                            actor_kind=AuditActorKind.TECHNICAL,
+                            service_principal=principal.principal_id,
+                            action="NOTIFICATION_CALLBACK_REJECTED",
+                            outcome="CONFLICT",
+                            expedient_id=expedient_id,
+                            subject_id=notif.id,
+                            correlation_id=resolved_corr,
+                            occurred_at=now_iso,
+                            details={
+                                "reason": "STALE_OR_NON_ACTIVE_ATTEMPT",
+                                "attemptId": attempt.id,
+                            },
+                        )
+                        deferred_error = ConflictError()
 
-            if self.metrics is not None and hasattr(self.metrics, "record_notification_result"):
-                self.metrics.record_notification_result(
-                    workflow=notif.workflow,
-                    outcome=payload.status.value.lower(),
-                )
+                    if deferred_error is None:
+                        # Apply validated result atomically (never mutating expedient per RN-019!)
+                        attempt.finished_at = now_iso
+                        attempt.outcome = payload.status.value
+                        attempt.provider_message_id = payload.providerMessageId
+                        attempt.reason_code = payload.reasonCode
 
-            return NotificationResultResponse(
-                notificationId=notif.id,
-                eventId=notif.event_id,
-                attemptId=attempt.id,
-                status=payload.status,
-                providerMessageId=payload.providerMessageId,
-                reasonCode=payload.reasonCode,
-            )
+                        notif.status = payload.status.value
+                        notif.active_attempt_id = None
+                        notif.version += 1
+                        if payload.status == NotificationOutcome.ACCEPTED:
+                            notif.provider_message_id = payload.providerMessageId
+                            notif.resolved_at = now_iso
+                        elif payload.status == NotificationOutcome.FAILED:
+                            notif.resolved_at = now_iso
+
+                        outbox = NotificationRepository.get_outbox(session, notif.event_id)
+                        if outbox is not None:
+                            outbox.lease_until = None
+                            if payload.status == NotificationOutcome.ACCEPTED:
+                                outbox.state = OutboxState.DISPATCHED.value
+                                outbox.last_error_code = None
+                            else:
+                                outbox.state = OutboxState.HELD.value
+                                outbox.last_error_code = payload.reasonCode
+
+                        record_audit_event(
+                            session,
+                            actor_kind=AuditActorKind.TECHNICAL,
+                            service_principal=principal.principal_id,
+                            action="NOTIFICATION_RESULT_RECORDED",
+                            outcome=payload.status.value,
+                            expedient_id=expedient_id,
+                            subject_id=notif.id,
+                            correlation_id=resolved_corr,
+                            occurred_at=now_iso,
+                            details={
+                                "workflow": notif.workflow,
+                                "eventId": notif.event_id,
+                                "attemptId": attempt.id,
+                                "providerMessageId": payload.providerMessageId,
+                                "reasonCode": payload.reasonCode,
+                            },
+                        )
+
+                        if self.metrics is not None and hasattr(
+                            self.metrics, "record_notification_result"
+                        ):
+                            self.metrics.record_notification_result(
+                                workflow=notif.workflow,
+                                outcome=payload.status.value.lower(),
+                            )
+
+                        response = NotificationResultResponse(
+                            notificationId=notif.id,
+                            eventId=notif.event_id,
+                            attemptId=attempt.id,
+                            status=payload.status,
+                            providerMessageId=payload.providerMessageId,
+                            reasonCode=payload.reasonCode,
+                        )
+
+        if deferred_error is not None:
+            raise deferred_error
+        assert response is not None
+        return response
 
     def list_expedient_notifications(
         self,

@@ -356,16 +356,17 @@ class AiProcessingWorker:
                 raise RuntimeError("AI_CLAIM_CAS_LOST")
 
             if expedient.state == PublicState.PRESENTADO.value:
+                prev_exp_version = expedient.version
                 bumped = ExpedientRepository.bump_version_cas(
                     session,
                     expedient_id=expedient.id,
-                    expected_version=expedient.version,
+                    expected_version=prev_exp_version,
                     updated_at=now_iso,
                     extra_values={"state": PublicState.EN_PROCESAMIENTO_IA.value},
                 )
                 if not bumped:
                     raise RuntimeError("EXPEDIENT_CLAIM_CAS_LOST")
-                new_exp_version = expedient.version + 1
+                new_exp_version = prev_exp_version + 1
                 event_payload = {
                     "processingJobId": job.id,
                     "attemptId": attempt_id,
@@ -642,10 +643,11 @@ class AiProcessingWorker:
                 classification_discrepancies=discrepancies,
             )
 
+            prev_exp_version = expedient.version
             bumped = ExpedientRepository.bump_version_cas(
                 session,
                 expedient_id=expedient.id,
-                expected_version=expedient.version,
+                expected_version=prev_exp_version,
                 updated_at=now_iso,
                 extra_values={
                     "state": PublicState.EN_EVALUACION.value,
@@ -655,7 +657,7 @@ class AiProcessingWorker:
             if not bumped:
                 raise RuntimeError("AI_PUBLISH_EXPEDIENT_CAS_LOST")
 
-            new_exp_version = expedient.version + 1
+            new_exp_version = prev_exp_version + 1
             event_payload = {
                 "processingJobId": job.id,
                 "attemptId": attempt.id,

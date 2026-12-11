@@ -137,15 +137,16 @@ class RpaService:
 
                 correlation_id = str(uuid.uuid4())
                 if expedient.state == PublicState.REGISTRO_EN_PROCESO.value:
+                    prev_exp_ver = expedient.version
                     bumped = ExpedientRepository.bump_version_cas(
                         session,
                         expedient_id=expedient.id,
-                        expected_version=expedient.version,
+                        expected_version=prev_exp_ver,
                         updated_at=now_iso,
                         extra_values={"state": PublicState.ERROR_RPA.value},
                     )
                     if bumped:
-                        new_exp_ver = expedient.version + 1
+                        new_exp_ver = prev_exp_ver + 1
                         ev_payload = {
                             "jobId": job.id,
                             "attemptId": attempt.id,
@@ -285,16 +286,17 @@ class RpaService:
             if not claimed:
                 raise ConflictError()
 
+            prev_exp_ver = expedient.version
             bumped = ExpedientRepository.bump_version_cas(
                 session,
                 expedient_id=expedient.id,
-                expected_version=expedient.version,
+                expected_version=prev_exp_ver,
                 updated_at=now_iso,
                 extra_values={"state": PublicState.REGISTRO_EN_PROCESO.value},
             )
             if not bumped:
                 raise ConflictError()
-            new_exp_ver = expedient.version + 1
+            new_exp_ver = prev_exp_ver + 1
 
             ev_payload = {
                 "jobId": job.id,
@@ -372,6 +374,8 @@ class RpaService:
         resolved_corr = correlation_id or get_correlation_id()
         now_iso = format_utc_iso(utc_now())
         enqueued_wf03 = False
+        deferred_error: Exception | None = None
+        response: RpaJobResponse | None = None
 
         with self.db_manager.transaction_scope() as session:
             job = RpaRepository.get_job_by_id(session, job_id_str)
@@ -400,290 +404,321 @@ class RpaService:
                     occurred_at=now_iso,
                     details={"reason": "ATTEMPT_MISMATCH_OR_WRONG_PRINCIPAL"},
                 )
-                raise ConflictError()
-
-            latest_att = RpaRepository.get_latest_attempt(session, job_id=job.id)
-            is_latest = latest_att is not None and latest_att.id == attempt.id
-
-            # 1. Idempotent replay check for already-applied result of the latest attempt
-            if attempt.finished_at is not None:
-                stored_conf: dict[str, object] = {}
-                if attempt.confirmation:
-                    try:
-                        stored_conf = json.loads(attempt.confirmation)
-                    except ValueError:
-                        stored_conf = {}
-                same_outcome = attempt.outcome == payload.outcome.value
-                same_evidence = (
-                    (
-                        payload.outcome == AutomationOutcome.REGISTERED
-                        and payload.confirmation is not None
-                        and stored_conf.get("externalCode") == payload.confirmation.externalCode
-                        and stored_conf.get("portalExpedientCode")
-                        == payload.confirmation.portalExpedientCode
-                    )
-                    if payload.outcome == AutomationOutcome.REGISTERED
-                    else stored_conf.get("reasonCode") == payload.reasonCode
-                )
-                if same_outcome and same_evidence and is_latest:
-                    return RpaJobResponse(
-                        id=job.id,
-                        status=AutomationJobStatus(job.status),
-                        version=job.version,
-                        externalCode=job.external_code,
-                    )
-                record_audit_event(
-                    session,
-                    actor_kind=AuditActorKind.TECHNICAL,
-                    service_principal=principal.principal_id,
-                    action="RPA_RESULT_REJECTED",
-                    outcome="CONFLICT",
-                    expedient_id=expedient.id,
-                    subject_id=attempt.id,
-                    correlation_id=resolved_corr,
-                    occurred_at=now_iso,
-                    details={"reason": "CONTRADICTORY_OR_SUPERSEDED_ATTEMPT"},
-                )
-                raise ConflictError()
-
-            # 2. Active attempt & lease expiry guard (expired lease strictly rejected -> 409)
-            if (
-                job.status != AutomationJobStatus.RUNNING.value
-                or job.active_attempt_id != attempt.id
-                or attempt.lease_until <= now_iso
-            ):
-                record_audit_event(
-                    session,
-                    actor_kind=AuditActorKind.TECHNICAL,
-                    service_principal=principal.principal_id,
-                    action="RPA_STALE_RESULT_REJECTED",
-                    outcome="CONFLICT",
-                    expedient_id=expedient.id,
-                    subject_id=attempt.id,
-                    correlation_id=resolved_corr,
-                    occurred_at=now_iso,
-                    details={"reason": "LEASE_EXPIRED_OR_NOT_ACTIVE", "jobId": job.id},
-                )
-                raise ConflictError()
-
-            if payload.outcome == AutomationOutcome.REGISTERED:
-                assert payload.confirmation is not None
-                if payload.confirmation.portalExpedientCode != expedient.code:
-                    raise ValidationDomainError(
-                        message="portalExpedientCode no coincide con el expediente reclamado.",
-                        field="confirmation.portalExpedientCode",
-                        field_code="PORTAL_CODE_MISMATCH",
-                    )
-                ext_code = payload.confirmation.externalCode
-                if RpaRepository.exists_external_code(
-                    session, external_code=ext_code, exclude_job_id=job.id
-                ):
-                    raise ConflictError()
-
-                conf_payload = {
-                    "portalExpedientCode": payload.confirmation.portalExpedientCode,
-                    "externalCode": ext_code,
-                    "confirmedAt": format_utc_iso(payload.confirmation.confirmedAt),
-                    "evidenceRef": payload.confirmation.evidenceRef,
-                }
-                attempt.finished_at = now_iso
-                attempt.outcome = AutomationOutcome.REGISTERED.value
-                attempt.confirmation = json.dumps(
-                    conf_payload,
-                    ensure_ascii=False,
-                    sort_keys=True,
-                    separators=(",", ":"),
-                )
-
-                updated_job = RpaRepository.cas_update_job(
-                    session,
-                    job_id=job.id,
-                    expected_version=job.version,
-                    expected_status=AutomationJobStatus.RUNNING.value,
-                    values={
-                        "status": AutomationJobStatus.SUCCEEDED.value,
-                        "active_attempt_id": None,
-                        "external_code": ext_code,
-                    },
-                )
-                if not updated_job:
-                    raise ConflictError()
-                new_job_ver = job.version + 1
-
-                bumped = ExpedientRepository.bump_version_cas(
-                    session,
-                    expedient_id=expedient.id,
-                    expected_version=expedient.version,
-                    updated_at=now_iso,
-                    extra_values={"state": PublicState.REGISTRADO.value},
-                )
-                if not bumped:
-                    raise ConflictError()
-                new_exp_ver = expedient.version + 1
-
-                ev_payload = {
-                    "jobId": job.id,
-                    "attemptId": attempt.id,
-                    "externalCode": ext_code,
-                    "actorKind": "TECHNICAL",
-                    "fromState": PublicState.REGISTRO_EN_PROCESO.value,
-                    "toState": PublicState.REGISTRADO.value,
-                }
-                wf_event = ExpedientRepository.add_workflow_event(
-                    session,
-                    WorkflowEvent(
-                        id=str(uuid.uuid4()),
-                        expedient_id=expedient.id,
-                        revision_id=job.revision_id,
-                        event_type=WorkflowEventType.RPA_REGISTERED.value,
-                        schema_version=1,
-                        aggregate_version=new_exp_ver,
-                        correlation_id=resolved_corr,
-                        payload=json.dumps(
-                            ev_payload,
-                            ensure_ascii=False,
-                            sort_keys=True,
-                            separators=(",", ":"),
-                        ),
-                        occurred_at=now_iso,
-                    ),
-                )
-
-                # Atomically enqueue WF-03 notification + outbox in same commit (D07 / D16)
-                enqueue_notification_in_tx(
-                    session,
-                    event=wf_event,
-                    expedient=expedient,
-                    workflow=NotificationWorkflow.WF_03,
-                    occurred_at=now_iso,
-                )
-                enqueued_wf03 = True
-
-                record_audit_event(
-                    session,
-                    actor_kind=AuditActorKind.TECHNICAL,
-                    service_principal=principal.principal_id,
-                    action="RPA_REGISTERED",
-                    outcome="REGISTERED",
-                    expedient_id=expedient.id,
-                    subject_id=attempt.id,
-                    correlation_id=resolved_corr,
-                    occurred_at=now_iso,
-                    details={
-                        "jobId": job.id,
-                        "externalCode": ext_code,
-                        "evidenceRef": payload.confirmation.evidenceRef,
-                    },
-                )
-                if self.metrics is not None and hasattr(self.metrics, "record_rpa_result"):
-                    self.metrics.record_rpa_result(outcome="registered", mode=attempt.mode)
-
-                response = RpaJobResponse(
-                    id=job.id,
-                    status=AutomationJobStatus.SUCCEEDED,
-                    version=new_job_ver,
-                    externalCode=ext_code,
-                )
+                deferred_error = ConflictError()
             else:
-                # FAILED or UNCERTAIN -> ERROR_RPA (preserves APROBADO in history per RN-017)
-                assert payload.reasonCode is not None
-                target_job_status = (
-                    AutomationJobStatus.FAILED
-                    if payload.outcome == AutomationOutcome.FAILED
-                    else AutomationJobStatus.UNCERTAIN
-                )
-                ev_type = (
-                    WorkflowEventType.RPA_FAILED
-                    if payload.outcome == AutomationOutcome.FAILED
-                    else WorkflowEventType.RPA_UNCERTAIN
-                )
-                attempt.finished_at = now_iso
-                attempt.outcome = payload.outcome.value
-                attempt.confirmation = json.dumps(
-                    {"reasonCode": payload.reasonCode},
-                    ensure_ascii=False,
-                    sort_keys=True,
-                    separators=(",", ":"),
-                )
+                latest_att = RpaRepository.get_latest_attempt(session, job_id=job.id)
+                is_latest = latest_att is not None and latest_att.id == attempt.id
 
-                updated_job = RpaRepository.cas_update_job(
-                    session,
-                    job_id=job.id,
-                    expected_version=job.version,
-                    expected_status=AutomationJobStatus.RUNNING.value,
-                    values={
-                        "status": target_job_status.value,
-                        "active_attempt_id": None,
-                    },
-                )
-                if not updated_job:
-                    raise ConflictError()
-                new_job_ver = job.version + 1
-
-                bumped = ExpedientRepository.bump_version_cas(
-                    session,
-                    expedient_id=expedient.id,
-                    expected_version=expedient.version,
-                    updated_at=now_iso,
-                    extra_values={"state": PublicState.ERROR_RPA.value},
-                )
-                if not bumped:
-                    raise ConflictError()
-                new_exp_ver = expedient.version + 1
-
-                ev_payload = {
-                    "jobId": job.id,
-                    "attemptId": attempt.id,
-                    "reasonCode": payload.reasonCode,
-                    "actorKind": "TECHNICAL",
-                    "fromState": PublicState.REGISTRO_EN_PROCESO.value,
-                    "toState": PublicState.ERROR_RPA.value,
-                }
-                ExpedientRepository.add_workflow_event(
-                    session,
-                    WorkflowEvent(
-                        id=str(uuid.uuid4()),
+                # 1. Idempotent replay check for already-applied result of the latest attempt
+                if attempt.finished_at is not None:
+                    stored_conf: dict[str, object] = {}
+                    if attempt.confirmation:
+                        try:
+                            stored_conf = json.loads(attempt.confirmation)
+                        except ValueError:
+                            stored_conf = {}
+                    same_outcome = attempt.outcome == payload.outcome.value
+                    same_evidence = (
+                        (
+                            payload.outcome == AutomationOutcome.REGISTERED
+                            and payload.confirmation is not None
+                            and stored_conf.get("externalCode") == payload.confirmation.externalCode
+                            and stored_conf.get("portalExpedientCode")
+                            == payload.confirmation.portalExpedientCode
+                        )
+                        if payload.outcome == AutomationOutcome.REGISTERED
+                        else stored_conf.get("reasonCode") == payload.reasonCode
+                    )
+                    if same_outcome and same_evidence and is_latest:
+                        return RpaJobResponse(
+                            id=job.id,
+                            status=AutomationJobStatus(job.status),
+                            version=job.version,
+                            externalCode=job.external_code,
+                        )
+                    record_audit_event(
+                        session,
+                        actor_kind=AuditActorKind.TECHNICAL,
+                        service_principal=principal.principal_id,
+                        action="RPA_RESULT_REJECTED",
+                        outcome="CONFLICT",
                         expedient_id=expedient.id,
-                        revision_id=job.revision_id,
-                        event_type=ev_type.value,
-                        schema_version=1,
-                        aggregate_version=new_exp_ver,
+                        subject_id=attempt.id,
                         correlation_id=resolved_corr,
-                        payload=json.dumps(
-                            ev_payload,
+                        occurred_at=now_iso,
+                        details={"reason": "CONTRADICTORY_OR_SUPERSEDED_ATTEMPT"},
+                    )
+                    deferred_error = ConflictError()
+                # 2. Active attempt & lease expiry guard (expired lease strictly rejected -> 409)
+                elif (
+                    job.status != AutomationJobStatus.RUNNING.value
+                    or job.active_attempt_id != attempt.id
+                    or attempt.lease_until <= now_iso
+                ):
+                    record_audit_event(
+                        session,
+                        actor_kind=AuditActorKind.TECHNICAL,
+                        service_principal=principal.principal_id,
+                        action="RPA_STALE_RESULT_REJECTED",
+                        outcome="CONFLICT",
+                        expedient_id=expedient.id,
+                        subject_id=attempt.id,
+                        correlation_id=resolved_corr,
+                        occurred_at=now_iso,
+                        details={"reason": "LEASE_EXPIRED_OR_NOT_ACTIVE", "jobId": job.id},
+                    )
+                    deferred_error = ConflictError()
+                elif payload.outcome == AutomationOutcome.REGISTERED:
+                    assert payload.confirmation is not None
+                    if payload.confirmation.portalExpedientCode != expedient.code:
+                        record_audit_event(
+                            session,
+                            actor_kind=AuditActorKind.TECHNICAL,
+                            service_principal=principal.principal_id,
+                            action="RPA_RESULT_REJECTED",
+                            outcome="VALIDATION_ERROR",
+                            expedient_id=expedient.id,
+                            subject_id=attempt.id,
+                            correlation_id=resolved_corr,
+                            occurred_at=now_iso,
+                            details={"reason": "PORTAL_CODE_MISMATCH", "jobId": job.id},
+                        )
+                        deferred_error = ValidationDomainError(
+                            message="portalExpedientCode no coincide con el expediente reclamado.",
+                            field="confirmation.portalExpedientCode",
+                            field_code="PORTAL_CODE_MISMATCH",
+                        )
+                    elif RpaRepository.exists_external_code(
+                        session,
+                        external_code=payload.confirmation.externalCode,
+                        exclude_job_id=job.id,
+                    ):
+                        record_audit_event(
+                            session,
+                            actor_kind=AuditActorKind.TECHNICAL,
+                            service_principal=principal.principal_id,
+                            action="RPA_RESULT_REJECTED",
+                            outcome="CONFLICT",
+                            expedient_id=expedient.id,
+                            subject_id=attempt.id,
+                            correlation_id=resolved_corr,
+                            occurred_at=now_iso,
+                            details={"reason": "DUPLICATE_EXTERNAL_CODE", "jobId": job.id},
+                        )
+                        deferred_error = ConflictError()
+                    else:
+                        ext_code = payload.confirmation.externalCode
+                        conf_payload = {
+                            "portalExpedientCode": payload.confirmation.portalExpedientCode,
+                            "externalCode": ext_code,
+                            "confirmedAt": format_utc_iso(payload.confirmation.confirmedAt),
+                            "evidenceRef": payload.confirmation.evidenceRef,
+                        }
+                        attempt.finished_at = now_iso
+                        attempt.outcome = AutomationOutcome.REGISTERED.value
+                        attempt.confirmation = json.dumps(
+                            conf_payload,
                             ensure_ascii=False,
                             sort_keys=True,
                             separators=(",", ":"),
-                        ),
-                        occurred_at=now_iso,
-                    ),
-                )
+                        )
 
-                record_audit_event(
-                    session,
-                    actor_kind=AuditActorKind.TECHNICAL,
-                    service_principal=principal.principal_id,
-                    action=f"RPA_{payload.outcome.value}",
-                    outcome=payload.outcome.value,
-                    expedient_id=expedient.id,
-                    subject_id=attempt.id,
-                    correlation_id=resolved_corr,
-                    occurred_at=now_iso,
-                    details={"jobId": job.id, "reasonCode": payload.reasonCode},
-                )
-                if self.metrics is not None and hasattr(self.metrics, "record_rpa_result"):
-                    self.metrics.record_rpa_result(
-                        outcome=payload.outcome.value.lower(),
-                        mode=attempt.mode,
+                        prev_job_ver = job.version
+                        updated_job = RpaRepository.cas_update_job(
+                            session,
+                            job_id=job.id,
+                            expected_version=prev_job_ver,
+                            expected_status=AutomationJobStatus.RUNNING.value,
+                            values={
+                                "status": AutomationJobStatus.SUCCEEDED.value,
+                                "active_attempt_id": None,
+                                "external_code": ext_code,
+                            },
+                        )
+                        if not updated_job:
+                            raise ConflictError()
+                        new_job_ver = prev_job_ver + 1
+
+                        prev_exp_ver = expedient.version
+                        bumped = ExpedientRepository.bump_version_cas(
+                            session,
+                            expedient_id=expedient.id,
+                            expected_version=prev_exp_ver,
+                            updated_at=now_iso,
+                            extra_values={"state": PublicState.REGISTRADO.value},
+                        )
+                        if not bumped:
+                            raise ConflictError()
+                        new_exp_ver = prev_exp_ver + 1
+
+                        ev_payload = {
+                            "jobId": job.id,
+                            "attemptId": attempt.id,
+                            "externalCode": ext_code,
+                            "actorKind": "TECHNICAL",
+                            "fromState": PublicState.REGISTRO_EN_PROCESO.value,
+                            "toState": PublicState.REGISTRADO.value,
+                        }
+                        wf_event = ExpedientRepository.add_workflow_event(
+                            session,
+                            WorkflowEvent(
+                                id=str(uuid.uuid4()),
+                                expedient_id=expedient.id,
+                                revision_id=job.revision_id,
+                                event_type=WorkflowEventType.RPA_REGISTERED.value,
+                                schema_version=1,
+                                aggregate_version=new_exp_ver,
+                                correlation_id=resolved_corr,
+                                payload=json.dumps(
+                                    ev_payload,
+                                    ensure_ascii=False,
+                                    sort_keys=True,
+                                    separators=(",", ":"),
+                                ),
+                                occurred_at=now_iso,
+                            ),
+                        )
+
+                        # Atomically enqueue WF-03 notification + outbox in same commit (D07 / D16)
+                        enqueue_notification_in_tx(
+                            session,
+                            event=wf_event,
+                            expedient=expedient,
+                            workflow=NotificationWorkflow.WF_03,
+                            occurred_at=now_iso,
+                        )
+                        enqueued_wf03 = True
+
+                        record_audit_event(
+                            session,
+                            actor_kind=AuditActorKind.TECHNICAL,
+                            service_principal=principal.principal_id,
+                            action="RPA_REGISTERED",
+                            outcome="REGISTERED",
+                            expedient_id=expedient.id,
+                            subject_id=attempt.id,
+                            correlation_id=resolved_corr,
+                            occurred_at=now_iso,
+                            details={
+                                "jobId": job.id,
+                                "externalCode": ext_code,
+                                "evidenceRef": payload.confirmation.evidenceRef,
+                            },
+                        )
+                        if self.metrics is not None and hasattr(self.metrics, "record_rpa_result"):
+                            self.metrics.record_rpa_result(outcome="registered", mode=attempt.mode)
+
+                        response = RpaJobResponse(
+                            id=job.id,
+                            status=AutomationJobStatus.SUCCEEDED,
+                            version=new_job_ver,
+                            externalCode=ext_code,
+                        )
+                else:
+                    # FAILED or UNCERTAIN -> ERROR_RPA (preserves APROBADO in history per RN-017)
+                    assert payload.reasonCode is not None
+                    target_job_status = (
+                        AutomationJobStatus.FAILED
+                        if payload.outcome == AutomationOutcome.FAILED
+                        else AutomationJobStatus.UNCERTAIN
+                    )
+                    ev_type = (
+                        WorkflowEventType.RPA_FAILED
+                        if payload.outcome == AutomationOutcome.FAILED
+                        else WorkflowEventType.RPA_UNCERTAIN
+                    )
+                    attempt.finished_at = now_iso
+                    attempt.outcome = payload.outcome.value
+                    attempt.confirmation = json.dumps(
+                        {"reasonCode": payload.reasonCode},
+                        ensure_ascii=False,
+                        sort_keys=True,
+                        separators=(",", ":"),
                     )
 
-                response = RpaJobResponse(
-                    id=job.id,
-                    status=target_job_status,
-                    version=new_job_ver,
-                    externalCode=None,
-                )
+                    prev_job_ver = job.version
+                    updated_job = RpaRepository.cas_update_job(
+                        session,
+                        job_id=job.id,
+                        expected_version=prev_job_ver,
+                        expected_status=AutomationJobStatus.RUNNING.value,
+                        values={
+                            "status": target_job_status.value,
+                            "active_attempt_id": None,
+                        },
+                    )
+                    if not updated_job:
+                        raise ConflictError()
+                    new_job_ver = prev_job_ver + 1
 
+                    prev_exp_ver = expedient.version
+                    bumped = ExpedientRepository.bump_version_cas(
+                        session,
+                        expedient_id=expedient.id,
+                        expected_version=prev_exp_ver,
+                        updated_at=now_iso,
+                        extra_values={"state": PublicState.ERROR_RPA.value},
+                    )
+                    if not bumped:
+                        raise ConflictError()
+                    new_exp_ver = prev_exp_ver + 1
+
+                    ev_payload = {
+                        "jobId": job.id,
+                        "attemptId": attempt.id,
+                        "reasonCode": payload.reasonCode,
+                        "actorKind": "TECHNICAL",
+                        "fromState": PublicState.REGISTRO_EN_PROCESO.value,
+                        "toState": PublicState.ERROR_RPA.value,
+                    }
+                    ExpedientRepository.add_workflow_event(
+                        session,
+                        WorkflowEvent(
+                            id=str(uuid.uuid4()),
+                            expedient_id=expedient.id,
+                            revision_id=job.revision_id,
+                            event_type=ev_type.value,
+                            schema_version=1,
+                            aggregate_version=new_exp_ver,
+                            correlation_id=resolved_corr,
+                            payload=json.dumps(
+                                ev_payload,
+                                ensure_ascii=False,
+                                sort_keys=True,
+                                separators=(",", ":"),
+                            ),
+                            occurred_at=now_iso,
+                        ),
+                    )
+
+                    record_audit_event(
+                        session,
+                        actor_kind=AuditActorKind.TECHNICAL,
+                        service_principal=principal.principal_id,
+                        action=f"RPA_{payload.outcome.value}",
+                        outcome=payload.outcome.value,
+                        expedient_id=expedient.id,
+                        subject_id=attempt.id,
+                        correlation_id=resolved_corr,
+                        occurred_at=now_iso,
+                        details={"jobId": job.id, "reasonCode": payload.reasonCode},
+                    )
+                    if self.metrics is not None and hasattr(self.metrics, "record_rpa_result"):
+                        self.metrics.record_rpa_result(
+                            outcome=payload.outcome.value.lower(),
+                            mode=attempt.mode,
+                        )
+
+                    response = RpaJobResponse(
+                        id=job.id,
+                        status=target_job_status,
+                        version=new_job_ver,
+                        externalCode=None,
+                    )
+
+        if deferred_error is not None:
+            raise deferred_error
+        assert response is not None
         if enqueued_wf03:
             self.outbox_dispatcher.notify()
         return response
@@ -770,16 +805,17 @@ class RpaService:
                 raise StaleVersionError()
             new_job_ver = expected_version + 1
 
+            prev_exp_ver = expedient.version
             bumped = ExpedientRepository.bump_version_cas(
                 session,
                 expedient_id=expedient.id,
-                expected_version=expedient.version,
+                expected_version=prev_exp_ver,
                 updated_at=now_iso,
                 extra_values={"state": PublicState.PENDIENTE_REGISTRO.value},
             )
             if not bumped:
                 raise ConflictError()
-            new_exp_ver = expedient.version + 1
+            new_exp_ver = prev_exp_ver + 1
 
             ev_payload = {
                 "jobId": job.id,
