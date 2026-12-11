@@ -91,6 +91,8 @@ export function MetricsOverviewChart({
                 <Bar
                   dataKey="count"
                   name={isSynthetic ? "Expedientes (mock)" : "Expedientes"}
+                  fill="#0f3d5e"
+                  isAnimationActive={false}
                   radius={[4, 4, 0, 0]}
                   maxBarSize={44}
                 >

@@ -108,6 +108,7 @@ function ExpedientDetailContent({ expedientId }: ExpedientDetailPageProps) {
     detailQuery.data?.etag ?? (expedient ? buildStrongEtag(expedient.version) : null);
 
   const isPostDraft = expedient !== null && expedient.state !== "BORRADOR";
+  const canViewExtractions = role === "EVALUADOR" || role === "ADMINISTRADOR";
   const isEvaluationTabActive = activeTab === "evaluation";
   const shouldFetchReviewData =
     validUuid &&
@@ -126,7 +127,7 @@ function ExpedientDetailContent({ expedientId }: ExpedientDetailPageProps) {
   const extractionsQuery = useExpedientExtractionsQuery(
     expedientId,
     expedient?.revisionId ? { revisionId: expedient.revisionId, limit: 50 } : { limit: 50 },
-    validUuid && expedient !== null && isPostDraft && isEvaluationTabActive,
+    validUuid && expedient !== null && isPostDraft && isEvaluationTabActive && canViewExtractions,
   );
 
   const validationsQuery = useExpedientValidationsQuery(
@@ -161,11 +162,20 @@ function ExpedientDetailContent({ expedientId }: ExpedientDetailPageProps) {
         void detailQuery.refetch();
       }
       if (pv.status === "SUCCEEDED" || pv.state === "EN_EVALUACION") {
-        void extractionsQuery.refetch();
+        if (canViewExtractions) {
+          void extractionsQuery.refetch();
+        }
         void validationsQuery.refetch();
       }
     }
-  }, [detailQuery, expedient, extractionsQuery, processingQuery.data, validationsQuery]);
+  }, [
+    canViewExtractions,
+    detailQuery,
+    expedient,
+    extractionsQuery,
+    processingQuery.data,
+    validationsQuery,
+  ]);
 
   const matchedProcedure = React.useMemo(() => {
     if (!expedient) {
@@ -237,12 +247,16 @@ function ExpedientDetailContent({ expedientId }: ExpedientDetailPageProps) {
     if (isPostDraft) {
       tasks.push(processingQuery.refetch());
       if (isEvaluationTabActive) {
-        tasks.push(extractionsQuery.refetch(), validationsQuery.refetch());
+        if (canViewExtractions) {
+          tasks.push(extractionsQuery.refetch());
+        }
+        tasks.push(validationsQuery.refetch());
       }
     }
     await Promise.all(tasks);
   }, [
     activeDocsQuery,
+    canViewExtractions,
     detailQuery,
     extractionsQuery,
     isEvaluationTabActive,
@@ -672,18 +686,30 @@ function ExpedientDetailContent({ expedientId }: ExpedientDetailPageProps) {
                     onRefresh={() => void validationsQuery.refetch()}
                   />
 
-                  <ExtractionReviewPanel
-                    expedient={expedient}
-                    currentEtag={currentEtag}
-                    role={role}
-                    requiredDocuments={requiredDocuments}
-                    documents={activeDocuments}
-                    extractions={extractionsQuery.data?.items ?? []}
-                    isLoading={extractionsQuery.isLoading}
-                    error={extractionsQuery.error}
-                    onRefresh={() => void handleReloadAll()}
-                    onInspectDocumentPage={handleInspectDocumentPage}
-                  />
+                  {canViewExtractions ? (
+                    <ExtractionReviewPanel
+                      expedient={expedient}
+                      currentEtag={currentEtag}
+                      role={role}
+                      requiredDocuments={requiredDocuments}
+                      documents={activeDocuments}
+                      extractions={extractionsQuery.data?.items ?? []}
+                      isLoading={extractionsQuery.isLoading}
+                      error={extractionsQuery.error}
+                      onRefresh={() => void handleReloadAll()}
+                      onInspectDocumentPage={handleInspectDocumentPage}
+                    />
+                  ) : (
+                    <Alert variant="info">
+                      <Info className="size-4" aria-hidden="true" />
+                      <AlertTitle>Revisión detallada reservada al evaluador asignado</AlertTitle>
+                      <AlertDescription className="text-xs">
+                        Puedes seguir el estado del procesamiento IA y el resumen de validaciones de
+                        tu expediente. Las extracciones detalladas y la decisión humana corresponden
+                        al equipo evaluador.
+                      </AlertDescription>
+                    </Alert>
+                  )}
 
                   <ReviewDecisionPanel
                     expedient={expedient}

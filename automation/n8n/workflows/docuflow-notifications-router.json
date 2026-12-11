@@ -1,4 +1,5 @@
 {
+  "id": "docuflow-router",
   "name": "DocuFlow AI — Router Notificaciones (WF-01 / WF-02 / WF-03 · D16)",
   "nodes": [
     {
@@ -275,9 +276,5 @@
   "meta": {
     "templateCredsSetupCompleted": false
   },
-  "tags": [
-    { "name": "docuflow-ai" },
-    { "name": "d16-resend" },
-    { "name": "imp-025" }
-  ]
+  "tags": []
 }

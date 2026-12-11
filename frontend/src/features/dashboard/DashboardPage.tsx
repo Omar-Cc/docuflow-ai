@@ -175,7 +175,7 @@ export function DashboardPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Indicadores operativos · IMP-028"
+        eyebrow="Indicadores operativos"
         title="Dashboard operativo"
         description={
           role
@@ -365,8 +365,16 @@ export function DashboardPage() {
                 isLoading={expedientsQuery.isLoading}
                 error={expedientsQuery.error}
                 onRetry={() => void expedientsQuery.refetch()}
-                emptyTitle="Sin expedientes en el periodo seleccionado"
-                emptyDescription="No existen expedientes reales dentro de tu alcance para el filtro de trámite y periodo aplicado."
+                emptyTitle={
+                  role === "ADMINISTRADOR" && summary && summary.total > 0
+                    ? "Sin expedientes asignados directamente a tu cuenta"
+                    : "Sin expedientes en el periodo seleccionado"
+                }
+                emptyDescription={
+                  role === "ADMINISTRADOR" && summary && summary.total > 0
+                    ? "Los indicadores superiores reflejan el total global de la plataforma. Por política de visibilidad, esta tabla muestra únicamente expedientes asignados a tu usuario."
+                    : "No existen expedientes reales dentro de tu alcance para el filtro de trámite y periodo aplicado."
+                }
                 onRowClick={(row) => {
                   void navigate({
                     to: "/expedients/$expedientId",

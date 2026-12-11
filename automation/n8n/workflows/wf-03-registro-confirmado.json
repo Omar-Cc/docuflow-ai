@@ -1,4 +1,5 @@
 {
+  "id": "docuflow-wf-03",
   "name": "DocuFlow AI — WF-03 Registro Confirmado (Resend REST · D16)",
   "nodes": [
     {
@@ -155,5 +156,5 @@
   "settings": { "executionOrder": "v1", "timezone": "America/Lima" },
   "versionId": "docuflow-wf-03-v1",
   "meta": { "templateCredsSetupCompleted": false },
-  "tags": [{ "name": "docuflow-ai" }, { "name": "wf-03" }, { "name": "d16-resend" }]
+  "tags": []
 }
