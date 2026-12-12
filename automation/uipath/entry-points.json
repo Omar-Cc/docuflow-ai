@@ -1,0 +1,67 @@
+{
+  "$schema": "https://cloud.uipath.com/draft/2024-12/entry-point",
+  "entryPoints": [
+    {
+      "filePath": "Main.xaml",
+      "uniqueId": "c71e84d0-39b2-4a8e-b3c1-1209f5e6a410",
+      "type": "process",
+      "input": {
+        "type": "object",
+        "properties": {
+          "in_ApiBaseUrl": {
+            "type": "string"
+          },
+          "in_LegacyPortalUrl": {
+            "type": "string"
+          },
+          "in_EnvFilePath": {
+            "type": "string"
+          },
+          "in_SimulatePostSubmitError": {
+            "type": "boolean"
+          },
+          "in_SimulatePreWriteFailure": {
+            "type": "boolean"
+          }
+        },
+        "required": []
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "out_Summary": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "filePath": "PreflightHttpCheck.xaml",
+      "uniqueId": "d92a41f3-58c7-4d1a-a4e2-6310b8c9d521",
+      "type": "process",
+      "input": {
+        "type": "object",
+        "properties": {
+          "in_ApiBaseUrl": {
+            "type": "string"
+          },
+          "in_LegacyPortalUrl": {
+            "type": "string"
+          },
+          "in_EnvFilePath": {
+            "type": "string"
+          }
+        },
+        "required": []
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "out_PreflightStatus": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -2,10 +2,10 @@ import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";
-import { AlertCircle, CheckCircle2, Eye, EyeOff, KeyRound, Loader2, Shield } from "lucide-react";
+import { AlertCircle, ArrowRight, CheckCircle2, Eye, EyeOff, Loader2, Shield } from "lucide-react";
+import { DocumentIllustration } from "@/components/shared/DocumentIllustration";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Form,
   FormControl,
@@ -67,56 +67,61 @@ export function LoginPage() {
   const isSubmitting = form.formState.isSubmitting || status === "checking";
 
   return (
-    <div className="min-h-screen bg-canvas text-ink flex flex-col justify-center px-4 py-10">
+    <div className="df-workspace-canvas grid min-h-dvh place-items-center px-4 py-8 text-ink sm:p-10">
       <a href="#login-main" className="skip-link">
         Saltar al formulario de inicio de sesión
       </a>
 
-      <main id="login-main" tabIndex={-1} className="mx-auto w-full max-w-md space-y-6">
-        <div className="flex flex-col items-center text-center space-y-3">
-          <div className="flex size-11 items-center justify-center rounded-lg border border-sky-400/30 bg-brand-700 shadow-xs">
-            <svg viewBox="0 0 24 24" className="size-6" fill="none" aria-hidden="true">
-              <path
-                d="M6 4.5H14.5L18.5 8.5V19.5H6V4.5Z"
-                stroke="#F8FAFC"
-                strokeWidth="1.75"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M14.5 4.5V8.5H18.5"
-                stroke="#38BDF8"
-                strokeWidth="1.75"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M9 12.5H15.5M9 15.75H13.5"
-                stroke="#CBD5E1"
-                strokeWidth="1.75"
-                strokeLinecap="round"
-              />
-            </svg>
+      <main
+        id="login-main"
+        tabIndex={-1}
+        className="df-enter grid w-full max-w-lg overflow-hidden rounded-3xl border border-hairline bg-surface shadow-md lg:max-w-5xl lg:grid-cols-2"
+      >
+        <div className="df-brand-panel flex flex-col justify-between gap-6 px-6 py-7 text-ink-inverse sm:px-10 lg:gap-12 lg:p-12">
+          <div className="relative z-10 flex items-center gap-3">
+            <div className="grid size-11 shrink-0 place-items-center rounded-xl border border-brand-200/30 bg-brand-700/60 shadow-xs">
+              <svg viewBox="0 0 24 24" className="size-6" fill="none" aria-hidden="true">
+                <path
+                  d="M6 4.5H14.5L18.5 8.5V19.5H6V4.5Z"
+                  stroke="#F8FAFC"
+                  strokeWidth="1.75"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M14.5 4.5V8.5H18.5"
+                  stroke="#38BDF8"
+                  strokeWidth="1.75"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M9 12.5H15.5M9 15.75H13.5"
+                  stroke="#CBD5E1"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </div>
+            <h1 className="font-display text-lg font-bold tracking-tight">DocuFlow AI</h1>
           </div>
-          <div className="space-y-1">
-            <h1 className="font-display text-2xl font-bold tracking-tight text-ink">DocuFlow AI</h1>
-            <p className="text-sm text-ink-secondary">
-              Plataforma de gestión y revisión documental administrativa
-            </p>
+          <p className="relative z-10 max-w-xs font-display text-xl leading-snug font-semibold text-ink-inverse lg:text-3xl">
+            Gestión y revisión de expedientes administrativos
+          </p>
+          <div className="relative z-10 hidden min-h-48 items-center justify-center lg:flex">
+            <DocumentIllustration />
           </div>
         </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <KeyRound className="size-4 text-brand-700" aria-hidden="true" />
+        <section aria-labelledby="login-heading" className="px-6 py-8 sm:p-10 lg:p-12">
+          <div className="mb-8 space-y-2">
+            <h2 id="login-heading" className="text-3xl font-bold tracking-tight text-ink">
               Iniciar sesión
-            </CardTitle>
-            <CardDescription>
-              Ingresa con tu usuario institucional y contraseña para acceder a tu espacio de
-              trabajo.
-            </CardDescription>
-          </CardHeader>
+            </h2>
+            <p className="text-sm leading-relaxed text-ink-secondary">
+              Accede con tu usuario institucional y contraseña.
+            </p>
+          </div>
 
-          <CardContent className="space-y-4">
+          <div className="space-y-5">
             {sessionNotice ? (
               <Alert variant={sessionNotice.kind === "expired" ? "warning" : "info"}>
                 {sessionNotice.kind === "expired" ? (
@@ -147,7 +152,7 @@ export function LoginPage() {
             ) : null}
 
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5" noValidate>
                 <FormField
                   control={form.control}
                   name="login"
@@ -160,6 +165,7 @@ export function LoginPage() {
                           autoComplete="username"
                           placeholder="Ingresa tu identificador de usuario"
                           disabled={isSubmitting}
+                          className="h-11"
                           {...field}
                         />
                       </FormControl>
@@ -181,7 +187,7 @@ export function LoginPage() {
                             autoComplete="current-password"
                             placeholder="Ingresa tu contraseña"
                             disabled={isSubmitting}
-                            className="pr-10"
+                            className="h-11 pr-10"
                             {...field}
                           />
                         </FormControl>
@@ -205,32 +211,31 @@ export function LoginPage() {
                   )}
                 />
 
-                <Button type="submit" className="w-full" disabled={isSubmitting}>
+                <Button type="submit" size="lg" className="mt-2 w-full" disabled={isSubmitting}>
                   {isSubmitting ? (
                     <>
                       <Loader2 className="size-4 animate-spin" aria-hidden="true" />
                       Iniciando sesión...
                     </>
                   ) : (
-                    "Iniciar sesión"
+                    <>
+                      Iniciar sesión
+                      <ArrowRight aria-hidden="true" />
+                    </>
                   )}
                 </Button>
               </form>
             </Form>
-          </CardContent>
-        </Card>
+          </div>
 
-        <div className="rounded-md border border-hairline bg-surface px-4 py-3 text-xs text-ink-secondary space-y-1.5">
-          <p className="flex items-center gap-1.5 font-medium text-ink">
-            <Shield className="size-3.5 text-brand-700 shrink-0" aria-hidden="true" />
-            Política de seguridad de la sesión
+          <p className="mt-8 flex items-start gap-2.5 border-t border-hairline pt-5 text-xs leading-relaxed text-ink-secondary">
+            <Shield className="mt-0.5 size-4 shrink-0 text-brand-700" aria-hidden="true" />
+            <span>
+              Tu sesión dura hasta 15 minutos. Si recargas la página, deberás iniciar sesión otra
+              vez.
+            </span>
           </p>
-          <p className="leading-relaxed">
-            Por seguridad, tu sesión tiene una duración máxima de 15 minutos y permanece únicamente
-            en esta pestaña. Si recargas la página o cierras el navegador, deberás iniciar sesión
-            nuevamente.
-          </p>
-        </div>
+        </section>
       </main>
     </div>
   );

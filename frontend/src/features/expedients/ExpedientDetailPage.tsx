@@ -35,6 +35,7 @@ import {
   consumeCreatedDraftNotice,
   DocumentChecklist,
   DocumentUploadPanel,
+  type DocumentUploadPanelHandle,
   DocumentVersionsSection,
   ExpedientHistorySection,
   generateClientIdempotencyKey,
@@ -85,6 +86,7 @@ function ExpedientDetailContent({ expedientId }: ExpedientDetailPageProps) {
   } | null>(() => (validUuid ? consumeCreatedDraftNotice(expedientId) : null));
   const [activeTab, setActiveTab] = React.useState<string>("documents");
   const [selectedDocType, setSelectedDocType] = React.useState<DocumentType | null>(null);
+  const uploadPanelRef = React.useRef<DocumentUploadPanelHandle>(null);
   const [versionsSlotFilter, setVersionsSlotFilter] = React.useState<DocumentType | "ALL">("ALL");
   const [inspectedDocument, setInspectedDocument] = React.useState<DocumentListItem | null>(null);
   const [viewerTargetPage, setViewerTargetPage] = React.useState<number | undefined>(undefined);
@@ -285,11 +287,6 @@ function ExpedientDetailContent({ expedientId }: ExpedientDetailPageProps) {
   const handleInspectSlotVersions = React.useCallback((docType: DocumentType) => {
     setVersionsSlotFilter(docType);
     setActiveTab("versions");
-  }, []);
-
-  const handleSelectSlotForUpload = React.useCallback((docType: DocumentType) => {
-    setSelectedDocType(docType);
-    setActiveTab("documents");
   }, []);
 
   const handleConfirmSubmit = async () => {
@@ -586,13 +583,16 @@ function ExpedientDetailContent({ expedientId }: ExpedientDetailPageProps) {
                   canUpload={canUpload}
                   selectedDocumentId={inspectedDocument?.id ?? null}
                   activeUploadSlot={canUpload ? effectiveUploadSlot : null}
-                  onSelectSlotForUpload={handleSelectSlotForUpload}
+                  onSelectSlotForUpload={(docType) =>
+                    uploadPanelRef.current?.selectFileForSlot(docType)
+                  }
                   onInspectDocument={handleInspectDocument}
                   onInspectSlotVersions={handleInspectSlotVersions}
                 />
 
                 {canUpload && effectiveUploadSlot ? (
                   <DocumentUploadPanel
+                    ref={uploadPanelRef}
                     expedientId={expedient.id}
                     requiredDocuments={requiredDocuments}
                     currentEtag={currentEtag}

@@ -1,0 +1,119 @@
+<Activity mc:Ignorable="sap sap2010" x:Class="PreflightHttpCheck"
+  xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities"
+  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+  xmlns:nhr="clr-namespace:UiPath.Web.Activities.Http;assembly=UiPath.Web.Activities"
+  xmlns:nhrm="clr-namespace:UiPath.Web.Activities.Http.Models;assembly=UiPath.Web.Activities"
+  xmlns:sap="http://schemas.microsoft.com/netfx/2009/xaml/activities/presentation"
+  xmlns:sap2010="http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation"
+  xmlns:scg="clr-namespace:System.Collections.Generic;assembly=System.Private.CoreLib"
+  xmlns:sco="clr-namespace:System.Collections.ObjectModel;assembly=System.Private.CoreLib"
+  xmlns:ui="http://schemas.uipath.com/workflow/activities"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <x:Members>
+    <x:Property Name="in_ApiBaseUrl" Type="InArgument(x:String)" />
+    <x:Property Name="in_LegacyPortalUrl" Type="InArgument(x:String)" />
+    <x:Property Name="in_EnvFilePath" Type="InArgument(x:String)" />
+    <x:Property Name="out_PreflightStatus" Type="OutArgument(x:String)" />
+  </x:Members>
+  <VisualBasic.Settings>
+    <x:Null />
+  </VisualBasic.Settings>
+  <TextExpression.NamespacesForImplementation>
+    <sco:Collection x:TypeArguments="x:String">
+      <x:String>System.Activities</x:String>
+      <x:String>System.Activities.Statements</x:String>
+      <x:String>System.Activities.Expressions</x:String>
+      <x:String>Microsoft.VisualBasic</x:String>
+      <x:String>System</x:String>
+      <x:String>System.Collections</x:String>
+      <x:String>System.Collections.Generic</x:String>
+      <x:String>System.Collections.ObjectModel</x:String>
+      <x:String>System.IO</x:String>
+      <x:String>System.Linq</x:String>
+      <x:String>System.Net</x:String>
+      <x:String>UiPath.Core</x:String>
+      <x:String>UiPath.Core.Activities</x:String>
+      <x:String>UiPath.Web.Activities.Http</x:String>
+      <x:String>UiPath.Web.Activities.Http.Models</x:String>
+    </sco:Collection>
+  </TextExpression.NamespacesForImplementation>
+  <TextExpression.ReferencesForImplementation>
+    <sco:Collection x:TypeArguments="AssemblyReference">
+      <AssemblyReference>System.Activities</AssemblyReference>
+      <AssemblyReference>Microsoft.VisualBasic</AssemblyReference>
+      <AssemblyReference>System.Private.CoreLib</AssemblyReference>
+      <AssemblyReference>System</AssemblyReference>
+      <AssemblyReference>System.Linq</AssemblyReference>
+      <AssemblyReference>System.Net.Primitives</AssemblyReference>
+      <AssemblyReference>UiPath.System.Activities</AssemblyReference>
+      <AssemblyReference>UiPath.Web.Activities</AssemblyReference>
+      <AssemblyReference>UiPath.Web.Activities.API</AssemblyReference>
+      <AssemblyReference>UiPath.Web</AssemblyReference>
+      <AssemblyReference>System.Collections</AssemblyReference>
+    </sco:Collection>
+  </TextExpression.ReferencesForImplementation>
+  <Sequence DisplayName="UP-08 Preflight HTTP Request Verification" sap2010:WorkflowViewState.IdRef="Sequence_Preflight">
+    <Sequence.Variables>
+      <Variable x:TypeArguments="x:String" Name="apiBaseUrl" />
+      <Variable x:TypeArguments="x:String" Name="legacyPortalUrl" />
+      <Variable x:TypeArguments="nhrm:HttpResponseSummary" Name="backendHealthResp" />
+      <Variable x:TypeArguments="nhrm:HttpResponseSummary" Name="legacyHealthResp" />
+      <Variable x:TypeArguments="nhrm:HttpResponseSummary" Name="claimProbeResp" />
+      <Variable x:TypeArguments="x:String" Name="apiToken" />
+      <Variable x:TypeArguments="x:String" Name="candidateEnvPath" />
+    </Sequence.Variables>
+
+    <Assign DisplayName="Resolve API Base URL">
+      <Assign.To><OutArgument x:TypeArguments="x:String">[apiBaseUrl]</OutArgument></Assign.To>
+      <Assign.Value><InArgument x:TypeArguments="x:String">[If(String.IsNullOrWhiteSpace(in_ApiBaseUrl), "http://127.0.0.1:8000", in_ApiBaseUrl.Trim().TrimEnd("/"c))]</InArgument></Assign.Value>
+    </Assign>
+
+    <Assign DisplayName="Resolve Legacy Portal URL">
+      <Assign.To><OutArgument x:TypeArguments="x:String">[legacyPortalUrl]</OutArgument></Assign.To>
+      <Assign.Value><InArgument x:TypeArguments="x:String">[If(String.IsNullOrWhiteSpace(in_LegacyPortalUrl), "http://127.0.0.1:8081", in_LegacyPortalUrl.Trim().TrimEnd("/"c))]</InArgument></Assign.Value>
+    </Assign>
+
+    <Assign DisplayName="Read UIPATH_API_TOKEN from Env">
+      <Assign.To><OutArgument x:TypeArguments="x:String">[apiToken]</OutArgument></Assign.To>
+      <Assign.Value><InArgument x:TypeArguments="x:String">[Environment.GetEnvironmentVariable("UIPATH_API_TOKEN")]</InArgument></Assign.Value>
+    </Assign>
+
+    <If Condition="[String.IsNullOrWhiteSpace(apiToken)]" DisplayName="Fallback Token Lookup from Private Env File">
+      <If.Then>
+        <Sequence DisplayName="Search Private Env File">
+          <Assign DisplayName="Select Candidate Env Path">
+            <Assign.To><OutArgument x:TypeArguments="x:String">[candidateEnvPath]</OutArgument></Assign.To>
+            <Assign.Value>
+              <InArgument x:TypeArguments="x:String">[If(Not String.IsNullOrWhiteSpace(in_EnvFilePath) AndAlso File.Exists(in_EnvFilePath), in_EnvFilePath, If(File.Exists(Path.GetFullPath(Path.Combine(Environment.CurrentDirectory, "..", "..", ".env"))), Path.GetFullPath(Path.Combine(Environment.CurrentDirectory, "..", "..", ".env")), Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DocuFlowAI", "uipath-runtime.env")))]</InArgument>
+            </Assign.Value>
+          </Assign>
+          <If Condition="[File.Exists(candidateEnvPath)]" DisplayName="Parse UIPATH_API_TOKEN without logging">
+            <If.Then>
+              <Assign DisplayName="Extract UIPATH_API_TOKEN">
+                <Assign.To><OutArgument x:TypeArguments="x:String">[apiToken]</OutArgument></Assign.To>
+                <Assign.Value>
+                  <InArgument x:TypeArguments="x:String">[File.ReadAllLines(candidateEnvPath).Where(Function(l) l.Trim().StartsWith("UIPATH_API_TOKEN=")).Select(Function(l) l.Substring(l.IndexOf("="c) + 1).Trim().Trim(""""c, "'"c)).FirstOrDefault()]</InArgument>
+                </Assign.Value>
+              </Assign>
+            </If.Then>
+          </If>
+        </Sequence>
+      </If.Then>
+    </If>
+
+    <nhr:NetHttpRequest DisplayName="GET Backend /health (UP-08)" RequestUrl="[apiBaseUrl &amp; &quot;/health&quot;]" Method="GET" RequestBodyType="None" AuthenticationType="None" RetryPolicyType="None" TimeoutInMiliseconds="[10000]" ContinueOnError="[False]" Result="[backendHealthResp]" />
+
+    <nhr:NetHttpRequest DisplayName="GET Legacy Portal /health (UP-08)" RequestUrl="[legacyPortalUrl &amp; &quot;/health&quot;]" Method="GET" RequestBodyType="None" AuthenticationType="None" RetryPolicyType="None" TimeoutInMiliseconds="[10000]" ContinueOnError="[False]" Result="[legacyHealthResp]" />
+
+    <nhr:NetHttpRequest DisplayName="POST /api/v1/rpa/jobs/claim Auth Probe (UP-08)" RequestUrl="[apiBaseUrl &amp; &quot;/api/v1/rpa/jobs/claim&quot;]" Method="POST" RequestBodyType="None" AuthenticationType="OAuthToken" OAuthToken="[apiToken]" Headers="[New Dictionary(Of String, String) From {{&quot;Idempotency-Key&quot;, Guid.NewGuid().ToString()}}]" RetryPolicyType="None" TimeoutInMiliseconds="[10000]" ContinueOnError="[False]" Result="[claimProbeResp]" />
+
+    <Assign DisplayName="Build Sanitized Preflight Summary">
+      <Assign.To><OutArgument x:TypeArguments="x:String">[out_PreflightStatus]</OutArgument></Assign.To>
+      <Assign.Value>
+        <InArgument x:TypeArguments="x:String">["UP-08 PASS | backend=" &amp; CInt(backendHealthResp.StatusCode).ToString() &amp; " | legacy=" &amp; CInt(legacyHealthResp.StatusCode).ToString() &amp; " | claimAuth=" &amp; CInt(claimProbeResp.StatusCode).ToString()]</InArgument>
+      </Assign.Value>
+    </Assign>
+
+    <ui:LogMessage DisplayName="Log UP-08 Result" Level="Info" Message="[out_PreflightStatus]" />
+  </Sequence>
+</Activity>

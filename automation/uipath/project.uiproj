@@ -1,0 +1,6 @@
+{
+  "Name": "DocuFlow_RPA_Attended",
+  "ProjectType": "Process",
+  "Description": "Robot UiPath Attended para registro y conciliacion de expedientes aprobados DF-01 y DF-02 en Portal Legacy SIGA-Doc (IMP-023)",
+  "MainFile": "Main.xaml"
+}

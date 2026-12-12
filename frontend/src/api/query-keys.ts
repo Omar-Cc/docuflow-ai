@@ -16,6 +16,8 @@ export const queryKeys = {
   expedients: {
     all: ["expedients"] as const,
     list: (params?: ListExpedientsParams) => ["expedients", "list", params ?? {}] as const,
+    evaluationWorkload: (actorId: string) =>
+      ["expedients", "list", "evaluation-workload", actorId] as const,
     unassigned: (params?: Omit<ListExpedientsParams, "state">) =>
       ["expedients", "unassigned", params ?? {}] as const,
     detail: (id: string) => ["expedients", "detail", id] as const,

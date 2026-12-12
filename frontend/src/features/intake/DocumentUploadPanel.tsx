@@ -38,7 +38,12 @@ import {
 import { useUploadDocumentMutation } from "./hooks";
 import { buildFileFingerprint, generateClientIdempotencyKey } from "./idempotency";
 
+export interface DocumentUploadPanelHandle {
+  selectFileForSlot: (docType: DocumentType) => void;
+}
+
 export interface DocumentUploadPanelProps {
+  ref?: React.Ref<DocumentUploadPanelHandle>;
   expedientId: string;
   requiredDocuments: readonly DocumentType[];
   currentEtag: string | null;
@@ -66,6 +71,7 @@ export function DocumentUploadPanel(props: DocumentUploadPanelProps) {
 }
 
 function DocumentUploadPanelContent({
+  ref,
   expedientId,
   requiredDocuments,
   currentEtag,
@@ -124,11 +130,29 @@ function DocumentUploadPanelContent({
       return;
     }
     onDocTypeChange(nextSlot);
+    if (nextSlot === selectedDocType) {
+      return;
+    }
     intentRef.current = null;
     setUploadError(null);
     setStaleConflictActive(false);
     setConfirmedUpload(null);
   };
+
+  React.useImperativeHandle(ref, () => ({
+    selectFileForSlot(docType) {
+      const fileInput = fileInputRef.current;
+      if (!fileInput || fileInput.disabled) {
+        return;
+      }
+      if (docType !== selectedDocType) {
+        clearSelectedFile();
+      }
+      handleSlotChange(docType);
+      fileInput.focus();
+      fileInput.click();
+    },
+  }));
 
   const handleFileSelected = async (file: File | null) => {
     setUploadError(null);

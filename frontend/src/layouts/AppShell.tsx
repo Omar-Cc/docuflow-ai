@@ -1,7 +1,7 @@
 import * as React from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { ChevronDown, LogOut, Menu, ShieldCheck, UserCheck, X } from "lucide-react";
+import { ChevronDown, Globe2, LogOut, Menu, UserCheck, X } from "lucide-react";
 import { queryKeys } from "@/api/query-keys";
 import { Breadcrumbs, type BreadcrumbItem } from "@/components/shared/Breadcrumbs";
 import { MockModeBanner } from "@/components/shared/MockModeBanner";
@@ -23,14 +23,22 @@ import {
   type NavItem,
 } from "@/config/navigation";
 import { useAuth } from "@/features/identity/auth-context";
+import { EvaluationWorkloadNotice } from "@/features/review/EvaluationWorkloadNotice";
 import { cn } from "@/lib/utils";
 import { HUMAN_ROLE_LABELS, type Expedient, type ResourceWithEtag } from "@/types/contracts";
 
+function getInitials(displayName: string): string {
+  const [first, ...rest] = displayName.trim().split(/\s+/);
+  if (!first) return "DF";
+  const last = rest.at(-1);
+  return (last ? `${first.charAt(0)}${last.charAt(0)}` : first.slice(0, 2)).toUpperCase();
+}
+
 function DocuFlowMark() {
   return (
-    <div className="flex items-center gap-2.5">
-      <div className="flex size-8 items-center justify-center rounded-md border border-sky-400/30 bg-brand-700 shadow-xs">
-        <svg viewBox="0 0 24 24" className="size-4.5" fill="none" aria-hidden="true">
+    <div className="flex items-center gap-3">
+      <div className="flex size-9 items-center justify-center rounded-xl border border-sky-400/35 bg-gradient-to-br from-brand-600 to-brand-800 shadow-sm">
+        <svg viewBox="0 0 24 24" className="size-5" fill="none" aria-hidden="true">
           <path
             d="M6 4.5H14.5L18.5 8.5V19.5H6V4.5Z"
             stroke="#F8FAFC"
@@ -47,11 +55,11 @@ function DocuFlowMark() {
         </svg>
       </div>
       <div className="leading-tight">
-        <span className="block font-display text-sm font-bold tracking-tight text-ink-inverse">
+        <span className="block font-display text-[15px] font-bold tracking-tight text-ink-inverse">
           DocuFlow AI
         </span>
-        <span className="block font-mono text-[10px] tracking-wide text-ink-sidebar-muted">
-          Gestión documental
+        <span className="block font-mono text-[10px] tracking-wider uppercase text-sky-300/80">
+          Document Intelligence
         </span>
       </div>
     </div>
@@ -133,19 +141,24 @@ export function AppShell({ children }: AppShellProps) {
     return null;
   }
 
+  const initials = getInitials(actor.displayName);
+
   const renderNavLinks = (onNavigate?: () => void) => (
-    <nav aria-label="Navegación principal" className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+    <nav
+      aria-label="Navegación principal"
+      className="min-h-0 flex-1 space-y-8 overflow-y-auto px-4 py-7"
+    >
       {sections.map((section) => {
         const items = navItems.filter((item) => item.section === section);
         if (items.length === 0) {
           return null;
         }
         return (
-          <div key={section} className="space-y-1">
-            <p className="px-2.5 pb-1 font-mono text-[10px] font-semibold uppercase tracking-widest text-ink-sidebar-muted">
+          <div key={section} className="space-y-1.5">
+            <p className="px-3 pb-1 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-sidebar-muted/90">
               {NAV_SECTION_LABELS[section]}
             </p>
-            <ul className="space-y-0.5">
+            <ul className="space-y-1.5">
               {items.map((item) => {
                 const Icon = item.icon;
                 const isActive =
@@ -160,16 +173,16 @@ export function AppShell({ children }: AppShellProps) {
                       onClick={onNavigate}
                       aria-current={isActive ? "page" : undefined}
                       className={cn(
-                        "group flex items-center justify-between gap-2 rounded-md px-2.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400",
+                        "group relative flex items-center justify-between gap-2.5 rounded-xl px-3 py-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400",
                         isActive
-                          ? "bg-sidebar-elevated text-ink-inverse border-l-2 border-sky-400 rounded-l-none pl-2"
-                          : "text-ink-sidebar hover:bg-sidebar-elevated/60 hover:text-ink-inverse",
+                          ? "bg-white/10 text-white shadow-xs ring-1 ring-white/12"
+                          : "text-ink-sidebar/85 hover:bg-white/[0.06] hover:text-white",
                       )}
                     >
                       <span className="flex items-center gap-2.5 min-w-0">
                         <Icon
                           className={cn(
-                            "size-4 shrink-0",
+                            "size-4 shrink-0 transition-colors",
                             isActive
                               ? "text-sky-300"
                               : "text-ink-sidebar-muted group-hover:text-sky-200",
@@ -178,6 +191,12 @@ export function AppShell({ children }: AppShellProps) {
                         />
                         <span className="truncate">{item.label}</span>
                       </span>
+                      {isActive ? (
+                        <span
+                          className="size-1.5 shrink-0 rounded-full bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.85)]"
+                          aria-hidden="true"
+                        />
+                      ) : null}
                     </Link>
                   </li>
                 );
@@ -190,7 +209,7 @@ export function AppShell({ children }: AppShellProps) {
   );
 
   return (
-    <div key={sessionEpoch} className="min-h-screen bg-canvas text-ink flex">
+    <div key={sessionEpoch} className="df-workspace-canvas flex min-h-dvh text-ink">
       <a href="#main-content" className="skip-link">
         Saltar al contenido principal
       </a>
@@ -198,12 +217,12 @@ export function AppShell({ children }: AppShellProps) {
       {/* Desktop Persistent Sidebar */}
       <aside
         aria-label="Barra lateral de navegación"
-        className="hidden lg:flex lg:w-[276px] lg:shrink-0 lg:flex-col bg-sidebar text-ink-sidebar border-r border-sidebar-border"
+        className="df-sidebar-gradient hidden border-r border-sidebar-border text-ink-sidebar lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-64 lg:shrink-0 lg:flex-col 2xl:w-[var(--df-sidebar-width)]"
       >
-        <div className="flex h-[60px] items-center justify-between border-b border-sidebar-border px-4">
+        <div className="flex h-[68px] shrink-0 items-center justify-between border-b border-sidebar-border/80 px-5">
           <Link
             to="/"
-            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-sm"
+            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-md"
           >
             <DocuFlowMark />
           </Link>
@@ -211,14 +230,29 @@ export function AppShell({ children }: AppShellProps) {
 
         {renderNavLinks()}
 
-        <div className="border-t border-sidebar-border p-3.5 space-y-2 text-xs">
-          <div className="flex items-center justify-between text-ink-sidebar-muted">
-            <span className="font-mono text-[10px] uppercase tracking-wider">Rol activo</span>
-            <span className="font-medium text-sky-300">{HUMAN_ROLE_LABELS[role]}</span>
-          </div>
-          <div className="flex items-center justify-between text-ink-sidebar-muted">
-            <span className="font-mono text-[10px] uppercase tracking-wider">Zona horaria</span>
-            <span className="font-mono text-[11px] text-ink-sidebar">{config.timezone}</span>
+        <div className="shrink-0 border-t border-sidebar-border/80 p-4">
+          <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3 space-y-2.5">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span
+                aria-hidden="true"
+                className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sky-500/20 font-display text-xs font-bold text-sky-200 ring-1 ring-sky-400/30"
+              >
+                {initials}
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-semibold text-white">{actor.displayName}</p>
+                <p className="truncate text-[11px] font-medium text-sky-300">
+                  {HUMAN_ROLE_LABELS[role]}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center justify-between border-t border-white/10 pt-2 text-[11px] text-ink-sidebar-muted">
+              <span className="inline-flex items-center gap-1">
+                <Globe2 className="size-3 text-sky-400/80" aria-hidden="true" />
+                Zona horaria
+              </span>
+              <span className="font-mono text-ink-sidebar/90">{config.timezone}</span>
+            </div>
           </div>
         </div>
       </aside>
@@ -232,18 +266,18 @@ export function AppShell({ children }: AppShellProps) {
           aria-label="Menú de navegación"
         >
           <div
-            className="fixed inset-0 bg-slate-950/50"
+            className="fixed inset-0 bg-slate-950/60 backdrop-blur-[2px]"
             onClick={() => setMobileNavOpen(false)}
             aria-hidden="true"
           />
-          <div className="relative flex w-72 max-w-[85vw] flex-col bg-sidebar text-ink-sidebar shadow-lg">
-            <div className="flex h-[60px] items-center justify-between border-b border-sidebar-border px-4">
+          <div className="df-sidebar-gradient df-drawer-panel relative flex w-72 max-w-[85vw] flex-col text-ink-sidebar shadow-xl">
+            <div className="flex h-[62px] items-center justify-between border-b border-sidebar-border px-4">
               <DocuFlowMark />
               <button
                 type="button"
                 aria-label="Cerrar menú de navegación"
                 onClick={() => setMobileNavOpen(false)}
-                className="rounded-md p-1.5 text-ink-sidebar-muted hover:bg-sidebar-elevated hover:text-ink-inverse cursor-pointer"
+                className="rounded-lg p-1.5 text-ink-sidebar-muted hover:bg-white/10 hover:text-white cursor-pointer"
               >
                 <X className="size-5" aria-hidden="true" />
               </button>
@@ -255,7 +289,7 @@ export function AppShell({ children }: AppShellProps) {
 
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-[60px] items-center justify-between gap-3 border-b border-hairline bg-surface/95 px-4 backdrop-blur-xs lg:px-6">
+        <header className="sticky top-0 z-30 flex h-[68px] items-center justify-between gap-2 border-b border-hairline/90 bg-surface/90 px-3 backdrop-blur-md sm:gap-4 sm:px-6 lg:px-9">
           <div className="flex items-center gap-3 min-w-0">
             <Button
               variant="ghost"
@@ -270,7 +304,9 @@ export function AppShell({ children }: AppShellProps) {
             <div className="hidden sm:block min-w-0">
               <Breadcrumbs items={breadcrumbs} />
             </div>
-            <span className="sm:hidden font-display text-sm font-bold text-ink">DocuFlow AI</span>
+            <span className="truncate font-display text-sm font-bold text-ink sm:hidden">
+              DocuFlow AI
+            </span>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -280,11 +316,18 @@ export function AppShell({ children }: AppShellProps) {
                   variant="outline"
                   size="sm"
                   aria-label="Menú de cuenta autenticada"
-                  className="gap-2"
+                  className="h-9 gap-2 rounded-full pl-1.5 pr-3"
                 >
-                  <ShieldCheck className="size-4 text-brand-700" aria-hidden="true" />
-                  <span className="max-w-[160px] truncate font-medium">{actor.displayName}</span>
-                  <Badge variant="secondary" className="hidden sm:inline-flex text-[11px]">
+                  <span
+                    aria-hidden="true"
+                    className="flex size-6 items-center justify-center rounded-full bg-brand-700 font-display text-[11px] font-bold text-white"
+                  >
+                    {initials}
+                  </span>
+                  <span className="hidden max-w-[160px] truncate font-medium sm:inline">
+                    {actor.displayName}
+                  </span>
+                  <Badge variant="default" className="hidden sm:inline-flex text-[10px] py-0">
                     {HUMAN_ROLE_LABELS[role]}
                   </Badge>
                   <ChevronDown className="size-3.5 text-ink-muted" aria-hidden="true" />
@@ -293,7 +336,7 @@ export function AppShell({ children }: AppShellProps) {
               <DropdownMenuContent align="end" className="w-64">
                 <DropdownMenuLabel>Cuenta autenticada</DropdownMenuLabel>
                 <div className="px-2.5 py-1.5 text-xs text-ink-secondary space-y-0.5">
-                  <p className="font-medium text-ink">{actor.displayName}</p>
+                  <p className="font-semibold text-ink">{actor.displayName}</p>
                   <p className="text-ink-muted">Rol: {HUMAN_ROLE_LABELS[role]}</p>
                 </div>
                 <DropdownMenuSeparator />
@@ -313,7 +356,13 @@ export function AppShell({ children }: AppShellProps) {
               </DropdownMenuContent>
             </DropdownMenu>
 
-            <Button variant="ghost" size="sm" onClick={handleLogout} className="gap-1.5">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleLogout}
+              aria-label="Cerrar sesión"
+              className="gap-1.5 text-ink-secondary hover:text-red-700 hover:bg-red-50/80"
+            >
               <LogOut className="size-4" aria-hidden="true" />
               <span className="hidden md:inline">Cerrar sesión</span>
             </Button>
@@ -321,7 +370,7 @@ export function AppShell({ children }: AppShellProps) {
         </header>
 
         {showSimulatedModuleBanner ? (
-          <div className="border-b border-amber-200/80 bg-amber-50/50 px-4 py-2 lg:px-6">
+          <div className="border-b border-amber-200/80 bg-amber-50/50 px-4 py-2 lg:px-8">
             <MockModeBanner
               compact
               className="border-0 bg-transparent p-0"
@@ -333,8 +382,11 @@ export function AppShell({ children }: AppShellProps) {
         <main
           id="main-content"
           tabIndex={-1}
-          className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 lg:px-8 lg:py-7 focus:outline-none"
+          className="mx-auto w-full max-w-[1440px] flex-1 px-4 pt-6 pb-12 focus:outline-none sm:px-6 lg:px-9 lg:pt-9 lg:pb-16"
         >
+          {role === "EVALUADOR" ? (
+            <EvaluationWorkloadNotice key={actor.id} actorId={actor.id} />
+          ) : null}
           {children}
         </main>
       </div>

@@ -6,7 +6,7 @@ const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElemen
     <div
       ref={ref}
       className={cn(
-        "rounded-lg border border-hairline bg-surface text-card-foreground shadow-xs",
+        "rounded-2xl border border-hairline/90 bg-surface text-card-foreground shadow-xs",
         className,
       )}
       {...props}
@@ -17,7 +17,11 @@ Card.displayName = "Card";
 
 const CardHeader = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
-    <div ref={ref} className={cn("flex flex-col gap-1.5 px-5 pt-5 pb-3", className)} {...props} />
+    <div
+      ref={ref}
+      className={cn("flex flex-col gap-2 px-5 pt-6 pb-4 sm:px-6", className)}
+      {...props}
+    />
   ),
 );
 CardHeader.displayName = "CardHeader";
@@ -43,7 +47,7 @@ CardDescription.displayName = "CardDescription";
 
 const CardContent = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
-    <div ref={ref} className={cn("px-5 pb-5", className)} {...props} />
+    <div ref={ref} className={cn("px-5 pb-6 sm:px-6", className)} {...props} />
   ),
 );
 CardContent.displayName = "CardContent";
@@ -53,7 +57,7 @@ const CardFooter = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDiv
     <div
       ref={ref}
       className={cn(
-        "flex items-center justify-between gap-3 border-t border-hairline-subtle px-5 py-3.5",
+        "flex items-center justify-between gap-3 rounded-b-2xl border-t border-hairline-subtle bg-surface-subtle/50 px-5 py-4 sm:px-6",
         className,
       )}
       {...props}

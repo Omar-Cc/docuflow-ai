@@ -220,7 +220,7 @@ export function ExpedientsPage() {
   const listError = expedientsQuery.error ? mapIntakeApiError(expedientsQuery.error, "list") : null;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-7 lg:space-y-8">
       <PageHeader
         eyebrow="Operación documental"
         title={pageTitle}
@@ -254,39 +254,55 @@ export function ExpedientsPage() {
 
       {/* Contractual Filters Bar */}
       <Card>
-        <CardContent className="pt-5 space-y-4">
-          <form onSubmit={handleApplySearch} className="grid gap-3 md:grid-cols-12">
-            <div className="md:col-span-5">
-              <label htmlFor="expedient-search" className="sr-only">
-                Buscar expediente por código público
+        <CardContent className="space-y-5 pt-6">
+          <form
+            onSubmit={handleApplySearch}
+            className="grid items-end gap-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
+          >
+            <div className="min-w-0 space-y-2 sm:col-span-2 xl:col-span-1">
+              <label
+                htmlFor="expedient-search"
+                className="block text-xs font-semibold text-ink-secondary"
+              >
+                Buscar por código público
               </label>
               <div className="flex gap-2">
-                <div className="relative flex-1">
+                <div className="relative min-w-0 flex-1">
                   <Search
-                    className="pointer-events-none absolute top-2.5 left-3 size-4 text-ink-muted"
+                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-muted"
                     aria-hidden="true"
                   />
                   <Input
                     id="expedient-search"
                     value={searchDraft}
                     onChange={(event) => setSearchDraft(event.target.value)}
-                    placeholder="Buscar por código (ej. EXP-2026-000001)..."
-                    className="pl-9"
+                    placeholder="Buscar por código…"
+                    className="h-10 pl-9"
                     maxLength={100}
                   />
                 </div>
-                <Button type="submit" variant="secondary">
+                <Button type="submit" variant="secondary" className="h-10">
                   Buscar
                 </Button>
               </div>
             </div>
 
-            <div className="md:col-span-3">
+            <div className="min-w-0 space-y-2">
+              <label
+                htmlFor="expedient-procedure-filter"
+                className="block text-xs font-semibold text-ink-secondary"
+              >
+                Tipo de trámite
+              </label>
               <Select
                 value={procedureFilter}
                 onValueChange={(value) => handleProcedureChange(value as ProcedureCode | "ALL")}
               >
-                <SelectTrigger aria-label="Filtrar por tipo de trámite">
+                <SelectTrigger
+                  id="expedient-procedure-filter"
+                  aria-label="Filtrar por tipo de trámite"
+                  className="h-10 w-full"
+                >
                   <SelectValue placeholder="Tipo de trámite" />
                 </SelectTrigger>
                 <SelectContent>
@@ -304,12 +320,22 @@ export function ExpedientsPage() {
               </Select>
             </div>
 
-            <div className="md:col-span-3">
+            <div className="min-w-0 space-y-2">
+              <label
+                htmlFor="expedient-state-filter"
+                className="block text-xs font-semibold text-ink-secondary"
+              >
+                Estado
+              </label>
               <Select
                 value={stateFilter}
                 onValueChange={(value) => handleStateChange(value as PublicState | "ALL")}
               >
-                <SelectTrigger aria-label="Filtrar por estado">
+                <SelectTrigger
+                  id="expedient-state-filter"
+                  aria-label="Filtrar por estado"
+                  className="h-10 w-full"
+                >
                   <SelectValue placeholder="Estado" />
                 </SelectTrigger>
                 <SelectContent>
@@ -323,21 +349,22 @@ export function ExpedientsPage() {
               </Select>
             </div>
 
-            <div className="md:col-span-1 flex justify-end">
+            <div className="flex justify-end sm:col-span-2 xl:col-span-1">
               <Button
                 type="button"
                 variant="outline"
-                size="icon"
+                className="h-10"
                 aria-label="Limpiar filtros"
                 onClick={resetFilters}
                 disabled={!hasActiveFilters && searchDraft === ""}
               >
                 <RotateCcw className="size-4" aria-hidden="true" />
+                Limpiar
               </Button>
             </div>
           </form>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline-subtle pt-3 text-xs text-ink-muted">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline-subtle pt-4 text-xs text-ink-muted">
             <span>
               {expedientsQuery.isLoading
                 ? "Consultando expedientes autorizados..."
@@ -371,7 +398,7 @@ export function ExpedientsPage() {
         isLoading={expedientsQuery.isLoading}
         error={listError ? expedientsQuery.error : undefined}
         onRetry={() => void expedientsQuery.refetch()}
-        caption="Listado autorizado de expedientes. Haz clic o presiona Enter en una fila para abrir su detalle."
+        caption="Listado autorizado de expedientes"
         emptyTitle={
           hasActiveFilters
             ? "No se encontraron expedientes con estos filtros"

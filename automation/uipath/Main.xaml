@@ -1,0 +1,856 @@
+<Activity mc:Ignorable="sap sap2010" x:Class="Main" xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:njl="clr-namespace:Newtonsoft.Json.Linq;assembly=Newtonsoft.Json" xmlns:s="clr-namespace:System;assembly=System.Private.CoreLib" xmlns:sap="http://schemas.microsoft.com/netfx/2009/xaml/activities/presentation" xmlns:sap2010="http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation" xmlns:scg="clr-namespace:System.Collections.Generic;assembly=System.Private.CoreLib" xmlns:sco="clr-namespace:System.Collections.ObjectModel;assembly=System.Private.CoreLib" xmlns:sd="clr-namespace:System.Drawing;assembly=System.Drawing.Common" xmlns:sd1="clr-namespace:System.Drawing;assembly=System.Drawing.Primitives" xmlns:ui="http://schemas.uipath.com/workflow/activities" xmlns:uix="http://schemas.uipath.com/workflow/activities/uix" xmlns:uwah="clr-namespace:UiPath.Web.Activities.Http;assembly=UiPath.Web.Activities" xmlns:uwahm="clr-namespace:UiPath.Web.Activities.Http.Models;assembly=UiPath.Web.Activities" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <x:Members>
+    <x:Property Name="in_ApiBaseUrl" Type="InArgument(x:String)" />
+    <x:Property Name="in_LegacyPortalUrl" Type="InArgument(x:String)" />
+    <x:Property Name="in_EnvFilePath" Type="InArgument(x:String)" />
+    <x:Property Name="in_SimulatePostSubmitError" Type="InArgument(x:Boolean)" />
+    <x:Property Name="in_SimulatePreWriteFailure" Type="InArgument(x:Boolean)" />
+    <x:Property Name="out_Summary" Type="OutArgument(x:String)" />
+  </x:Members>
+  <VisualBasic.Settings>
+    <x:Null />
+  </VisualBasic.Settings>
+  <sap2010:WorkflowViewState.IdRef>ActivityBuilder_1</sap2010:WorkflowViewState.IdRef>
+  <TextExpression.NamespacesForImplementation>
+    <sco:Collection x:TypeArguments="x:String">
+      <x:String>System.Activities</x:String>
+      <x:String>System.Activities.Statements</x:String>
+      <x:String>System.Activities.Expressions</x:String>
+      <x:String>Microsoft.VisualBasic</x:String>
+      <x:String>System</x:String>
+      <x:String>System.Collections</x:String>
+      <x:String>System.Collections.Generic</x:String>
+      <x:String>System.Collections.ObjectModel</x:String>
+      <x:String>System.Drawing</x:String>
+      <x:String>System.Globalization</x:String>
+      <x:String>System.IO</x:String>
+      <x:String>System.Linq</x:String>
+      <x:String>System.Net</x:String>
+      <x:String>Newtonsoft.Json</x:String>
+      <x:String>Newtonsoft.Json.Linq</x:String>
+      <x:String>UiPath.Core</x:String>
+      <x:String>UiPath.Core.Activities</x:String>
+      <x:String>UiPath.UIAutomationNext.Enums</x:String>
+      <x:String>UiPath.UIAutomationNext.Models</x:String>
+      <x:String>UiPath.UIAutomationCore.Contracts</x:String>
+      <x:String>UiPath.UIAutomationNext.Activities</x:String>
+      <x:String>UiPath.UIAutomationNext.Contracts</x:String>
+      <x:String>UiPath.UIAutomationNext.Activities.Models</x:String>
+      <x:String>UiPath.Shared.Activities</x:String>
+      <x:String>UiPath.Platform.ObjectLibrary</x:String>
+      <x:String>UiPath.Platform.SyncObjects</x:String>
+      <x:String>UiPath.Web.Activities</x:String>
+      <x:String>UiPath.Web.Activities.Http</x:String>
+      <x:String>UiPath.Web.Activities.Http.Models</x:String>
+      <x:String>GlobalVariablesNamespace</x:String>
+      <x:String>GlobalConstantsNamespace</x:String>
+    </sco:Collection>
+  </TextExpression.NamespacesForImplementation>
+  <TextExpression.ReferencesForImplementation>
+    <sco:Collection x:TypeArguments="AssemblyReference">
+      <AssemblyReference>System.Activities</AssemblyReference>
+      <AssemblyReference>Microsoft.VisualBasic</AssemblyReference>
+      <AssemblyReference>System.Private.CoreLib</AssemblyReference>
+      <AssemblyReference>System</AssemblyReference>
+      <AssemblyReference>System.Linq</AssemblyReference>
+      <AssemblyReference>System.Drawing.Common</AssemblyReference>
+      <AssemblyReference>System.Drawing.Primitives</AssemblyReference>
+      <AssemblyReference>System.Net.Primitives</AssemblyReference>
+      <AssemblyReference>System.Collections</AssemblyReference>
+      <AssemblyReference>Newtonsoft.Json</AssemblyReference>
+      <AssemblyReference>UiPath.System.Activities</AssemblyReference>
+      <AssemblyReference>UiPath.UiAutomation.Activities</AssemblyReference>
+      <AssemblyReference>UiPath.UIAutomationNext</AssemblyReference>
+      <AssemblyReference>UiPath.UIAutomationCore</AssemblyReference>
+      <AssemblyReference>UiPath.UIAutomationNext.Activities</AssemblyReference>
+      <AssemblyReference>UiPath.Platform</AssemblyReference>
+      <AssemblyReference>UiPath.Web.Activities</AssemblyReference>
+      <AssemblyReference>UiPath.Web.Activities.API</AssemblyReference>
+      <AssemblyReference>UiPath.Web</AssemblyReference>
+      <AssemblyReference>System.ObjectModel</AssemblyReference>
+      <AssemblyReference>System.ComponentModel.TypeConverter</AssemblyReference>
+    </sco:Collection>
+  </TextExpression.ReferencesForImplementation>
+  <Sequence DisplayName="DocuFlow AI — Robot RPA Attended (IMP-023)" sap:VirtualizedContainerService.HintSize="1052.865671641791,17656.835820895525" sap2010:WorkflowViewState.IdRef="Sequence_Main">
+    <Sequence.Variables>
+      <Variable x:TypeArguments="x:String" Name="apiBaseUrl" />
+      <Variable x:TypeArguments="x:String" Name="legacyPortalUrl" />
+      <Variable x:TypeArguments="x:String" Name="apiToken" />
+      <Variable x:TypeArguments="x:String" Name="candidateEnvPath" />
+      <Variable x:TypeArguments="x:String" Name="idempotencyKey" />
+      <Variable x:TypeArguments="uwahm:HttpResponseSummary" Name="claimResp" />
+      <Variable x:TypeArguments="njl:JObject" Name="claimJson" />
+      <Variable x:TypeArguments="njl:JObject" Name="snapshotJson" />
+      <Variable x:TypeArguments="x:String" Name="jobId" />
+      <Variable x:TypeArguments="x:String" Name="attemptId" />
+      <Variable x:TypeArguments="x:String" Name="leaseUntilStr" />
+      <Variable x:TypeArguments="s:DateTimeOffset" Name="leaseUntilUtc" />
+      <Variable x:TypeArguments="s:DateTimeOffset" Name="attemptDeadlineUtc" />
+      <Variable x:TypeArguments="x:String" Name="jobMode" />
+      <Variable x:TypeArguments="x:String" Name="expedientCode" />
+      <Variable x:TypeArguments="x:String" Name="procedureCode" />
+      <Variable x:TypeArguments="x:String" Name="procedureOptionText" />
+      <Variable x:TypeArguments="x:String" Name="approvedAmountStr" />
+      <Variable x:TypeArguments="x:String" Name="currencyCode" />
+      <Variable x:TypeArguments="x:String" Name="approvedAt" />
+      <Variable x:TypeArguments="x:String" Name="reviewId" />
+      <Variable x:TypeArguments="x:String" Name="revisionId" />
+      <Variable x:TypeArguments="x:String" Name="searchStatus" />
+      <Variable x:TypeArguments="x:String" Name="confirmStatus" />
+      <Variable x:TypeArguments="x:String" Name="portalExpedientCode" />
+      <Variable x:TypeArguments="x:String" Name="externalCode" />
+      <Variable x:TypeArguments="x:String" Name="confirmedAt" />
+      <Variable x:TypeArguments="x:String" Name="evidenceRef" />
+      <Variable x:TypeArguments="x:Boolean" Default="False" Name="hasSubmittedForm" />
+      <Variable x:TypeArguments="x:String" Name="outcome" />
+      <Variable x:TypeArguments="x:String" Name="reasonCode" />
+      <Variable x:TypeArguments="x:String" Name="resultPayloadJson" />
+      <Variable x:TypeArguments="uwahm:HttpResponseSummary" Name="resultResp" />
+    </Sequence.Variables>
+    <sap:WorkflowViewStateService.ViewState>
+      <scg:Dictionary x:TypeArguments="x:String, x:Object">
+        <x:Boolean x:Key="IsExpanded">True</x:Boolean>
+      </scg:Dictionary>
+    </sap:WorkflowViewStateService.ViewState>
+    <Assign DisplayName="Resolver API Base URL" sap:VirtualizedContainerService.HintSize="597.4925373134329,173.37313432835822" sap2010:WorkflowViewState.IdRef="Assign_1">
+      <Assign.To>
+        <OutArgument x:TypeArguments="x:String">[apiBaseUrl]</OutArgument>
+      </Assign.To>
+      <Assign.Value>
+        <InArgument x:TypeArguments="x:String">[If(String.IsNullOrWhiteSpace(in_ApiBaseUrl), "http://127.0.0.1:8000", in_ApiBaseUrl.Trim().TrimEnd("/"c))]</InArgument>
+      </Assign.Value>
+    </Assign>
+    <Assign DisplayName="Resolver Portal Legacy URL" sap:VirtualizedContainerService.HintSize="597.4925373134329,173.37313432835822" sap2010:WorkflowViewState.IdRef="Assign_2">
+      <Assign.To>
+        <OutArgument x:TypeArguments="x:String">[legacyPortalUrl]</OutArgument>
+      </Assign.To>
+      <Assign.Value>
+        <InArgument x:TypeArguments="x:String">[If(String.IsNullOrWhiteSpace(in_LegacyPortalUrl), "http://127.0.0.1:8081", in_LegacyPortalUrl.Trim().TrimEnd("/"c))]</InArgument>
+      </Assign.Value>
+    </Assign>
+    <Assign DisplayName="Leer UIPATH_API_TOKEN de variable de entorno" sap:VirtualizedContainerService.HintSize="597.4925373134329,173.37313432835822" sap2010:WorkflowViewState.IdRef="Assign_3">
+      <Assign.To>
+        <OutArgument x:TypeArguments="x:String">[apiToken]</OutArgument>
+      </Assign.To>
+      <Assign.Value>
+        <InArgument x:TypeArguments="x:String">[Environment.GetEnvironmentVariable("UIPATH_API_TOKEN")]</InArgument>
+      </Assign.Value>
+    </Assign>
+    <If Condition="[String.IsNullOrWhiteSpace(apiToken)]" DisplayName="Cargar UIPATH_API_TOKEN desde archivo privado local" sap:VirtualizedContainerService.HintSize="597.4925373134329,709.9701492537314" sap2010:WorkflowViewState.IdRef="If_2">
+      <If.Then>
+        <Sequence DisplayName="Buscar archivo privado .env" sap:VirtualizedContainerService.HintSize="449.91044776119406,548.7761194029852" sap2010:WorkflowViewState.IdRef="Sequence_1">
+          <sap:WorkflowViewStateService.ViewState>
+            <scg:Dictionary x:TypeArguments="x:String, x:Object">
+              <x:Boolean x:Key="IsExpanded">True</x:Boolean>
+            </scg:Dictionary>
+          </sap:WorkflowViewStateService.ViewState>
+          <Assign DisplayName="Resolver ruta privada .env" sap:VirtualizedContainerService.HintSize="416.23880597014926,173.37313432835822" sap2010:WorkflowViewState.IdRef="Assign_4">
+            <Assign.To>
+              <OutArgument x:TypeArguments="x:String">[candidateEnvPath]</OutArgument>
+            </Assign.To>
+            <Assign.Value>
+              <InArgument x:TypeArguments="x:String">[If(Not String.IsNullOrWhiteSpace(in_EnvFilePath) AndAlso File.Exists(in_EnvFilePath), in_EnvFilePath, If(File.Exists(Path.GetFullPath(Path.Combine(Environment.CurrentDirectory, "..", "..", ".env"))), Path.GetFullPath(Path.Combine(Environment.CurrentDirectory, "..", "..", ".env")), Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DocuFlowAI", "uipath-runtime.env")))]</InArgument>
+            </Assign.Value>
+          </Assign>
+          <If Condition="[File.Exists(candidateEnvPath)]" DisplayName="Extraer UIPATH_API_TOKEN en memoria" sap:VirtualizedContainerService.HintSize="416.23880597014926,315.22388059701495" sap2010:WorkflowViewState.IdRef="If_1">
+            <If.Then>
+              <Assign DisplayName="Leer clave tecnica sin registrar en logs" sap:VirtualizedContainerService.HintSize="333.85074626865674,141.13432835820896" sap2010:WorkflowViewState.IdRef="Assign_5">
+                <Assign.To>
+                  <OutArgument x:TypeArguments="x:String">[apiToken]</OutArgument>
+                </Assign.To>
+                <Assign.Value>
+                  <InArgument x:TypeArguments="x:String">[File.ReadAllLines(candidateEnvPath).Where(Function(l) l.Trim().StartsWith("UIPATH_API_TOKEN=")).Select(Function(l) l.Substring(l.IndexOf("="c) + 1).Trim().Trim(""""c, "'"c)).FirstOrDefault()]</InArgument>
+                </Assign.Value>
+              </Assign>
+            </If.Then>
+          </If>
+        </Sequence>
+      </If.Then>
+    </If>
+    <If Condition="[String.IsNullOrWhiteSpace(apiToken)]" DisplayName="Validar existencia de UIPATH_API_TOKEN" sap:VirtualizedContainerService.HintSize="597.4925373134329,273.6716417910448" sap2010:WorkflowViewState.IdRef="If_3">
+      <If.Then>
+        <Throw DisplayName="Error credencial faltante" Exception="[New System.InvalidOperationException(&quot;UIPATH_API_TOKEN no configurado en entorno ni en archivo privado local.&quot;)]" sap:VirtualizedContainerService.HintSize="333.85074626865674,90.26865671641792" sap2010:WorkflowViewState.IdRef="Throw_1" />
+      </If.Then>
+    </If>
+    <Assign DisplayName="Generar Idempotency-Key por sesion de claim" sap:VirtualizedContainerService.HintSize="597.4925373134329,173.37313432835822" sap2010:WorkflowViewState.IdRef="Assign_6">
+      <Assign.To>
+        <OutArgument x:TypeArguments="x:String">[idempotencyKey]</OutArgument>
+      </Assign.To>
+      <Assign.Value>
+        <InArgument x:TypeArguments="x:String">[Guid.NewGuid().ToString()]</InArgument>
+      </Assign.Value>
+    </Assign>
+    <ui:LogMessage DisplayName="Log inicio claim" sap:VirtualizedContainerService.HintSize="597.4925373134329,173.37313432835822" sap2010:WorkflowViewState.IdRef="LogMessage_1" Level="Info" Message="[&quot;[DocuFlow RPA] Solicitando tarea RPA en &quot; &amp; apiBaseUrl &amp; &quot;/api/v1/rpa/jobs/claim&quot;]" />
+    <uwah:NetHttpRequest BasicAuthPassword="{x:Null}" BasicAuthSecurePassword="{x:Null}" BasicAuthUsername="{x:Null}" BinaryPayload="{x:Null}" ClientCertPassword="{x:Null}" ClientCertPath="{x:Null}" ClientCertSecurePassword="{x:Null}" Cookies="{x:Null}" CustomNegotiatedAuthCredentials="{x:Null}" FilePath="{x:Null}" FormData="{x:Null}" LocalFiles="{x:Null}" OutputFileName="{x:Null}" OutputFileTargetFolder="{x:Null}" Parameters="{x:Null}" PathResource="{x:Null}" ProxyConfiguration="{x:Null}" ResourceFiles="{x:Null}" TextPayload="{x:Null}" AuthenticationType="OAuthToken" ContinueOnError="[False]" DisableSslVerification="False" DisplayName="POST /api/v1/rpa/jobs/claim" EnableCookies="True" FileOverwrite="AutoRename" FollowRedirects="True" FormDataParts="[New List (Of FormDataPart) From _&#xD;&#xA;{&#xD;&#xA;&#x9;New FileFormDataPart(),&#xD;&#xA;&#x9;New BinaryFormDataPart(),&#xD;&#xA;&#x9;New TextFormDataPart()&#xD;&#xA;}]" Headers="[New Dictionary(Of String, String) From {{&quot;Idempotency-Key&quot;, idempotencyKey}}]" sap:VirtualizedContainerService.HintSize="597.4925373134329,273.6716417910448" sap2010:WorkflowViewState.IdRef="NetHttpRequest_1" InitialDelay="500" MaxRedirects="3" MaxRetryAfterDelay="30000" Method="POST" Multiplier="2" OAuthToken="[apiToken]" PreferRetryAfterValue="True" RequestBodyType="None" RequestUrl="[apiBaseUrl &amp; &quot;/api/v1/rpa/jobs/claim&quot;]" Result="[claimResp]" RetryCount="3" RetryPolicyType="None" RetryStatusCodes="[New List (Of System.Net.HttpStatusCode) From _&#xD;&#xA;{&#xD;&#xA;&#x9;System.Net.HttpStatusCode.RequestTimeout,&#xD;&#xA;&#x9;System.Net.HttpStatusCode.TooManyRequests,&#xD;&#xA;&#x9;System.Net.HttpStatusCode.InternalServerError,&#xD;&#xA;&#x9;System.Net.HttpStatusCode.BadGateway,&#xD;&#xA;&#x9;System.Net.HttpStatusCode.ServiceUnavailable,&#xD;&#xA;&#x9;System.Net.HttpStatusCode.GatewayTimeout&#xD;&#xA;}]" SaveRawRequestResponse="False" SaveResponseAsFile="False" TextPayloadContentType="application/json" TextPayloadEncoding="UTF-8" TimeoutInMiliseconds="[10000]" TlsProtocol="Automatic" UseJitter="True" UseOsNegotiatedAuthCredentials="True" />
+    <If Condition="[CInt(claimResp.StatusCode) = 204]" DisplayName="Verificar si la cola RPA esta vacia (204)" sap:VirtualizedContainerService.HintSize="597.4925373134329,15509.731343283584" sap2010:WorkflowViewState.IdRef="If_17">
+      <If.Then>
+        <Sequence DisplayName="Cola vacia 204" sap:VirtualizedContainerService.HintSize="596.0597014925373,397.6119402985075" sap2010:WorkflowViewState.IdRef="Sequence_2">
+          <sap:WorkflowViewStateService.ViewState>
+            <scg:Dictionary x:TypeArguments="x:String, x:Object">
+              <x:Boolean x:Key="IsExpanded">True</x:Boolean>
+            </scg:Dictionary>
+          </sap:WorkflowViewStateService.ViewState>
+          <Assign DisplayName="Resumen cola vacia" sap:VirtualizedContainerService.HintSize="562.3880597014926,173.37313432835822" sap2010:WorkflowViewState.IdRef="Assign_7">
+            <Assign.To>
+              <OutArgument x:TypeArguments="x:String">[out_Summary]</OutArgument>
+            </Assign.To>
+            <Assign.Value>
+              <InArgument x:TypeArguments="x:String">["NO_PENDING_JOBS (HTTP 204)"]</InArgument>
+            </Assign.Value>
+          </Assign>
+          <ui:LogMessage DisplayName="Log cola vacia" sap:VirtualizedContainerService.HintSize="562.3880597014926,164.05970149253733" sap2010:WorkflowViewState.IdRef="LogMessage_2" Level="Info" Message="[&quot;[DocuFlow RPA] &quot; &amp; out_Summary]" />
+        </Sequence>
+      </If.Then>
+      <If.Else>
+        <Sequence DisplayName="Procesar tarea RPA reclamada" sap:VirtualizedContainerService.HintSize="596.0597014925373,14952.358208955226" sap2010:WorkflowViewState.IdRef="Sequence_19">
+          <sap:WorkflowViewStateService.ViewState>
+            <scg:Dictionary x:TypeArguments="x:String, x:Object">
+              <x:Boolean x:Key="IsExpanded">True</x:Boolean>
+            </scg:Dictionary>
+          </sap:WorkflowViewStateService.ViewState>
+          <If Condition="[CInt(claimResp.StatusCode) &lt;&gt; 200]" DisplayName="Validar HTTP 200 en claim" sap:VirtualizedContainerService.HintSize="562.3880597014926,273.6716417910448" sap2010:WorkflowViewState.IdRef="If_4">
+            <If.Then>
+              <Throw DisplayName="Error HTTP en claim" Exception="[New System.InvalidOperationException(&quot;Claim RPA rechazo solicitud con HTTP &quot; &amp; CInt(claimResp.StatusCode).ToString())]" sap:VirtualizedContainerService.HintSize="333.85074626865674,90.26865671641792" sap2010:WorkflowViewState.IdRef="Throw_2" />
+            </If.Then>
+          </If>
+          <ui:DeserializeJson x:TypeArguments="njl:JObject" JsonSample="{x:Null}" Settings="{x:Null}" DisplayName="Deserializar RpaClaim JSON" sap:VirtualizedContainerService.HintSize="562.3880597014926,172.65671641791045" sap2010:WorkflowViewState.IdRef="DeserializeJson`1_1" JsonObject="[claimJson]" JsonString="[claimResp.TextContent]" />
+          <Assign DisplayName="Extraer jobId" sap:VirtualizedContainerService.HintSize="562.3880597014926,173.37313432835822" sap2010:WorkflowViewState.IdRef="Assign_8">
+            <Assign.To>
+              <OutArgument x:TypeArguments="x:String">[jobId]</OutArgument>
+            </Assign.To>
+            <Assign.Value>
+              <InArgument x:TypeArguments="x:String">[claimJson("jobId").ToString()]</InArgument>
+            </Assign.Value>
+          </Assign>
+          <Assign DisplayName="Extraer attemptId" sap:VirtualizedContainerService.HintSize="562.3880597014926,173.37313432835822" sap2010:WorkflowViewState.IdRef="Assign_9">
+            <Assign.To>
+              <OutArgument x:TypeArguments="x:String">[attemptId]</OutArgument>
+            </Assign.To>
+            <Assign.Value>
+              <InArgument x:TypeArguments="x:String">[claimJson("attemptId").ToString()]</InArgument>
+            </Assign.Value>
+          </Assign>
+          <Assign DisplayName="Extraer leaseUntil" sap:VirtualizedContainerService.HintSize="562.3880597014926,173.37313432835822" sap2010:WorkflowViewState.IdRef="Assign_10">
+            <Assign.To>
+              <OutArgument x:TypeArguments="x:String">[leaseUntilStr]</OutArgument>
+            </Assign.To>
+            <Assign.Value>
+              <InArgument x:TypeArguments="x:String">[claimJson("leaseUntil").ToString()]</InArgument>
+            </Assign.Value>
+          </Assign>
+          <Assign DisplayName="Parsear leaseUntil UTC" sap:VirtualizedContainerService.HintSize="562.3880597014926,173.37313432835822" sap2010:WorkflowViewState.IdRef="Assign_11">
+            <Assign.To>
+              <OutArgument x:TypeArguments="s:DateTimeOffset">[leaseUntilUtc]</OutArgument>
+            </Assign.To>
+            <Assign.Value>
+              <InArgument x:TypeArguments="s:DateTimeOffset">[DateTimeOffset.Parse(leaseUntilStr, CultureInfo.InvariantCulture)]</InArgument>
+            </Assign.Value>
+          </Assign>
+          <Assign DisplayName="Calcular presupuesto operativo 120s" sap:VirtualizedContainerService.HintSize="562.3880597014926,173.37313432835822" sap2010:WorkflowViewState.IdRef="Assign_12">
+            <Assign.To>
+              <OutArgument x:TypeArguments="s:DateTimeOffset">[attemptDeadlineUtc]</OutArgument>
+            </Assign.To>
+            <Assign.Value>
+              <InArgument x:TypeArguments="s:DateTimeOffset">[DateTimeOffset.UtcNow.AddSeconds(120)]</InArgument>
+            </Assign.Value>
+          </Assign>
+          <Assign DisplayName="Extraer modo REGISTER o RECONCILE" sap:VirtualizedContainerService.HintSize="562.3880597014926,173.37313432835822" sap2010:WorkflowViewState.IdRef="Assign_13">
+            <Assign.To>
+              <OutArgument x:TypeArguments="x:String">[jobMode]</OutArgument>
+            </Assign.To>
+            <Assign.Value>
+              <InArgument x:TypeArguments="x:String">[claimJson("mode").ToString()]</InArgument>
+            </Assign.Value>
+          </Assign>
+          <Assign DisplayName="Extraer snapshot" sap:VirtualizedContainerService.HintSize="562.3880597014926,173.37313432835822" sap2010:WorkflowViewState.IdRef="Assign_14">
+            <Assign.To>
+              <OutArgument x:TypeArguments="njl:JObject">[snapshotJson]</OutArgument>
+            </Assign.To>
+            <Assign.Value>
+              <InArgument x:TypeArguments="njl:JObject">[DirectCast(claimJson("snapshot"), JObject)]</InArgument>
+            </Assign.Value>
+          </Assign>
+          <Assign DisplayName="Extraer expedientCode" sap:VirtualizedContainerService.HintSize="562.3880597014926,173.37313432835822" sap2010:WorkflowViewState.IdRef="Assign_15">
+            <Assign.To>
+              <OutArgument x:TypeArguments="x:String">[expedientCode]</OutArgument>
+            </Assign.To>
+            <Assign.Value>
+              <InArgument x:TypeArguments="x:String">[snapshotJson("expedientCode").ToString().Trim()]</InArgument>
+            </Assign.Value>
+          </Assign>
+          <Assign DisplayName="Extraer procedureCode" sap:VirtualizedContainerService.HintSize="562.3880597014926,173.37313432835822" sap2010:WorkflowViewState.IdRef="Assign_16">
+            <Assign.To>
+              <OutArgument x:TypeArguments="x:String">[procedureCode]</OutArgument>
+            </Assign.To>
+            <Assign.Value>
+              <InArgument x:TypeArguments="x:String">[snapshotJson("procedureCode").ToString().Trim()]</InArgument>
+            </Assign.Value>
+          </Assign>
+          <Assign DisplayName="Resolver etiqueta de tramite para SELECT" sap:VirtualizedContainerService.HintSize="562.3880597014926,173.37313432835822" sap2010:WorkflowViewState.IdRef="Assign_17">
+            <Assign.To>
+              <OutArgument x:TypeArguments="x:String">[procedureOptionText]</OutArgument>
+            </Assign.To>
+            <Assign.Value>
+              <InArgument x:TypeArguments="x:String">[If(procedureCode = "DF-01", "DF-01 — Reembolso de gastos", "DF-02 — Solicitud de adquisición")]</InArgument>
+            </Assign.Value>
+          </Assign>
+          <Assign DisplayName="Convertir approvedAmountMinor a soles decimales" sap:VirtualizedContainerService.HintSize="562.3880597014926,173.37313432835822" sap2010:WorkflowViewState.IdRef="Assign_18">
+            <Assign.To>
+              <OutArgument x:TypeArguments="x:String">[approvedAmountStr]</OutArgument>
+            </Assign.To>
+            <Assign.Value>
+              <InArgument x:TypeArguments="x:String">[If(snapshotJson("approvedAmountMinor") IsNot Nothing AndAlso snapshotJson("approvedAmountMinor").Type &lt;&gt; JTokenType.Null, (CDec(snapshotJson("approvedAmountMinor").Value(Of Long)()) / 100D).ToString("0.00", CultureInfo.InvariantCulture), "")]</InArgument>
+            </Assign.Value>
+          </Assign>
+          <Assign DisplayName="Extraer currency" sap:VirtualizedContainerService.HintSize="562.3880597014926,173.37313432835822" sap2010:WorkflowViewState.IdRef="Assign_19">
+            <Assign.To>
+              <OutArgument x:TypeArguments="x:String">[currencyCode]</OutArgument>
+            </Assign.To>
+            <Assign.Value>
+              <InArgument x:TypeArguments="x:String">[If(snapshotJson("currency") IsNot Nothing, snapshotJson("currency").ToString().Trim(), "PEN")]</InArgument>
+            </Assign.Value>
+          </Assign>
+          <Assign DisplayName="Extraer approvedAt" sap:VirtualizedContainerService.HintSize="562.3880597014926,173.37313432835822" sap2010:WorkflowViewState.IdRef="Assign_20">
+            <Assign.To>
+              <OutArgument x:TypeArguments="x:String">[approvedAt]</OutArgument>
+            </Assign.To>
+            <Assign.Value>
+              <InArgument x:TypeArguments="x:String">[snapshotJson("approvedAt").ToString().Trim()]</InArgument>
+            </Assign.Value>
+          </Assign>
+          <Assign DisplayName="Extraer reviewId" sap:VirtualizedContainerService.HintSize="562.3880597014926,173.37313432835822" sap2010:WorkflowViewState.IdRef="Assign_21">
+            <Assign.To>
+              <OutArgument x:TypeArguments="x:String">[reviewId]</OutArgument>
+            </Assign.To>
+            <Assign.Value>
+              <InArgument x:TypeArguments="x:String">[snapshotJson("reviewId").ToString().Trim()]</InArgument>
+            </Assign.Value>
+          </Assign>
+          <Assign DisplayName="Extraer revisionId" sap:VirtualizedContainerService.HintSize="562.3880597014926,173.37313432835822" sap2010:WorkflowViewState.IdRef="Assign_22">
+            <Assign.To>
+              <OutArgument x:TypeArguments="x:String">[revisionId]</OutArgument>
+            </Assign.To>
+            <Assign.Value>
+              <InArgument x:TypeArguments="x:String">[snapshotJson("revisionId").ToString().Trim()]</InArgument>
+            </Assign.Value>
+          </Assign>
+          <ui:LogMessage DisplayName="Log tarea reclamada" sap:VirtualizedContainerService.HintSize="562.3880597014926,173.37313432835822" sap2010:WorkflowViewState.IdRef="LogMessage_3" Level="Info" Message="[&quot;[DocuFlow RPA] Tarea reclamada | jobId=&quot; &amp; jobId &amp; &quot; | attemptId=&quot; &amp; attemptId &amp; &quot; | mode=&quot; &amp; jobMode &amp; &quot; | expedient=&quot; &amp; expedientCode &amp; &quot; | procedure=&quot; &amp; procedureCode &amp; &quot; | amount=&quot; &amp; approvedAmountStr &amp; &quot; &quot; &amp; currencyCode &amp; &quot; | leaseUntil=&quot; &amp; leaseUntilStr]" />
+          <If Condition="[in_SimulatePreWriteFailure]" DisplayName="Fallo controlado previo a escritura (QA)" sap:VirtualizedContainerService.HintSize="562.3880597014926,10239.044776119403" sap2010:WorkflowViewState.IdRef="If_15">
+            <If.Then>
+              <Sequence DisplayName="Clasificar FAILED previo a escritura" sap:VirtualizedContainerService.HintSize="560.955223880597,397.6119402985075" sap2010:WorkflowViewState.IdRef="Sequence_3">
+                <sap:WorkflowViewStateService.ViewState>
+                  <scg:Dictionary x:TypeArguments="x:String, x:Object">
+                    <x:Boolean x:Key="IsExpanded">True</x:Boolean>
+                  </scg:Dictionary>
+                </sap:WorkflowViewStateService.ViewState>
+                <Assign DisplayName="Outcome FAILED" sap:VirtualizedContainerService.HintSize="527.2835820895523,173.37313432835822" sap2010:WorkflowViewState.IdRef="Assign_23">
+                  <Assign.To>
+                    <OutArgument x:TypeArguments="x:String">[outcome]</OutArgument>
+                  </Assign.To>
+                  <Assign.Value>
+                    <InArgument x:TypeArguments="x:String">["FAILED"]</InArgument>
+                  </Assign.Value>
+                </Assign>
+                <Assign DisplayName="ReasonCode pre-write" sap:VirtualizedContainerService.HintSize="527.2835820895523,164.05970149253733" sap2010:WorkflowViewState.IdRef="Assign_24">
+                  <Assign.To>
+                    <OutArgument x:TypeArguments="x:String">[reasonCode]</OutArgument>
+                  </Assign.To>
+                  <Assign.Value>
+                    <InArgument x:TypeArguments="x:String">["CONTROLLED_PRE_WRITE_ERROR"]</InArgument>
+                  </Assign.Value>
+                </Assign>
+              </Sequence>
+            </If.Then>
+            <If.Else>
+              <If Condition="[DateTimeOffset.UtcNow &gt;= leaseUntilUtc.AddSeconds(-15)]" DisplayName="Verificar vigencia inicial de lease" sap:VirtualizedContainerService.HintSize="560.955223880597,9650.149253731344" sap2010:WorkflowViewState.IdRef="If_14">
+                <If.Then>
+                  <Sequence DisplayName="Lease insuficiente antes de abrir portal" sap:VirtualizedContainerService.HintSize="559.5223880597015,397.6119402985075" sap2010:WorkflowViewState.IdRef="Sequence_4">
+                    <sap:WorkflowViewStateService.ViewState>
+                      <scg:Dictionary x:TypeArguments="x:String, x:Object">
+                        <x:Boolean x:Key="IsExpanded">True</x:Boolean>
+                      </scg:Dictionary>
+                    </sap:WorkflowViewStateService.ViewState>
+                    <Assign DisplayName="Outcome FAILED por lease" sap:VirtualizedContainerService.HintSize="525.8507462686567,173.37313432835822" sap2010:WorkflowViewState.IdRef="Assign_25">
+                      <Assign.To>
+                        <OutArgument x:TypeArguments="x:String">[outcome]</OutArgument>
+                      </Assign.To>
+                      <Assign.Value>
+                        <InArgument x:TypeArguments="x:String">["FAILED"]</InArgument>
+                      </Assign.Value>
+                    </Assign>
+                    <Assign DisplayName="ReasonCode lease insuficiente" sap:VirtualizedContainerService.HintSize="525.8507462686567,164.05970149253733" sap2010:WorkflowViewState.IdRef="Assign_26">
+                      <Assign.To>
+                        <OutArgument x:TypeArguments="x:String">[reasonCode]</OutArgument>
+                      </Assign.To>
+                      <Assign.Value>
+                        <InArgument x:TypeArguments="x:String">["LEASE_INSUFFICIENT_BEFORE_PORTAL"]</InArgument>
+                      </Assign.Value>
+                    </Assign>
+                  </Sequence>
+                </If.Then>
+                <If.Else>
+                  <TryCatch DisplayName="Ejecutar interaccion visual en Portal Legacy" sap:VirtualizedContainerService.HintSize="559.5223880597015,9093.492537313434" sap2010:WorkflowViewState.IdRef="TryCatch_1">
+                    <TryCatch.Try>
+                      <uix:NApplicationCard AttachMode="ByInstance" CloseMode="Never" DisplayName="Chrome — Portal Legacy Administrativo SIGA-Doc" HealingAgentBehavior="Disabled" sap:VirtualizedContainerService.HintSize="558.089552238806,7987.34328358209" sap2010:WorkflowViewState.IdRef="NApplicationCard_1" InteractionMode="Simulate" OpenMode="IfNotOpen" ScopeGuid="d0c0f100-516a-4d0c-8081-000000000001" Timeout="[30]" Version="V2">
+                        <uix:NApplicationCard.Body>
+                          <ActivityAction x:TypeArguments="x:Object">
+                            <ActivityAction.Argument>
+                              <DelegateInArgument x:TypeArguments="x:Object" Name="WSSessionData" />
+                            </ActivityAction.Argument>
+                            <Sequence DisplayName="Buscar, prevenir duplicados y registrar expediente" sap:VirtualizedContainerService.HintSize="556.6567164179105,7814.68656716418" sap2010:WorkflowViewState.IdRef="Sequence_15">
+                              <sap:WorkflowViewStateService.ViewState>
+                                <scg:Dictionary x:TypeArguments="x:String, x:Object">
+                                  <x:Boolean x:Key="IsExpanded">True</x:Boolean>
+                                </scg:Dictionary>
+                              </sap:WorkflowViewStateService.ViewState>
+                              <uix:NGoToUrl DisplayName="Navegar al Portal Legacy SIGA-Doc" sap:VirtualizedContainerService.HintSize="522.9850746268658,122.50746268656717" sap2010:WorkflowViewState.IdRef="NGoToUrl_1" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" Timeout="[30]" Url="[legacyPortalUrl]" />
+                              <uix:NTypeInto ActivateBefore="True" ClickBeforeMode="None" DisplayName="Escribir codigo a consultar (#search-expedient-code)" EmptyFieldMode="SingleLine" HealingAgentBehavior="SameAsCard" sap:VirtualizedContainerService.HintSize="522.9850746268658,245.01492537313433" sap2010:WorkflowViewState.IdRef="NTypeInto_1" InteractionMode="SameAsCard" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" Text="[expedientCode]" Timeout="[30]" Version="V5">
+                                <uix:NTypeInto.Target>
+                                  <uix:TargetAnchorable DesignTimeRectangle="0, 0, 0, 0" ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl id='search-expedient-code' tag='INPUT' /&gt;" Guid="1ef54191-72e1-419c-8994-1685670c12e6" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Complete" />
+                                </uix:NTypeInto.Target>
+                              </uix:NTypeInto>
+                              <uix:NClick ActivateBefore="True" ClickType="Single" DisplayName="Clic Consultar registro (#btn-search)" HealingAgentBehavior="SameAsCard" sap:VirtualizedContainerService.HintSize="522.9850746268658,194.1492537313433" sap2010:WorkflowViewState.IdRef="NClick_1" InteractionMode="SameAsCard" KeyModifiers="None" MouseButton="Left" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" Timeout="[30]" Version="V5">
+                                <uix:NClick.Target>
+                                  <uix:TargetAnchorable DesignTimeRectangle="0, 0, 0, 0" ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl id='btn-search' tag='BUTTON' /&gt;" Guid="762fb115-12fd-4a19-a3d8-5b6a93d14e30" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Complete" />
+                                </uix:NClick.Target>
+                              </uix:NClick>
+                              <uix:NGetText DisplayName="Leer estado de consulta (#search-status)" HealingAgentBehavior="SameAsCard" sap:VirtualizedContainerService.HintSize="522.9850746268658,144" sap2010:WorkflowViewState.IdRef="NGetText_1" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" TextString="[searchStatus]" Timeout="[30]" Version="V5">
+                                <uix:NGetText.Target>
+                                  <uix:TargetAnchorable DesignTimeRectangle="0, 0, 0, 0" ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl id='search-status' tag='OUTPUT' /&gt;" Guid="3c2db9c2-c7bb-46ac-9c30-d44920361384" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Complete" />
+                                </uix:NGetText.Target>
+                              </uix:NGetText>
+                              <ui:LogMessage DisplayName="Log resultado consulta previa" sap:VirtualizedContainerService.HintSize="522.9850746268658,173.37313432835822" sap2010:WorkflowViewState.IdRef="LogMessage_4" Level="Info" Message="[&quot;[DocuFlow RPA] Consulta previa en portal legacy para &quot; &amp; expedientCode &amp; &quot;: &quot; &amp; If(searchStatus, &quot;&quot;).Trim()]" />
+                              <If Condition="[If(searchStatus, &quot;&quot;).Trim() = &quot;FOUND&quot;]" DisplayName="Si expediente ya existe -&gt; recuperar confirmacion sin duplicar" sap:VirtualizedContainerService.HintSize="522.9850746268658,6875.462686567164" sap2010:WorkflowViewState.IdRef="If_12">
+                                <If.Then>
+                                  <Sequence DisplayName="Recuperar codigo externo existente (Conciliacion)" sap:VirtualizedContainerService.HintSize="521.5522388059702,1620.5373134328358" sap2010:WorkflowViewState.IdRef="Sequence_7">
+                                    <sap:WorkflowViewStateService.ViewState>
+                                      <scg:Dictionary x:TypeArguments="x:String, x:Object">
+                                        <x:Boolean x:Key="IsExpanded">True</x:Boolean>
+                                      </scg:Dictionary>
+                                    </sap:WorkflowViewStateService.ViewState>
+                                    <uix:NGetText DisplayName="Leer expediente encontrado (#search-result-expedient-code)" HealingAgentBehavior="SameAsCard" sap:VirtualizedContainerService.HintSize="487.8805970149254,144" sap2010:WorkflowViewState.IdRef="NGetText_2" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" TextString="[portalExpedientCode]" Timeout="[30]" Version="V5">
+                                      <uix:NGetText.Target>
+                                        <uix:TargetAnchorable DesignTimeRectangle="0, 0, 0, 0" ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl id='search-result-expedient-code' tag='SPAN' /&gt;" Guid="8f108156-cb89-4873-b369-82446dc4f969" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Complete" />
+                                      </uix:NGetText.Target>
+                                    </uix:NGetText>
+                                    <uix:NGetText DisplayName="Leer codigo externo recuperado (#search-result-external-code)" HealingAgentBehavior="SameAsCard" sap:VirtualizedContainerService.HintSize="487.8805970149254,144" sap2010:WorkflowViewState.IdRef="NGetText_3" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" TextString="[externalCode]" Timeout="[30]" Version="V5">
+                                      <uix:NGetText.Target>
+                                        <uix:TargetAnchorable DesignTimeRectangle="0, 0, 0, 0" ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl id='search-result-external-code' tag='SPAN' /&gt;" Guid="f9b5d3c0-1b75-4f94-9228-b9b1adc6be87" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Complete" />
+                                      </uix:NGetText.Target>
+                                    </uix:NGetText>
+                                    <uix:NGetText DisplayName="Leer fecha confirmacion recuperada (#search-result-confirmed-at)" HealingAgentBehavior="SameAsCard" sap:VirtualizedContainerService.HintSize="487.8805970149254,144" sap2010:WorkflowViewState.IdRef="NGetText_4" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" TextString="[confirmedAt]" Timeout="[30]" Version="V5">
+                                      <uix:NGetText.Target>
+                                        <uix:TargetAnchorable DesignTimeRectangle="0, 0, 0, 0" ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl id='search-result-confirmed-at' tag='SPAN' /&gt;" Guid="5439884d-c09e-4455-a690-600df0efc0a7" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Complete" />
+                                      </uix:NGetText.Target>
+                                    </uix:NGetText>
+                                    <If Condition="[If(portalExpedientCode, &quot;&quot;).Trim() = expedientCode AndAlso Not String.IsNullOrWhiteSpace(externalCode) AndAlso Not String.IsNullOrWhiteSpace(confirmedAt)]" DisplayName="Validar confirmacion recuperada" sap:VirtualizedContainerService.HintSize="487.8805970149254,1128.358208955224" sap2010:WorkflowViewState.IdRef="If_5">
+                                      <If.Then>
+                                        <Sequence DisplayName="Asignar REGISTERED conciliado" sap:VirtualizedContainerService.HintSize="449.91044776119406,570.9850746268658" sap2010:WorkflowViewState.IdRef="Sequence_5">
+                                          <sap:WorkflowViewStateService.ViewState>
+                                            <scg:Dictionary x:TypeArguments="x:String, x:Object">
+                                              <x:Boolean x:Key="IsExpanded">True</x:Boolean>
+                                            </scg:Dictionary>
+                                          </sap:WorkflowViewStateService.ViewState>
+                                          <Assign DisplayName="Outcome REGISTERED (conciliado)" sap:VirtualizedContainerService.HintSize="416.23880597014926,173.37313432835822" sap2010:WorkflowViewState.IdRef="Assign_27">
+                                            <Assign.To>
+                                              <OutArgument x:TypeArguments="x:String">[outcome]</OutArgument>
+                                            </Assign.To>
+                                            <Assign.Value>
+                                              <InArgument x:TypeArguments="x:String">["REGISTERED"]</InArgument>
+                                            </Assign.Value>
+                                          </Assign>
+                                          <Assign DisplayName="EvidenceRef conciliacion" sap:VirtualizedContainerService.HintSize="416.23880597014926,173.37313432835822" sap2010:WorkflowViewState.IdRef="Assign_28">
+                                            <Assign.To>
+                                              <OutArgument x:TypeArguments="x:String">[evidenceRef]</OutArgument>
+                                            </Assign.To>
+                                            <Assign.Value>
+                                              <InArgument x:TypeArguments="x:String">["legacy-portal-reconciled-" &amp; externalCode.Trim()]</InArgument>
+                                            </Assign.Value>
+                                          </Assign>
+                                          <ui:LogMessage DisplayName="Log conciliacion exitosa" sap:VirtualizedContainerService.HintSize="416.23880597014926,164.05970149253733" sap2010:WorkflowViewState.IdRef="LogMessage_5" Level="Info" Message="[&quot;[DocuFlow RPA] Conciliacion sin duplicado | &quot; &amp; expedientCode &amp; &quot; -&gt; &quot; &amp; externalCode.Trim()]" />
+                                        </Sequence>
+                                      </If.Then>
+                                      <If.Else>
+                                        <Sequence DisplayName="Confirmacion recuperada incompleta -&gt; UNCERTAIN" sap:VirtualizedContainerService.HintSize="449.91044776119406,397.6119402985075" sap2010:WorkflowViewState.IdRef="Sequence_6">
+                                          <sap:WorkflowViewStateService.ViewState>
+                                            <scg:Dictionary x:TypeArguments="x:String, x:Object">
+                                              <x:Boolean x:Key="IsExpanded">True</x:Boolean>
+                                            </scg:Dictionary>
+                                          </sap:WorkflowViewStateService.ViewState>
+                                          <Assign DisplayName="Outcome UNCERTAIN" sap:VirtualizedContainerService.HintSize="416.23880597014926,173.37313432835822" sap2010:WorkflowViewState.IdRef="Assign_29">
+                                            <Assign.To>
+                                              <OutArgument x:TypeArguments="x:String">[outcome]</OutArgument>
+                                            </Assign.To>
+                                            <Assign.Value>
+                                              <InArgument x:TypeArguments="x:String">["UNCERTAIN"]</InArgument>
+                                            </Assign.Value>
+                                          </Assign>
+                                          <Assign DisplayName="ReasonCode conciliacion incompleta" sap:VirtualizedContainerService.HintSize="416.23880597014926,164.05970149253733" sap2010:WorkflowViewState.IdRef="Assign_30">
+                                            <Assign.To>
+                                              <OutArgument x:TypeArguments="x:String">[reasonCode]</OutArgument>
+                                            </Assign.To>
+                                            <Assign.Value>
+                                              <InArgument x:TypeArguments="x:String">["RECONCILE_CONFIRMATION_INCOMPLETE"]</InArgument>
+                                            </Assign.Value>
+                                          </Assign>
+                                        </Sequence>
+                                      </If.Else>
+                                    </If>
+                                  </Sequence>
+                                </If.Then>
+                                <If.Else>
+                                  <If Condition="[If(searchStatus, &quot;&quot;).Trim() = &quot;NOT_FOUND&quot;]" DisplayName="Si NOT_FOUND -&gt; verificar lease y completar formulario" sap:VirtualizedContainerService.HintSize="521.5522388059702,5072.955223880597" sap2010:WorkflowViewState.IdRef="If_11">
+                                    <If.Then>
+                                      <Sequence DisplayName="Registrar nuevo expediente en formulario visual" sap:VirtualizedContainerService.HintSize="520.1194029850747,4538.507462686567" sap2010:WorkflowViewState.IdRef="Sequence_13">
+                                        <sap:WorkflowViewStateService.ViewState>
+                                          <scg:Dictionary x:TypeArguments="x:String, x:Object">
+                                            <x:Boolean x:Key="IsExpanded">True</x:Boolean>
+                                          </scg:Dictionary>
+                                        </sap:WorkflowViewStateService.ViewState>
+                                        <If Condition="[DateTimeOffset.UtcNow &gt;= leaseUntilUtc.AddSeconds(-15) OrElse DateTimeOffset.UtcNow &gt;= attemptDeadlineUtc]" DisplayName="Verificar vigencia de lease antes de escribir" sap:VirtualizedContainerService.HintSize="486.44776119402985,4478.328358208955" sap2010:WorkflowViewState.IdRef="If_10">
+                                          <If.Then>
+                                            <Sequence DisplayName="Abortar antes de escribir por presupuesto/lease" sap:VirtualizedContainerService.HintSize="485.01492537313436,397.6119402985075" sap2010:WorkflowViewState.IdRef="Sequence_8">
+                                              <sap:WorkflowViewStateService.ViewState>
+                                                <scg:Dictionary x:TypeArguments="x:String, x:Object">
+                                                  <x:Boolean x:Key="IsExpanded">True</x:Boolean>
+                                                </scg:Dictionary>
+                                              </sap:WorkflowViewStateService.ViewState>
+                                              <Assign DisplayName="Outcome FAILED por presupuesto" sap:VirtualizedContainerService.HintSize="451.34328358208955,173.37313432835822" sap2010:WorkflowViewState.IdRef="Assign_31">
+                                                <Assign.To>
+                                                  <OutArgument x:TypeArguments="x:String">[outcome]</OutArgument>
+                                                </Assign.To>
+                                                <Assign.Value>
+                                                  <InArgument x:TypeArguments="x:String">["FAILED"]</InArgument>
+                                                </Assign.Value>
+                                              </Assign>
+                                              <Assign DisplayName="ReasonCode presupuesto agotado" sap:VirtualizedContainerService.HintSize="451.34328358208955,164.05970149253733" sap2010:WorkflowViewState.IdRef="Assign_32">
+                                                <Assign.To>
+                                                  <OutArgument x:TypeArguments="x:String">[reasonCode]</OutArgument>
+                                                </Assign.To>
+                                                <Assign.Value>
+                                                  <InArgument x:TypeArguments="x:String">["LEASE_BUDGET_EXCEEDED_BEFORE_SUBMIT"]</InArgument>
+                                                </Assign.Value>
+                                              </Assign>
+                                            </Sequence>
+                                          </If.Then>
+                                          <If.Else>
+                                            <Sequence DisplayName="Completar campos del formulario y confirmar" sap:VirtualizedContainerService.HintSize="485.01492537313436,3920.9552238805973" sap2010:WorkflowViewState.IdRef="Sequence_12">
+                                              <sap:WorkflowViewStateService.ViewState>
+                                                <scg:Dictionary x:TypeArguments="x:String, x:Object">
+                                                  <x:Boolean x:Key="IsExpanded">True</x:Boolean>
+                                                </scg:Dictionary>
+                                              </sap:WorkflowViewStateService.ViewState>
+                                              <uix:NTypeInto ActivateBefore="True" ClickBeforeMode="None" DisplayName="Ingresar Codigo de expediente (#reg-expedient-code)" EmptyFieldMode="SingleLine" HealingAgentBehavior="SameAsCard" sap:VirtualizedContainerService.HintSize="451.34328358208955,245.01492537313433" sap2010:WorkflowViewState.IdRef="NTypeInto_2" InteractionMode="SameAsCard" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" Text="[expedientCode]" Timeout="[30]" Version="V5">
+                                                <uix:NTypeInto.Target>
+                                                  <uix:TargetAnchorable DesignTimeRectangle="0, 0, 0, 0" ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl id='reg-expedient-code' tag='INPUT' /&gt;" Guid="f8c076ee-5003-45fa-a9b4-2ea100627edf" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Complete" />
+                                                </uix:NTypeInto.Target>
+                                              </uix:NTypeInto>
+                                              <uix:NSelectItem DisplayName="Seleccionar Tipo de tramite (#reg-procedure-code)" HealingAgentBehavior="SameAsCard" sap:VirtualizedContainerService.HintSize="451.34328358208955,194.86567164179107" sap2010:WorkflowViewState.IdRef="NSelectItem_1" Item="[procedureOptionText]" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" Timeout="[30]" Version="V5">
+                                                <uix:NSelectItem.Target>
+                                                  <uix:TargetAnchorable DesignTimeRectangle="0, 0, 0, 0" ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl id='reg-procedure-code' tag='SELECT' /&gt;" Guid="9c68c448-2c22-4d20-8964-15014e40342c" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Complete" />
+                                                </uix:NSelectItem.Target>
+                                              </uix:NSelectItem>
+                                              <If Condition="[Not String.IsNullOrEmpty(approvedAmountStr)]" DisplayName="Ingresar monto aprobado si presente" sap:VirtualizedContainerService.HintSize="451.34328358208955,396.179104477612" sap2010:WorkflowViewState.IdRef="If_6">
+                                                <If.Then>
+                                                  <uix:NTypeInto ActivateBefore="True" ClickBeforeMode="None" DisplayName="Ingresar Monto aprobado (#reg-amount)" EmptyFieldMode="SingleLine" HealingAgentBehavior="SameAsCard" sap:VirtualizedContainerService.HintSize="333.85074626865674,212.77611940298507" sap2010:WorkflowViewState.IdRef="NTypeInto_3" InteractionMode="SameAsCard" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" Text="[approvedAmountStr]" Timeout="[30]" Version="V5">
+                                                    <uix:NTypeInto.Target>
+                                                      <uix:TargetAnchorable DesignTimeRectangle="0, 0, 0, 0" ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl id='reg-amount' tag='INPUT' /&gt;" Guid="92bec4c1-20d6-4fe3-9903-7cd84195f30d" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Complete" />
+                                                    </uix:NTypeInto.Target>
+                                                  </uix:NTypeInto>
+                                                </If.Then>
+                                              </If>
+                                              <uix:NSelectItem DisplayName="Seleccionar Moneda (#reg-currency)" HealingAgentBehavior="SameAsCard" sap:VirtualizedContainerService.HintSize="451.34328358208955,194.86567164179107" sap2010:WorkflowViewState.IdRef="NSelectItem_2" Item="[&quot;PEN — Sol peruano&quot;]" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" Timeout="[30]" Version="V5">
+                                                <uix:NSelectItem.Target>
+                                                  <uix:TargetAnchorable DesignTimeRectangle="0, 0, 0, 0" ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl id='reg-currency' tag='SELECT' /&gt;" Guid="0345359f-0438-4459-b37c-83df8bfa353e" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Complete" />
+                                                </uix:NSelectItem.Target>
+                                              </uix:NSelectItem>
+                                              <uix:NTypeInto ActivateBefore="True" ClickBeforeMode="None" DisplayName="Ingresar Fecha aprobacion (#reg-approved-at)" EmptyFieldMode="SingleLine" HealingAgentBehavior="SameAsCard" sap:VirtualizedContainerService.HintSize="451.34328358208955,245.01492537313433" sap2010:WorkflowViewState.IdRef="NTypeInto_4" InteractionMode="SameAsCard" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" Text="[approvedAt]" Timeout="[30]" Version="V5">
+                                                <uix:NTypeInto.Target>
+                                                  <uix:TargetAnchorable DesignTimeRectangle="0, 0, 0, 0" ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl id='reg-approved-at' tag='INPUT' /&gt;" Guid="2aae9e55-8f2f-484a-b577-5ce35bba09f5" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Complete" />
+                                                </uix:NTypeInto.Target>
+                                              </uix:NTypeInto>
+                                              <uix:NTypeInto ActivateBefore="True" ClickBeforeMode="None" DisplayName="Ingresar Review ID (#reg-review-id)" EmptyFieldMode="SingleLine" HealingAgentBehavior="SameAsCard" sap:VirtualizedContainerService.HintSize="451.34328358208955,245.01492537313433" sap2010:WorkflowViewState.IdRef="NTypeInto_5" InteractionMode="SameAsCard" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" Text="[reviewId]" Timeout="[30]" Version="V5">
+                                                <uix:NTypeInto.Target>
+                                                  <uix:TargetAnchorable DesignTimeRectangle="0, 0, 0, 0" ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl id='reg-review-id' tag='INPUT' /&gt;" Guid="25e7175a-58f2-44bb-82ea-2aabee8a5936" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Complete" />
+                                                </uix:NTypeInto.Target>
+                                              </uix:NTypeInto>
+                                              <uix:NTypeInto ActivateBefore="True" ClickBeforeMode="None" DisplayName="Ingresar Revision ID (#reg-revision-id)" EmptyFieldMode="SingleLine" HealingAgentBehavior="SameAsCard" sap:VirtualizedContainerService.HintSize="451.34328358208955,245.01492537313433" sap2010:WorkflowViewState.IdRef="NTypeInto_6" InteractionMode="SameAsCard" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" Text="[revisionId]" Timeout="[30]" Version="V5">
+                                                <uix:NTypeInto.Target>
+                                                  <uix:TargetAnchorable DesignTimeRectangle="0, 0, 0, 0" ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl id='reg-revision-id' tag='INPUT' /&gt;" Guid="3e7ec6f1-9e92-4298-bb78-f2446512249b" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Complete" />
+                                                </uix:NTypeInto.Target>
+                                              </uix:NTypeInto>
+                                              <uix:NTypeInto ActivateBefore="True" ClickBeforeMode="None" DisplayName="Ingresar Job ID (#reg-job-id)" EmptyFieldMode="SingleLine" HealingAgentBehavior="SameAsCard" sap:VirtualizedContainerService.HintSize="451.34328358208955,245.01492537313433" sap2010:WorkflowViewState.IdRef="NTypeInto_7" InteractionMode="SameAsCard" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" Text="[jobId]" Timeout="[30]" Version="V5">
+                                                <uix:NTypeInto.Target>
+                                                  <uix:TargetAnchorable DesignTimeRectangle="0, 0, 0, 0" ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl id='reg-job-id' tag='INPUT' /&gt;" Guid="1ccde53a-59b3-4c54-ba1f-31461cc3b001" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Complete" />
+                                                </uix:NTypeInto.Target>
+                                              </uix:NTypeInto>
+                                              <Assign DisplayName="Marcar inicio de envio de formulario" sap:VirtualizedContainerService.HintSize="451.34328358208955,173.37313432835822" sap2010:WorkflowViewState.IdRef="Assign_33">
+                                                <Assign.To>
+                                                  <OutArgument x:TypeArguments="x:Boolean">[hasSubmittedForm]</OutArgument>
+                                                </Assign.To>
+                                                <Assign.Value>
+                                                  <InArgument x:TypeArguments="x:Boolean">[True]</InArgument>
+                                                </Assign.Value>
+                                              </Assign>
+                                              <uix:NClick ActivateBefore="True" ClickType="Single" DisplayName="Clic Registrar Expediente (#btn-register)" HealingAgentBehavior="SameAsCard" sap:VirtualizedContainerService.HintSize="451.34328358208955,194.1492537313433" sap2010:WorkflowViewState.IdRef="NClick_2" InteractionMode="SameAsCard" KeyModifiers="None" MouseButton="Left" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" Timeout="[30]" Version="V5">
+                                                <uix:NClick.Target>
+                                                  <uix:TargetAnchorable DesignTimeRectangle="0, 0, 0, 0" ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl id='btn-register' tag='BUTTON' /&gt;" Guid="54f0830e-1d50-4e14-ad87-310c26859f15" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Complete" />
+                                                </uix:NClick.Target>
+                                              </uix:NClick>
+                                              <If Condition="[in_SimulatePostSubmitError]" DisplayName="Simular perdida de confirmacion post-escritura (QA)" sap:VirtualizedContainerService.HintSize="451.34328358208955,273.6716417910448" sap2010:WorkflowViewState.IdRef="If_7">
+                                                <If.Then>
+                                                  <Throw DisplayName="Error controlado post-escritura" Exception="[New System.TimeoutException(&quot;SIMULATED_POST_SUBMIT_CONFIRMATION_LOSS&quot;)]" sap:VirtualizedContainerService.HintSize="351.044776119403,90.26865671641792" sap2010:WorkflowViewState.IdRef="Throw_3" />
+                                                </If.Then>
+                                              </If>
+                                              <uix:NGetText DisplayName="Leer estado de confirmacion (#confirm-status)" HealingAgentBehavior="SameAsCard" sap:VirtualizedContainerService.HintSize="451.34328358208955,144" sap2010:WorkflowViewState.IdRef="NGetText_5" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" TextString="[confirmStatus]" Timeout="[30]" Version="V5">
+                                                <uix:NGetText.Target>
+                                                  <uix:TargetAnchorable DesignTimeRectangle="0, 0, 0, 0" ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl id='confirm-status' tag='OUTPUT' /&gt;" Guid="aa179edd-729a-4d55-b35e-4aebe379d3e6" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Complete" />
+                                                </uix:NGetText.Target>
+                                              </uix:NGetText>
+                                              <uix:NGetText DisplayName="Leer expediente confirmado (#confirm-expedient-code)" HealingAgentBehavior="SameAsCard" sap:VirtualizedContainerService.HintSize="451.34328358208955,144" sap2010:WorkflowViewState.IdRef="NGetText_6" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" TextString="[portalExpedientCode]" Timeout="[30]" Version="V5">
+                                                <uix:NGetText.Target>
+                                                  <uix:TargetAnchorable DesignTimeRectangle="0, 0, 0, 0" ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl id='confirm-expedient-code' tag='SPAN' /&gt;" Guid="fc0eec7d-1c02-418a-a2af-84d1175138b7" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Complete" />
+                                                </uix:NGetText.Target>
+                                              </uix:NGetText>
+                                              <uix:NGetText DisplayName="Leer codigo externo asignado (#confirm-external-code)" HealingAgentBehavior="SameAsCard" sap:VirtualizedContainerService.HintSize="451.34328358208955,144" sap2010:WorkflowViewState.IdRef="NGetText_7" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" TextString="[externalCode]" Timeout="[30]" Version="V5">
+                                                <uix:NGetText.Target>
+                                                  <uix:TargetAnchorable DesignTimeRectangle="0, 0, 0, 0" ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl id='confirm-external-code' tag='SPAN' /&gt;" Guid="0ad2413c-4395-4e97-95bc-af17ed606902" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Complete" />
+                                                </uix:NGetText.Target>
+                                              </uix:NGetText>
+                                              <uix:NGetText DisplayName="Leer fecha confirmacion UTC (#confirm-confirmed-at)" HealingAgentBehavior="SameAsCard" sap:VirtualizedContainerService.HintSize="451.34328358208955,144" sap2010:WorkflowViewState.IdRef="NGetText_8" ScopeIdentifier="d0c0f100-516a-4d0c-8081-000000000001" TextString="[confirmedAt]" Timeout="[30]" Version="V5">
+                                                <uix:NGetText.Target>
+                                                  <uix:TargetAnchorable DesignTimeRectangle="0, 0, 0, 0" ElementVisibilityArgument="Interactive" FullSelectorArgument="&lt;webctrl id='confirm-confirmed-at' tag='SPAN' /&gt;" Guid="20871c37-aeff-46b7-9b93-56836dfaff57" ScopeSelectorArgument="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" SearchSteps="Selector" Version="V6" WaitForReadyArgument="Complete" />
+                                                </uix:NGetText.Target>
+                                              </uix:NGetText>
+                                              <If Condition="[(If(confirmStatus, &quot;&quot;).Trim() = &quot;REGISTERED&quot; OrElse If(confirmStatus, &quot;&quot;).Trim() = &quot;DUPLICATE&quot;) AndAlso If(portalExpedientCode, &quot;&quot;).Trim() = expedientCode AndAlso Not String.IsNullOrWhiteSpace(externalCode) AndAlso Not String.IsNullOrWhiteSpace(confirmedAt)]" DisplayName="Validar confirmacion observable en portal" sap:VirtualizedContainerService.HintSize="451.34328358208955,632.5970149253732" sap2010:WorkflowViewState.IdRef="If_9">
+                                                <If.Then>
+                                                  <Sequence DisplayName="Registro confirmado en portal" sap:VirtualizedContainerService.HintSize="449.91044776119406,273.6716417910448" sap2010:WorkflowViewState.IdRef="Sequence_9">
+                                                    <sap:WorkflowViewStateService.ViewState>
+                                                      <scg:Dictionary x:TypeArguments="x:String, x:Object">
+                                                        <x:Boolean x:Key="IsExpanded">True</x:Boolean>
+                                                      </scg:Dictionary>
+                                                    </sap:WorkflowViewStateService.ViewState>
+                                                    <Assign DisplayName="Outcome REGISTERED" sap:VirtualizedContainerService.HintSize="416.23880597014926,173.37313432835822" sap2010:WorkflowViewState.IdRef="Assign_34">
+                                                      <Assign.To>
+                                                        <OutArgument x:TypeArguments="x:String">[outcome]</OutArgument>
+                                                      </Assign.To>
+                                                      <Assign.Value>
+                                                        <InArgument x:TypeArguments="x:String">["REGISTERED"]</InArgument>
+                                                      </Assign.Value>
+                                                    </Assign>
+                                                    <Assign DisplayName="EvidenceRef registro UI" sap2010:WorkflowViewState.IdRef="Assign_35">
+                                                      <Assign.To>
+                                                        <OutArgument x:TypeArguments="x:String">[evidenceRef]</OutArgument>
+                                                      </Assign.To>
+                                                      <Assign.Value>
+                                                        <InArgument x:TypeArguments="x:String">["legacy-portal-ui-" &amp; externalCode.Trim()]</InArgument>
+                                                      </Assign.Value>
+                                                    </Assign>
+                                                    <ui:LogMessage DisplayName="Log registro confirmado" sap2010:WorkflowViewState.IdRef="LogMessage_6" Level="Info" Message="[&quot;[DocuFlow RPA] Registro confirmado | status=&quot; &amp; confirmStatus.Trim() &amp; &quot; | &quot; &amp; expedientCode &amp; &quot; -&gt; &quot; &amp; externalCode.Trim() &amp; &quot; | confirmedAt=&quot; &amp; confirmedAt.Trim()]" />
+                                                  </Sequence>
+                                                </If.Then>
+                                                <If.Else>
+                                                  <If Condition="[If(confirmStatus, &quot;&quot;).Trim() = &quot;VALIDATION_ERROR&quot;]" DisplayName="Clasificar VALIDATION_ERROR como FAILED" sap:VirtualizedContainerService.HintSize="449.91044776119406,176.95522388059703" sap2010:WorkflowViewState.IdRef="If_8">
+                                                    <If.Then>
+                                                      <Sequence DisplayName="Error de validacion portal -&gt; FAILED" sap2010:WorkflowViewState.IdRef="Sequence_10">
+                                                        <Assign DisplayName="Outcome FAILED validacion" sap2010:WorkflowViewState.IdRef="Assign_36">
+                                                          <Assign.To>
+                                                            <OutArgument x:TypeArguments="x:String">[outcome]</OutArgument>
+                                                          </Assign.To>
+                                                          <Assign.Value>
+                                                            <InArgument x:TypeArguments="x:String">["FAILED"]</InArgument>
+                                                          </Assign.Value>
+                                                        </Assign>
+                                                        <Assign DisplayName="ReasonCode validacion" sap2010:WorkflowViewState.IdRef="Assign_37">
+                                                          <Assign.To>
+                                                            <OutArgument x:TypeArguments="x:String">[reasonCode]</OutArgument>
+                                                          </Assign.To>
+                                                          <Assign.Value>
+                                                            <InArgument x:TypeArguments="x:String">["PORTAL_FORM_VALIDATION_ERROR"]</InArgument>
+                                                          </Assign.Value>
+                                                        </Assign>
+                                                      </Sequence>
+                                                    </If.Then>
+                                                    <If.Else>
+                                                      <Sequence DisplayName="Confirmacion no concluyente -&gt; UNCERTAIN" sap2010:WorkflowViewState.IdRef="Sequence_11">
+                                                        <Assign DisplayName="Outcome UNCERTAIN" sap2010:WorkflowViewState.IdRef="Assign_38">
+                                                          <Assign.To>
+                                                            <OutArgument x:TypeArguments="x:String">[outcome]</OutArgument>
+                                                          </Assign.To>
+                                                          <Assign.Value>
+                                                            <InArgument x:TypeArguments="x:String">["UNCERTAIN"]</InArgument>
+                                                          </Assign.Value>
+                                                        </Assign>
+                                                        <Assign DisplayName="ReasonCode confirmacion no verificable" sap2010:WorkflowViewState.IdRef="Assign_39">
+                                                          <Assign.To>
+                                                            <OutArgument x:TypeArguments="x:String">[reasonCode]</OutArgument>
+                                                          </Assign.To>
+                                                          <Assign.Value>
+                                                            <InArgument x:TypeArguments="x:String">["PORTAL_UNVERIFIED_CONFIRMATION"]</InArgument>
+                                                          </Assign.Value>
+                                                        </Assign>
+                                                      </Sequence>
+                                                    </If.Else>
+                                                  </If>
+                                                </If.Else>
+                                              </If>
+                                            </Sequence>
+                                          </If.Else>
+                                        </If>
+                                      </Sequence>
+                                    </If.Then>
+                                    <If.Else>
+                                      <Sequence DisplayName="Consulta indeterminada -&gt; UNCERTAIN sin escribir" sap:VirtualizedContainerService.HintSize="520.1194029850747,397.6119402985075" sap2010:WorkflowViewState.IdRef="Sequence_14">
+                                        <sap:WorkflowViewStateService.ViewState>
+                                          <scg:Dictionary x:TypeArguments="x:String, x:Object">
+                                            <x:Boolean x:Key="IsExpanded">True</x:Boolean>
+                                          </scg:Dictionary>
+                                        </sap:WorkflowViewStateService.ViewState>
+                                        <Assign DisplayName="Outcome UNCERTAIN por busqueda indeterminada" sap:VirtualizedContainerService.HintSize="486.44776119402985,173.37313432835822" sap2010:WorkflowViewState.IdRef="Assign_40">
+                                          <Assign.To>
+                                            <OutArgument x:TypeArguments="x:String">[outcome]</OutArgument>
+                                          </Assign.To>
+                                          <Assign.Value>
+                                            <InArgument x:TypeArguments="x:String">["UNCERTAIN"]</InArgument>
+                                          </Assign.Value>
+                                        </Assign>
+                                        <Assign DisplayName="ReasonCode busqueda indeterminada" sap:VirtualizedContainerService.HintSize="486.44776119402985,164.05970149253733" sap2010:WorkflowViewState.IdRef="Assign_41">
+                                          <Assign.To>
+                                            <OutArgument x:TypeArguments="x:String">[reasonCode]</OutArgument>
+                                          </Assign.To>
+                                          <Assign.Value>
+                                            <InArgument x:TypeArguments="x:String">["PORTAL_SEARCH_INDETERMINATE"]</InArgument>
+                                          </Assign.Value>
+                                        </Assign>
+                                      </Sequence>
+                                    </If.Else>
+                                  </If>
+                                </If.Else>
+                              </If>
+                            </Sequence>
+                          </ActivityAction>
+                        </uix:NApplicationCard.Body>
+                        <uix:NApplicationCard.OCREngine>
+                          <ActivityFunc x:TypeArguments="sd:Image, scg:IEnumerable(scg:KeyValuePair(sd1:Rectangle, x:String))">
+                            <ActivityFunc.Argument>
+                              <DelegateInArgument x:TypeArguments="sd:Image" Name="Image" />
+                            </ActivityFunc.Argument>
+                          </ActivityFunc>
+                        </uix:NApplicationCard.OCREngine>
+                        <uix:NApplicationCard.TargetApp>
+                          <uix:TargetApp Area="0, 0, 0, 0" BrowserType="Chrome" Selector="&lt;html app='chrome.exe' title='Portal Legacy Administrativo — SIGA-Doc' /&gt;" Url="[legacyPortalUrl]" Version="V3" />
+                        </uix:NApplicationCard.TargetApp>
+                      </uix:NApplicationCard>
+                    </TryCatch.Try>
+                    <TryCatch.Catches>
+                      <Catch x:TypeArguments="s:Exception" sap2010:WorkflowViewState.IdRef="Catch`1_1">
+                        <ActivityAction x:TypeArguments="s:Exception">
+                          <ActivityAction.Argument>
+                            <DelegateInArgument x:TypeArguments="s:Exception" Name="portalEx" />
+                          </ActivityAction.Argument>
+                          <Sequence DisplayName="Clasificar excepcion segun punto de escritura (D05)" sap:VirtualizedContainerService.HintSize="558.089552238806,891.223880597015" sap2010:WorkflowViewState.IdRef="Sequence_18">
+                            <sap:WorkflowViewStateService.ViewState>
+                              <scg:Dictionary x:TypeArguments="x:String, x:Object">
+                                <x:Boolean x:Key="IsExpanded">True</x:Boolean>
+                              </scg:Dictionary>
+                            </sap:WorkflowViewStateService.ViewState>
+                            <If Condition="[hasSubmittedForm]" DisplayName="Excepcion post-escritura -&gt; UNCERTAIN; pre-escritura -&gt; FAILED" sap:VirtualizedContainerService.HintSize="524.4179104477612,666.9850746268658" sap2010:WorkflowViewState.IdRef="If_13">
+                              <If.Then>
+                                <Sequence DisplayName="Error post-escritura -&gt; UNCERTAIN" sap:VirtualizedContainerService.HintSize="452.7761194029851,100.29850746268657" sap2010:WorkflowViewState.IdRef="Sequence_16">
+                                  <sap:WorkflowViewStateService.ViewState>
+                                    <scg:Dictionary x:TypeArguments="x:String, x:Object">
+                                      <x:Boolean x:Key="IsExpanded">True</x:Boolean>
+                                    </scg:Dictionary>
+                                  </sap:WorkflowViewStateService.ViewState>
+                                  <Assign DisplayName="Outcome UNCERTAIN" sap2010:WorkflowViewState.IdRef="Assign_42">
+                                    <Assign.To>
+                                      <OutArgument x:TypeArguments="x:String">[outcome]</OutArgument>
+                                    </Assign.To>
+                                    <Assign.Value>
+                                      <InArgument x:TypeArguments="x:String">["UNCERTAIN"]</InArgument>
+                                    </Assign.Value>
+                                  </Assign>
+                                  <Assign DisplayName="ReasonCode post-escritura" sap2010:WorkflowViewState.IdRef="Assign_43">
+                                    <Assign.To>
+                                      <OutArgument x:TypeArguments="x:String">[reasonCode]</OutArgument>
+                                    </Assign.To>
+                                    <Assign.Value>
+                                      <InArgument x:TypeArguments="x:String">[If(in_SimulatePostSubmitError, "POST_SUBMIT_CONFIRMATION_LOST", "PORTAL_POST_SUBMIT_ERROR")]</InArgument>
+                                    </Assign.Value>
+                                  </Assign>
+                                </Sequence>
+                              </If.Then>
+                              <If.Else>
+                                <Sequence DisplayName="Error pre-escritura -&gt; FAILED" sap:VirtualizedContainerService.HintSize="452.7761194029851,397.6119402985075" sap2010:WorkflowViewState.IdRef="Sequence_17">
+                                  <sap:WorkflowViewStateService.ViewState>
+                                    <scg:Dictionary x:TypeArguments="x:String, x:Object">
+                                      <x:Boolean x:Key="IsExpanded">True</x:Boolean>
+                                    </scg:Dictionary>
+                                  </sap:WorkflowViewStateService.ViewState>
+                                  <Assign DisplayName="Outcome FAILED" sap:VirtualizedContainerService.HintSize="419.1044776119403,173.37313432835822" sap2010:WorkflowViewState.IdRef="Assign_44">
+                                    <Assign.To>
+                                      <OutArgument x:TypeArguments="x:String">[outcome]</OutArgument>
+                                    </Assign.To>
+                                    <Assign.Value>
+                                      <InArgument x:TypeArguments="x:String">["FAILED"]</InArgument>
+                                    </Assign.Value>
+                                  </Assign>
+                                  <Assign DisplayName="ReasonCode pre-escritura" sap:VirtualizedContainerService.HintSize="419.1044776119403,164.05970149253733" sap2010:WorkflowViewState.IdRef="Assign_45">
+                                    <Assign.To>
+                                      <OutArgument x:TypeArguments="x:String">[reasonCode]</OutArgument>
+                                    </Assign.To>
+                                    <Assign.Value>
+                                      <InArgument x:TypeArguments="x:String">["PORTAL_PRE_WRITE_ERROR"]</InArgument>
+                                    </Assign.Value>
+                                  </Assign>
+                                </Sequence>
+                              </If.Else>
+                            </If>
+                            <ui:LogMessage DisplayName="Log error controlado clasificado" sap:VirtualizedContainerService.HintSize="524.4179104477612,164.05970149253733" sap2010:WorkflowViewState.IdRef="LogMessage_7" Level="Warn" Message="[&quot;[DocuFlow RPA] Excepcion en portal legacy clasificada como &quot; &amp; outcome &amp; &quot; (&quot; &amp; reasonCode &amp; &quot;): &quot; &amp; portalEx.Message]" />
+                          </Sequence>
+                        </ActivityAction>
+                      </Catch>
+                    </TryCatch.Catches>
+                  </TryCatch>
+                </If.Else>
+              </If>
+            </If.Else>
+          </If>
+          <If Condition="[outcome = &quot;REGISTERED&quot;]" DisplayName="Construir JSON contractual de resultado" sap:VirtualizedContainerService.HintSize="562.3880597014926,495.7611940298508" sap2010:WorkflowViewState.IdRef="If_16">
+            <If.Then>
+              <Assign DisplayName="Serializar resultado REGISTERED" sap:VirtualizedContainerService.HintSize="333.85074626865674,141.13432835820896" sap2010:WorkflowViewState.IdRef="Assign_46">
+                <Assign.To>
+                  <OutArgument x:TypeArguments="x:String">[resultPayloadJson]</OutArgument>
+                </Assign.To>
+                <Assign.Value>
+                  <InArgument x:TypeArguments="x:String">[New JObject(New JProperty("attemptId", attemptId), New JProperty("outcome", "REGISTERED"), New JProperty("confirmation", New JObject(New JProperty("portalExpedientCode", portalExpedientCode.Trim()), New JProperty("externalCode", externalCode.Trim()), New JProperty("confirmedAt", confirmedAt.Trim()), New JProperty("evidenceRef", evidenceRef)))).ToString(Formatting.None)]</InArgument>
+                </Assign.Value>
+              </Assign>
+            </If.Then>
+            <If.Else>
+              <Assign DisplayName="Serializar resultado FAILED o UNCERTAIN" sap:VirtualizedContainerService.HintSize="333.85074626865674,141.13432835820896" sap2010:WorkflowViewState.IdRef="Assign_47">
+                <Assign.To>
+                  <OutArgument x:TypeArguments="x:String">[resultPayloadJson]</OutArgument>
+                </Assign.To>
+                <Assign.Value>
+                  <InArgument x:TypeArguments="x:String">[New JObject(New JProperty("attemptId", attemptId), New JProperty("outcome", outcome), New JProperty("reasonCode", If(String.IsNullOrWhiteSpace(reasonCode), "RPA_UNCLASSIFIED_ERROR", reasonCode))).ToString(Formatting.None)]</InArgument>
+                </Assign.Value>
+              </Assign>
+            </If.Else>
+          </If>
+          <ui:LogMessage DisplayName="Log envio callback resultado" sap:VirtualizedContainerService.HintSize="562.3880597014926,173.37313432835822" sap2010:WorkflowViewState.IdRef="LogMessage_8" Level="Info" Message="[&quot;[DocuFlow RPA] Reportando resultado &quot; &amp; outcome &amp; &quot; a /api/v1/rpa/jobs/&quot; &amp; jobId &amp; &quot;/result&quot;]" />
+          <uwah:NetHttpRequest BasicAuthPassword="{x:Null}" BasicAuthSecurePassword="{x:Null}" BasicAuthUsername="{x:Null}" BinaryPayload="{x:Null}" ClientCertPassword="{x:Null}" ClientCertPath="{x:Null}" ClientCertSecurePassword="{x:Null}" Cookies="{x:Null}" CustomNegotiatedAuthCredentials="{x:Null}" FilePath="{x:Null}" FormData="{x:Null}" Headers="{x:Null}" LocalFiles="{x:Null}" OutputFileName="{x:Null}" OutputFileTargetFolder="{x:Null}" Parameters="{x:Null}" PathResource="{x:Null}" ProxyConfiguration="{x:Null}" ResourceFiles="{x:Null}" AuthenticationType="OAuthToken" ContinueOnError="[False]" DisableSslVerification="False" DisplayName="POST /api/v1/rpa/jobs/{id}/result" EnableCookies="True" FileOverwrite="AutoRename" FollowRedirects="True" FormDataParts="[New List (Of FormDataPart) From _&#xD;&#xA;{&#xD;&#xA;&#x9;New FileFormDataPart(),&#xD;&#xA;&#x9;New BinaryFormDataPart(),&#xD;&#xA;&#x9;New TextFormDataPart()&#xD;&#xA;}]" sap:VirtualizedContainerService.HintSize="562.3880597014926,426.2686567164179" sap2010:WorkflowViewState.IdRef="NetHttpRequest_2" InitialDelay="[1000]" MaxRedirects="3" MaxRetryAfterDelay="30000" Method="POST" Multiplier="2" OAuthToken="[apiToken]" PreferRetryAfterValue="True" RequestBodyType="Text" RequestUrl="[apiBaseUrl &amp; &quot;/api/v1/rpa/jobs/&quot; &amp; jobId &amp; &quot;/result&quot;]" Result="[resultResp]" RetryCount="[2]" RetryStatusCodes="[New List (Of System.Net.HttpStatusCode) From _&#xD;&#xA;{&#xD;&#xA;&#x9;System.Net.HttpStatusCode.RequestTimeout,&#xD;&#xA;&#x9;System.Net.HttpStatusCode.TooManyRequests,&#xD;&#xA;&#x9;System.Net.HttpStatusCode.InternalServerError,&#xD;&#xA;&#x9;System.Net.HttpStatusCode.BadGateway,&#xD;&#xA;&#x9;System.Net.HttpStatusCode.ServiceUnavailable,&#xD;&#xA;&#x9;System.Net.HttpStatusCode.GatewayTimeout&#xD;&#xA;}]" SaveRawRequestResponse="False" SaveResponseAsFile="False" TextPayload="[resultPayloadJson]" TextPayloadContentType="[&quot;application/json&quot;]" TextPayloadEncoding="[&quot;UTF-8&quot;]" TimeoutInMiliseconds="[10000]" TlsProtocol="Automatic" UseJitter="True" UseOsNegotiatedAuthCredentials="True" />
+          <Assign DisplayName="Construir resumen sanitizado de ejecucion" sap:VirtualizedContainerService.HintSize="562.3880597014926,173.37313432835822" sap2010:WorkflowViewState.IdRef="Assign_48">
+            <Assign.To>
+              <OutArgument x:TypeArguments="x:String">[out_Summary]</OutArgument>
+            </Assign.To>
+            <Assign.Value>
+              <InArgument x:TypeArguments="x:String">["jobId=" &amp; jobId &amp; " | expedient=" &amp; expedientCode &amp; " | procedure=" &amp; procedureCode &amp; " | mode=" &amp; jobMode &amp; " | outcome=" &amp; outcome &amp; If(outcome = "REGISTERED", " | externalCode=" &amp; externalCode.Trim(), " | reasonCode=" &amp; reasonCode) &amp; " | callbackHttp=" &amp; CInt(resultResp.StatusCode).ToString()]</InArgument>
+            </Assign.Value>
+          </Assign>
+          <ui:LogMessage DisplayName="Log resumen final RPA" sap:VirtualizedContainerService.HintSize="562.3880597014926,164.05970149253733" sap2010:WorkflowViewState.IdRef="LogMessage_9" Level="Info" Message="[&quot;[DocuFlow RPA] COMPLETADO | &quot; &amp; out_Summary &amp; &quot; | body=&quot; &amp; resultResp.TextContent]" />
+        </Sequence>
+      </If.Else>
+    </If>
+  </Sequence>
+</Activity>
