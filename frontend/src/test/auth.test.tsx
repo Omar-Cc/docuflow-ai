@@ -158,9 +158,11 @@ describe("IMP-009 Real Authentication, Session Security & Role-Based Workspaces"
     await user.click(screen.getByRole("button", { name: /^iniciar sesión$/i }));
 
     const notice = await screen.findByRole("region", { name: /aviso de solicitudes asignadas/i });
-    expect(notice).toHaveTextContent(
-      "1 solicitud pendiente de revisión · 2 solicitudes en proceso",
-    );
+    expect(
+      await within(notice).findByText(
+        "1 solicitud pendiente de revisión · 2 solicitudes en proceso",
+      ),
+    ).toBeInTheDocument();
     expect(within(notice).getByRole("link", { name: /ir al centro de revisión/i })).toHaveAttribute(
       "href",
       "/review",
@@ -168,6 +170,41 @@ describe("IMP-009 Real Authentication, Session Security & Role-Based Workspaces"
 
     await user.click(within(notice).getByRole("button", { name: /cerrar aviso de solicitudes/i }));
     expect(screen.queryByRole("region", { name: /aviso de solicitudes asignadas/i })).toBeNull();
+  });
+
+  it("keeps the evaluator notice visible after a request failure and reports zero after retry", async () => {
+    const user = userEvent.setup();
+    let processingRequestFailed = false;
+
+    renderAuthenticatedApp("/", "EVALUADOR", {
+      customFetch: async (input) => {
+        const url = new URL(String(input));
+        if (url.pathname === "/api/v1/auth/me") {
+          return jsonResponse(MOCK_ACTORS.EVALUADOR);
+        }
+        if (url.pathname === "/api/v1/expedients") {
+          if (url.searchParams.get("state") === "EN_PROCESAMIENTO_IA" && !processingRequestFailed) {
+            processingRequestFailed = true;
+            return jsonResponse({}, { status: 503 });
+          }
+          return jsonResponse({ items: [], nextCursor: null });
+        }
+        return jsonResponse({}, { status: 404 });
+      },
+    });
+
+    const notice = await screen.findByRole("region", { name: /aviso de solicitudes asignadas/i });
+    expect(await within(notice).findByText(/no se pudo actualizar el conteo/i)).toBeInTheDocument();
+    await user.click(within(notice).getByRole("button", { name: /reintentar consulta/i }));
+    expect(
+      await within(notice).findByText(
+        "0 solicitudes pendientes de revisión · 0 solicitudes en proceso",
+      ),
+    ).toBeInTheDocument();
+    expect(within(notice).getByRole("link", { name: /ver expedientes/i })).toHaveAttribute(
+      "href",
+      "/expedients",
+    );
   });
 
   it("displays a clear uniform error on invalid credentials (HTTP 401) and stores no token", async () => {
